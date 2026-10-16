@@ -38,7 +38,10 @@ export function checkTask(spec: unknown, id?: string): Validation {
     .map(([name, ref]) => `data.${name}: mock file "tasks/mock/${ref}" not found`);
   if (id) {
     for (const src of assetRefs(result.page.body)) {
-      if (!/^https?:/.test(src) && !existsSync(join(assetDir(id), src))) errors.push(`asset "${src}" not found in public/tasks/${id}/`);
+      if (/^https?:/.test(src)) continue;
+      // "/x.svg" = shared file in public/; "img-01.png" = file of this task in public/tasks/<id>/
+      const file = src.startsWith('/') ? join(ROOT, 'public', src) : join(assetDir(id), src);
+      if (!existsSync(file)) errors.push(`asset "${src}" not found in ${src.startsWith('/') ? 'public/' : `public/tasks/${id}/`}`);
     }
   }
   return errors.length ? { ok: false, errors } : result;
