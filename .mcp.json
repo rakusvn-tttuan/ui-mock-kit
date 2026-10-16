@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mock-kit": {
+      "command": "node",
+      "args": ["mcp/server.ts"]
+    }
+  }
+}
