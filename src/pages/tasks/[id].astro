@@ -9,7 +9,11 @@ export function getStaticPaths() {
 
 const { task } = Astro.props as { task: Task };
 const { page } = task;
+// App mocks (with data sources) are hydrated for interactivity; documents ship as plain HTML, no JS.
+const isApp = Object.keys(task.data).length > 0;
 ---
 <TaskLayout id={task.id} title={page.title} summary={page.summary} eyebrow={page.eyebrow} meta={page.meta} toc={task.toc}>
-  <Render client:load body={page.body} data={task.data} />
+  {isApp
+    ? <Render client:load body={page.body} data={task.data} />
+    : <Render body={page.body} data={task.data} />}
 </TaskLayout>
