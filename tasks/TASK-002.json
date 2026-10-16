@@ -7,8 +7,9 @@
       { "name": "Trần Thị Bình", "email": "binh@example.com", "tier": "Silver" }
     ]
   },
+  "persist": ["customers"],
   "body": [
-    { "c": "Callout", "tone": "info", "text": "Mock: dữ liệu chỉ lưu trong trình duyệt, tải lại trang sẽ mất." },
+    { "c": "Callout", "tone": "info", "text": "Khách hàng thêm mới được lưu vào Postgres khi bản deploy có `DATABASE_URL` (xem nhãn trên thanh trạng thái); nếu không, chỉ lưu tạm trong trình duyệt." },
     { "c": "Grid", "cols": 2, "children": [
       { "c": "Form", "title": "Khách hàng mới", "source": "customers", "submit": "Thêm khách hàng", "fields": [
         { "name": "name", "label": "Họ tên" },
