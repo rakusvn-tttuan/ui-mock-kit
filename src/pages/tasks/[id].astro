@@ -1,0 +1,14 @@
+---
+import TaskLayout from '../../layouts/TaskLayout.astro';
+import Render from '../../renderer/Render.svelte';
+import { loadTasks, type Task } from '../../renderer/load.ts';
+
+export function getStaticPaths() {
+  return loadTasks().map((task) => ({ params: { id: task.id }, props: { task } }));
+}
+
+const { task } = Astro.props as { task: Task };
+---
+<TaskLayout id={task.id} title={task.page.title} summary={task.page.summary}>
+  <Render client:load body={task.page.body} data={task.data} />
+</TaskLayout>

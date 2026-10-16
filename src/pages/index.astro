@@ -1,0 +1,22 @@
+---
+import TaskLayout from '../layouts/TaskLayout.astro';
+import { loadTasks } from '../renderer/load.ts';
+
+const tasks = loadTasks();
+---
+<TaskLayout title="Task mocks" summary="Mỗi task là một trang tĩnh sinh từ tasks/<id>.json">
+  <ul>
+    {tasks.map((t) => (
+      <li>
+        <a href={`${import.meta.env.BASE_URL}tasks/${t.id}/`}><b>{t.id}</b> · {t.page.title}</a>
+        {t.page.summary && <p class="muted">{t.page.summary}</p>}
+      </li>
+    ))}
+  </ul>
+</TaskLayout>
+
+<style>
+  ul { list-style: none; padding: 0; display: grid; gap: var(--s-3); }
+  li { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius); padding: var(--s-4); }
+  a { text-decoration: none; }
+</style>

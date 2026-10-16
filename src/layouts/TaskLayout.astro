@@ -1,0 +1,34 @@
+---
+// Static shell shared by every page: tokens, header, width. No state, no JS.
+import '../tokens/tokens.css';
+import '../tokens/base.css';
+
+interface Props { title: string; id?: string; summary?: string }
+const { title, id, summary } = Astro.props;
+---
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{id ? `${id} · ${title}` : title}</title>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        {id && <a href={import.meta.env.BASE_URL} class="muted">← Tasks</a>}
+        <h1>{id && <span class="id">{id}</span>} {title}</h1>
+        {summary && <p class="muted">{summary}</p>}
+      </header>
+      <slot />
+    </div>
+  </body>
+</html>
+
+<style>
+  .wrap { max-width: 1120px; margin: 0 auto; padding: var(--s-5) var(--s-4); }
+  header { display: grid; gap: var(--s-2); margin-bottom: var(--s-5); }
+  header a { font-size: var(--fs-sm); text-decoration: none; }
+  h1 { font-size: var(--fs-xl); }
+  .id { font-size: var(--fs-sm); font-weight: 500; padding: 2px var(--s-2); border-radius: var(--radius-sm); background: var(--c-surface-2); color: var(--c-text-muted); vertical-align: middle; }
+</style>
