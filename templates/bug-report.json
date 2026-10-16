@@ -1,0 +1,43 @@
+{
+  "title": "<Tiêu đề: hiện tượng chính>",
+  "eyebrow": "<Ticket> · PR #<số> · Báo cáo bug",
+  "summary": "<1–3 câu bối cảnh: thay đổi gì, vì sao gây lỗi>",
+  "meta": [
+    { "label": "Đối tượng", "value": "PR #<số>, merge vào `<branch>`" },
+    { "label": "Môi trường", "value": "<server>, ver.<x.y.z>" },
+    { "label": "Ngày kiểm chứng", "value": "<YYYY-MM-DD>" },
+    { "label": "Phương pháp", "value": "<rà diff / xác nhận code / chạy lại bằng Playwright>" }
+  ],
+  "toc": "Bối cảnh",
+  "body": [
+    { "c": "Section", "title": "Cơ chế gốc", "children": [
+      { "c": "Cards", "items": [{ "title": "<Cơ chế 1>", "text": "<giải thích, dùng `code`>" }] }
+    ] },
+    { "c": "Section", "id": "danh-sach", "toc": "Danh sách lỗi", "title": "Danh sách lỗi", "children": [
+      { "c": "Table", "cols": [{ "label": "ID", "mono": true }, "Mức", "Màn hình", "Hiện tượng", "Kiểm chứng"], "rows": [
+        ["[BUG-01](#bug-01)", { "t": "must", "badge": true, "tone": "danger" }, "<màn hình>", "<hiện tượng>", { "t": "Đã tái hiện", "tone": "success" }]
+      ] }
+    ] },
+    { "c": "Ticket", "ref": "BUG-01", "toc": "<nhãn ngắn>",
+      "severity": { "label": "must", "tone": "danger" },
+      "tags": [{ "text": "Đã tái hiện trên <server>", "tone": "success" }],
+      "title": "<tiêu đề bug>",
+      "children": [
+        { "c": "Part", "label": "Vấn đề", "children": [{ "c": "Callout", "tone": "danger", "text": "<mô tả cho người không đọc code>" }] },
+        { "c": "Part", "label": "Kết quả kiểm chứng", "children": [{ "c": "Table", "cols": ["Thời điểm", "Giá trị thật", "Hiển thị"], "rows": [["①", { "t": "<giá trị>", "mono": true }, "<hiển thị>"]] }] },
+        { "c": "Part", "label": "Evidence", "children": [{ "c": "Gallery", "items": [{ "src": "img-01.png", "tag": "①", "caption": "<chú thích>" }] }] },
+        { "c": "Part", "label": "Nguyên nhân", "children": [{ "c": "Code", "file": "<path>:<line>", "code": "<đoạn code>   // <ghi chú>" }] },
+        { "c": "Part", "label": "Hướng dẫn test", "children": [{ "c": "List", "ordered": true, "items": ["<bước 1>", "<bước 2>"] }] },
+        { "c": "Part", "label": "Hướng dẫn fix", "children": [{ "c": "Code", "add": [2], "code": "<dòng cũ>\n<dòng thêm>" }] }
+      ] },
+    { "c": "Section", "id": "xac-nhan", "toc": "Cần xác nhận", "title": "Nội dung cần xác nhận với khách hàng / PO", "children": [
+      { "c": "Questions", "items": [{ "id": "Q1", "q": "<câu hỏi>", "why": "<vì sao cần hỏi>" }] }
+    ] },
+    { "c": "Section", "id": "test-lai", "toc": "Test lại sau fix", "title": "Phạm vi test lại sau khi fix", "children": [
+      { "c": "List", "items": ["**BUG-01:** <phạm vi>"] }
+    ] },
+    { "c": "Section", "id": "du-lieu", "toc": "Dữ liệu test", "title": "Dữ liệu test", "children": [
+      { "c": "Table", "cols": ["Loại", "Nội dung"], "rows": [["<loại>", "<nội dung>"]] }
+    ] }
+  ]
+}

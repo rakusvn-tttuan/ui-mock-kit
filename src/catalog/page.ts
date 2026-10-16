@@ -1,19 +1,23 @@
 // Page spec = meta + data sources + a tree of blocks. Validation returns short, path-based
 // errors ("body[1].cols: ...") so Claude can fix a spec without re-reading the catalog.
 import { z } from 'zod';
-import { blocks, blockNames, type BlockName } from './blocks.ts';
+import { anchorOf, blocks, blockNames, type BlockName } from './blocks.ts';
 
 const row = z.record(z.string(), z.unknown());
 
 export const pageSchema = z.object({
   title: z.string(),
   summary: z.string().optional(),
+  eyebrow: z.string().optional(),
+  meta: z.array(z.object({ label: z.string(), value: z.string() })).optional(),
+  toc: z.string().optional(),
   data: z.record(z.string(), z.union([z.string(), z.array(row)])).default({}),
   body: z.array(z.unknown()).min(1),
 }).strict();
 
-export type Node = { c: BlockName } & Record<string, unknown>;
+export type Node = { c: BlockName; children?: Node[] } & Record<string, unknown>;
 export type PageSpec = Omit<z.infer<typeof pageSchema>, 'body'> & { body: Node[] };
+export type TocEntry = { href: string; tag: string; label: string; group: number };
 
 export type Validation = { ok: true; page: PageSpec } | { ok: false; errors: string[] };
 
@@ -26,6 +30,20 @@ export function validatePage(input: unknown): Validation {
   meta.data.body.forEach((n, i) => validateNode(n, `body[${i}]`, sources, errors));
 
   return errors.length ? { ok: false, errors } : { ok: true, page: meta.data as PageSpec };
+}
+
+/** Side table of contents: page header + top-level blocks with `toc`; a new group starts when the block type changes. */
+export function tocOf(page: PageSpec): TocEntry[] {
+  const entries: (TocEntry & { kind: string })[] = [];
+  if (page.toc) entries.push({ href: '#top', tag: '—', label: page.toc, group: 0, kind: 'Section' });
+  for (const node of page.body) {
+    const href = anchorOf(node);
+    if (typeof node.toc !== 'string' || !href) continue;
+    const prev = entries.at(-1);
+    const group = !prev ? 0 : prev.kind === node.c ? prev.group : prev.group + 1;
+    entries.push({ href: `#${href}`, tag: node.c === 'Ticket' ? String(node.ref) : '—', label: node.toc, group, kind: node.c });
+  }
+  return entries.map(({ kind: _, ...e }) => e);
 }
 
 function validateNode(node: unknown, path: string, sources: Set<string>, errors: string[]): void {
@@ -41,8 +59,8 @@ function validateNode(node: unknown, path: string, sources: Set<string>, errors:
   for (const ref of sourceRefs(parsed.data)) {
     if (!sources.has(ref)) errors.push(`${path}: unknown source "${ref}" (declare it in data)`);
   }
-  if (c === 'Grid') {
-    (props.children as unknown[]).forEach((n, i) => validateNode(n, `${path}.children[${i}]`, sources, errors));
+  if (Array.isArray(props.children)) {
+    props.children.forEach((n, i) => validateNode(n, `${path}.children[${i}]`, sources, errors));
   }
 }
 

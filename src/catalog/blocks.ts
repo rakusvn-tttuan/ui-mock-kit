@@ -1,19 +1,88 @@
 // The catalog: the ONLY vocabulary Claude may use in a page spec.
 // Pure Zod — importable from Astro, Svelte and the MCP server (Node) alike.
 // Adding a block = add an entry here + a component in src/blocks + a line in src/renderer/registry.ts.
+// Text fields accept inline markup: `code`, **bold**, [label](#anchor), "\n".
 import { z } from 'zod';
 
-const format = z.enum(['text', 'money', 'date', 'badge']);
+const format = z.enum(['text', 'money', 'date', 'badge']).describe('Format');
+const tone = z.enum(['danger', 'warn', 'success', 'info', 'neutral']).describe('Tone');
 const col = z.object({ key: z.string(), label: z.string(), format: format.optional() });
+const text = z.union([z.string(), z.array(z.string())]).describe('string|string[]');
+const children = z.array(z.unknown()).min(1).describe('Block[]');
+const toc = z.string().optional().describe('label in the side table of contents');
+const cell = z.union([
+  z.string(),
+  z.object({ t: z.string(), tone: tone.optional(), badge: z.boolean().optional(), mono: z.boolean().optional(), span: z.number().int().min(2).optional() }),
+]);
 
 export const blocks = {
+  // ── layout / containers (children: Block[]) ─────────────────────────────
   Grid: {
-    doc: 'Layout row/columns containing other blocks',
+    doc: 'Columns containing other blocks',
+    props: z.object({ cols: z.number().int().min(1).max(4).optional(), children }),
+  },
+  Section: {
+    doc: 'Titled section (h2); id makes it linkable',
+    props: z.object({ id: z.string().optional(), toc, title: z.string(), children }),
+  },
+  Ticket: {
+    doc: 'Issue card with severity stripe; anchor = ref lowercased (BUG-01 → #bug-01)',
     props: z.object({
-      cols: z.number().int().min(1).max(4).optional(),
-      children: z.array(z.unknown()).min(1).describe('Block[]'),
+      ref: z.string(), toc, title: z.string(),
+      severity: z.object({ label: z.string(), tone }),
+      tags: z.array(z.object({ text: z.string(), tone: tone.optional() })).optional(),
+      children,
     }),
   },
+  Part: {
+    doc: 'Labeled sub-part inside a Ticket/Section (small uppercase label)',
+    props: z.object({ id: z.string().optional(), label: z.string(), children }),
+  },
+
+  // ── content ─────────────────────────────────────────────────────────────
+  Prose: {
+    doc: 'Paragraphs; note=true → small muted text',
+    props: z.object({ text, note: z.boolean().optional() }),
+  },
+  Callout: {
+    doc: 'Highlighted message box',
+    props: z.object({ tone: tone.optional(), title: z.string().optional(), text }),
+  },
+  Cards: {
+    doc: 'Grid of small titled cards (key points, mechanisms)',
+    props: z.object({ items: z.array(z.object({ title: z.string(), text: z.string() })).min(1) }),
+  },
+  Table: {
+    doc: 'Static table; cell = text or {t, tone?, badge?, mono?, span?}',
+    props: z.object({
+      cols: z.array(z.union([z.string(), z.object({ label: z.string(), mono: z.boolean().optional() })])).min(1),
+      rows: z.array(z.array(cell)).min(1),
+    }),
+  },
+  Code: {
+    doc: 'Code/diff block; add/del = 1-based line numbers to highlight; "// …" dimmed',
+    props: z.object({
+      code: z.string(), file: z.string().optional(),
+      add: z.array(z.number().int()).optional(), del: z.array(z.number().int()).optional(),
+    }),
+  },
+  List: {
+    doc: 'Bullet list, or numbered steps when ordered=true',
+    props: z.object({ items: z.array(z.string()).min(1), ordered: z.boolean().optional() }),
+  },
+  Gallery: {
+    doc: 'Screenshots with captions, click to zoom; src = file in public/tasks/<id>/',
+    props: z.object({
+      items: z.array(z.object({ src: z.string(), caption: z.string().optional(), tag: z.string().optional(), alt: z.string().optional() })).min(1),
+      phone: z.boolean().optional(),
+    }),
+  },
+  Questions: {
+    doc: 'Numbered questions to confirm, each with an optional rationale',
+    props: z.object({ items: z.array(z.object({ id: z.string(), q: z.string(), why: z.string().optional() })).min(1) }),
+  },
+
+  // ── data-bound (source = key of page.data) ──────────────────────────────
   StatCards: {
     doc: 'KPI cards; value is static, or computed live from a source (count | sum of field)',
     props: z.object({
@@ -57,14 +126,17 @@ export const blocks = {
       })).min(1),
     }),
   },
-  Callout: {
-    doc: 'Highlighted message',
-    props: z.object({ tone: z.enum(['info', 'success', 'warn', 'danger']).optional(), text: z.string() }),
-  },
 } as const;
 
 export type BlockName = keyof typeof blocks;
 export type PropsOf<N extends BlockName> = z.infer<(typeof blocks)[N]['props']>;
 export type Col = z.infer<typeof col>;
+export type Cell = z.infer<typeof cell>;
 
 export const blockNames = Object.keys(blocks) as BlockName[];
+
+/** Anchor id of a node, used by the block itself and by the table of contents. */
+export function anchorOf(node: { c: string; id?: unknown; ref?: unknown }): string | undefined {
+  if (node.c === 'Ticket' && typeof node.ref === 'string') return node.ref.toLowerCase().replace(/[^\w-]+/g, '-');
+  return typeof node.id === 'string' ? node.id : undefined;
+}

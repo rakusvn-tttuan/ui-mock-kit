@@ -9,8 +9,12 @@ type JsonSchema = {
   properties?: Record<string, JsonSchema>; required?: string[];
 };
 
-export const PAGE_SIGNATURE =
-  'Page{title, summary?, data:{<name>: "file.json" (tasks/mock) | row[]}, body:Block[]}  Block = {c:<Name>, ...props}';
+export const PAGE_SIGNATURE = [
+  'Page{title, summary?, eyebrow?, meta?:{label, value}[], toc?, data?:{<name>: "file.json" (tasks/mock) | row[]}, body:Block[]}',
+  '  Block = {c:<Name>, ...props}. Text supports `code`, **bold**, [label](#anchor), \\n.',
+  '  toc (page or block) → side table of contents; groups split when block type changes.',
+  '  Tone = danger|warn|success|info|neutral (must→danger, should→warn, imo→neutral). Format = text|money|date|badge.',
+].join('\n');
 
 export function signature(name: BlockName): string {
   const json = z.toJSONSchema(blocks[name].props, { io: 'input' }) as JsonSchema;
@@ -23,10 +27,14 @@ export function catalogText(): string {
 
 function sig(s: JsonSchema): string {
   if (Array.isArray(s.type)) return s.type.map((type) => sig({ type })).join('|');
-  if (s.type === 'array' && s.description?.endsWith('[]')) return s.description;
+  // A type-like description (e.g. "Block[]", "string|string[]") is a hand-written alias.
+  if (s.description && /^[\w|[\]]+$/.test(s.description)) return s.description;
   if (s.enum) return s.enum.join('|');
   if (s.anyOf) return s.anyOf.map(sig).join('|');
-  if (s.type === 'array') return `${s.items ? sig(s.items) : 'any'}[]`;
+  if (s.type === 'array') {
+    const item = s.items ? sig(s.items) : 'any';
+    return item.includes('|') && !/^[{(]/.test(item) ? `(${item})[]` : `${item}[]`;
+  }
   if (s.type === 'object' && s.properties) {
     const fields = Object.entries(s.properties).map(([k, v]) => {
       const opt = s.required?.includes(k) ? '' : '?';
