@@ -1,22 +1,38 @@
-// Per-page state: all sources + the demo view state (ready/loading/empty/error) + toast notice.
-// Created once per page (no module singletons), shared with blocks via Svelte context.
+// Per-page state: all sources + demo view state (ready/loading/empty/error) + toast notice
+// + optional persistence of added rows. Created once per page (no module singletons),
+// shared with blocks via Svelte context.
 import { atom } from 'nanostores';
 import { getContext, setContext } from 'svelte';
 import { createSource, type Row, type Source } from './source.ts';
+import { rowsApi, type RowsApi } from './persist.ts';
 
 export type ViewState = 'ready' | 'loading' | 'empty' | 'error';
+/** memory = rows live in the browser only; db = added rows are saved to Postgres. */
+export type Storage = 'memory' | 'connecting' | 'db';
 
-export function createPageState(data: Record<string, Row[]>) {
+export type PageOptions = { task?: string; persist?: string[]; api?: RowsApi };
+
+export function createPageState(data: Record<string, Row[]>, { task, persist = [], api = rowsApi }: PageOptions = {}) {
   const sources: Record<string, Source> = {};
   for (const [name, rows] of Object.entries(data)) sources[name] = createSource(rows);
 
   const view = atom<ViewState>('ready');
   const notice = atom<string | null>(null);
+  // Persisted pages start as "connecting" so the static HTML doesn't claim memory-only before connect().
+  const storage = atom<Storage>(task && persist.length ? 'connecting' : 'memory');
   let timer: ReturnType<typeof setTimeout> | undefined;
   let saved: Record<string, Row[]> | null = null;
 
+  const notify = (message: string) => {
+    notice.set(message);
+    clearTimeout(timer);
+    timer = setTimeout(() => notice.set(null), 2500);
+  };
+  const persisted = (source: string) => !!task && storage.get() === 'db' && persist.includes(source);
+
   return {
-    sources, view, notice,
+    sources, view, notice, storage, notify,
+
     /** Switch demo state; "empty" temporarily clears every source and restores it afterwards. */
     setView(next: ViewState) {
       if (next === 'empty' && !saved) {
@@ -28,10 +44,32 @@ export function createPageState(data: Record<string, Row[]>) {
       }
       view.set(next);
     },
-    notify(message: string) {
-      notice.set(message);
-      clearTimeout(timer);
-      timer = setTimeout(() => notice.set(null), 2500);
+
+    /** Load saved rows (newest first) on top of the spec's mock rows. Stays in memory mode if the API is unavailable. */
+    async connect() {
+      if (!task || persist.length === 0) return;
+      const lists = await Promise.all(persist.map((name) => api.list(task, name)));
+      if (lists.some((rows) => rows === null)) return storage.set('memory');
+      persist.forEach((name, i) => sources[name].all.set([...lists[i]!, ...data[name]]));
+      storage.set('db');
+    },
+
+    /** Add a row (optimistic); saved to the database when the source is persisted, rolled back on failure. */
+    async addRow(source: string, row: Row) {
+      const s = sources[source];
+      s.add(row);
+      if (!persisted(source)) return notify('Đã thêm (chỉ lưu tạm trong trình duyệt)');
+      if (await api.add(task!, source, row)) return notify('Đã lưu');
+      s.all.set(s.all.get().filter((r) => r !== row));
+      notify('Không lưu được, vui lòng thử lại');
+    },
+
+    /** Delete every saved row of the persisted sources and go back to the spec's mock rows. */
+    async resetSaved() {
+      if (!task || storage.get() !== 'db') return;
+      await Promise.all(persist.map((name) => api.clear(task, name)));
+      persist.forEach((name) => sources[name].all.set(data[name]));
+      notify('Đã xoá dữ liệu đã lưu');
     },
   };
 }
