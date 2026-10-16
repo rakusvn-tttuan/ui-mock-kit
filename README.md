@@ -39,10 +39,10 @@ dist/
 ## Deploy lên Vercel (preview có mật khẩu)
 
 1. Import repo vào Vercel. `vercel.json` đã cấu hình sẵn: framework "Other", lệnh build là `npm run check && npm run build`, thư mục output là `dist/`, bật `trailingSlash` và header `noindex`.
-2. Vào **Settings → Environment Variables**, thêm `PREVIEW_PASSWORD` cho cả Production và Preview. Thiếu biến này thì mọi request trả về 500, tức là mặc định chặn.
+2. Vào **Settings → Environment Variables**, thêm `PREVIEW_PASSWORD` cho cả Production và Preview. Thiếu biến này thì mọi request trả về 500, tức là mặc định chặn. Nếu muốn lưu dữ liệu, thêm cả `DATABASE_URL` (xem mục bên dưới). Danh sách đầy đủ có trong `.env.example`.
 3. Mỗi lần push, Vercel build và tạo một URL preview riêng. Nhánh chính sẽ là production.
 
-Xác thực nằm ở `middleware.ts` (Vercel Routing Middleware), logic ở `edge/auth.ts`:
+Xác thực nằm ở `middleware.js` (Vercel Routing Middleware):
 
 - Middleware chạy trước mọi file, kể cả ảnh và JS.
 - Người dùng đăng nhập ở `/login/` → kit đặt cookie `HttpOnly`, ký bằng HMAC, hết hạn sau 7 ngày. Đăng xuất ở `/logout`.
@@ -50,6 +50,38 @@ Xác thực nằm ở `middleware.ts` (Vercel Routing Middleware), logic ở `ed
 - Khi chạy local (`npm run dev`) thì không có lớp xác thực.
 
 Lưu ý: nếu project trên Vercel đang bật **Deployment Protection → Vercel Authentication** cho preview, người xem phải đăng nhập Vercel trước rồi mới tới bước nhập mật khẩu này. Muốn chỉ dùng mật khẩu thì tắt tuỳ chọn đó. Tính năng Password Protection có sẵn của Vercel không cần dùng, vì nó tính phí theo project.
+
+## Lưu dữ liệu thêm mới (Postgres)
+
+Mặc định, dòng thêm qua `Form` chỉ nằm trong bộ nhớ trình duyệt, tải lại trang là mất. Muốn lưu lâu dài:
+
+1. Khai báo source cần lưu trong spec: `"persist": ["customers"]` (xem `tasks/TASK-002.json`).
+2. Vào Vercel → **Marketplace → Neon (Postgres)** → kết nối với project. Integration sẽ tự thêm `DATABASE_URL`. Nếu dùng Postgres khác thì tự đặt biến `DATABASE_URL`.
+3. Push code. Lúc build, `npm run db:migrate` tự tạo bảng `mock_rows`. Lệnh này không làm gì nếu chưa có `DATABASE_URL`.
+
+Luồng dữ liệu:
+
+```
+Form ──addRow──▶ stores/page.ts ──fetch──▶ /api/rows (api/rows.js, Vercel Function) ──▶ Postgres
+                 (thêm ngay trên UI,          GET / POST / DELETE ?task=&source=
+                  lưu lỗi thì rollback)        bảng mock_rows(task, source, data jsonb)
+```
+
+- Khi mở trang, các dòng đã lưu (mới nhất trước) được hiển thị phía trên dữ liệu mock trong spec.
+- Thanh trạng thái hiện nơi đang lưu: **Lưu vào Postgres** hoặc **Lưu tạm (trình duyệt)**. Khi đang lưu vào Postgres sẽ có thêm nút **Xoá dữ liệu đã lưu**.
+- Không có `DATABASE_URL`, API trả 503 và trang tự chuyển sang chế độ lưu tạm, không báo lỗi.
+- `/api/*` cũng đi qua middleware mật khẩu, chưa đăng nhập thì trả 401.
+- Mỗi dòng tối đa 4 KB, chỉ nhận object phẳng gồm chuỗi, số và boolean.
+
+Thử trên máy, không cần Vercel hay Postgres thật:
+
+```bash
+npm run build && npm run serve   # http://localhost:8787, mật khẩu mặc định "dev"
+```
+
+`serve` chạy middleware và API giống trên Vercel, với một Postgres nhúng (PGlite, dữ liệu lưu ở `.pglite/`). Nếu đã đặt `DATABASE_URL` thì `serve` dùng Postgres đó thay cho PGlite.
+
+> Production và Preview dùng chung một database nếu cùng một `DATABASE_URL`. Neon có tuỳ chọn tạo branch database riêng cho mỗi preview deployment.
 
 ## Dùng với Claude
 
@@ -117,7 +149,9 @@ templates/   spec khung theo loại trang
 mcp/         MCP server, JSON Patch, truy cập file, inspect/import HTML
 scripts/     check-boundaries, validate-tasks, import-html
 .claude/skills/rebuild-page/   playbook cho agent khi dựng lại trang có sẵn
-edge/ + middleware.ts          cổng mật khẩu khi deploy Vercel
+middleware.js                  cổng mật khẩu khi deploy Vercel
+api/rows.js                    Vercel Function lưu dòng vào Postgres
+test/                          test cho middleware và API (Postgres nhúng PGlite)
 vercel.json                    cấu hình build/deploy
 ```
 

@@ -13,6 +13,8 @@ Use the `mock-kit` MCP tools. Do NOT write Svelte/HTML/CSS for a task.
 4. `build` → `dist/tasks/<id>/index.html`.
 
 Mock data: inline rows in `data` for small sets; otherwise `tasks/mock/<name>.json`.
+Rows added via `Form` that must survive reloads: list the source in `"persist": [...]` (saved to Postgres via `/api/rows`
+when the deployment has `DATABASE_URL`; otherwise kept in memory automatically).
 Images: `public/tasks/<id>/<file>`, referenced by file name (`Gallery.src`).
 
 **Rebuilding an existing HTML page / artifact → follow `.claude/skills/rebuild-page/SKILL.md`.**
@@ -32,8 +34,8 @@ Layers, imports allowed only downward (enforced by `npm run check`):
 | `src/blocks` | ui, stores, catalog, lib | catalog blocks; props `PropsOf<'Name'>`, containers `ContainerProps<'Name'>` |
 | `src/renderer` | blocks, stores, catalog, lib | spec → components, page state, build-time loader |
 | `src/layouts` / `src/pages` | tokens, lib / layouts, renderer, lib | static Astro shell (header, TOC) + routes (home, login, `[kind]/[id]`) |
-| `mcp`, `scripts` | catalog / mcp | tools for Claude, CI checks |
-| `edge` (+ root `middleware.ts`) | – | Vercel password gate; pure Web APIs, no imports from the kit |
+| `mcp`, `scripts` | catalog / mcp, api, middleware.js | tools for Claude, CI checks, db:migrate, local server |
+| `api/*.js`, root `middleware.js` | – (npm packages only) | **deploy entrypoints**: plain JS + JSDoc, self-contained (Vercel compiles them one by one; relative `.ts` imports break at runtime). Tests in `test/` |
 
 New block = entry in `src/catalog/blocks.ts` + component in `src/blocks/` + line in `src/renderer/registry.ts`.
 Catalog props describe content, never styling. Styles: only `var(--…)` from tokens, scoped `<style>`.
@@ -42,3 +44,4 @@ Document pages (no `data`) are NOT hydrated: a block used there must render corr
 (interactivity only via the layout's delegated script, like Gallery's `data-zoom`).
 
 Before committing: `npm run check && npm test && npm run build`. Commit per concern.
+Full stack locally (middleware + API + embedded Postgres): `npm run build && npm run serve`.
