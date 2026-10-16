@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COOKIE, MAX_AGE, createToken, gate, verifyToken } from './auth.ts';
+import { COOKIE, MAX_AGE, createToken, gate, verifyToken } from '../middleware.js';
 
 const PW = 's3cret';
 const get = (path: string, cookie?: string) =>
@@ -40,6 +40,11 @@ test('right password → secure session cookie, redirect to next; cookie opens p
   const setCookie = r.headers.get('set-cookie')!;
   assert.match(setCookie, new RegExp(`^${COOKIE}=\\d+\\.[0-9a-f]{64}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${MAX_AGE}; Secure$`));
   assert.equal(await gate(get('/tasks/F00297/', `a=1; ${setCookie.split(';')[0]}`), PW), null);
+});
+
+test('anonymous API call → 401 JSON, not a login redirect', async () => {
+  const r = (await gate(get('/api/rows?task=T&source=s'), PW))!;
+  assert.equal(r.status, 401);
 });
 
 test('open redirect is blocked; logout clears the cookie', async () => {
