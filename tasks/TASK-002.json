@@ -1,0 +1,25 @@
+{
+  "title": "Đăng ký khách hàng",
+  "summary": "Form thêm khách hàng; khách mới xuất hiện ngay trong bảng bên cạnh.",
+  "data": {
+    "customers": [
+      { "name": "Nguyễn Văn An", "email": "an@example.com", "tier": "Gold" },
+      { "name": "Trần Thị Bình", "email": "binh@example.com", "tier": "Silver" }
+    ]
+  },
+  "body": [
+    { "c": "Callout", "tone": "info", "text": "Mock: dữ liệu chỉ lưu trong trình duyệt, tải lại trang sẽ mất." },
+    { "c": "Grid", "cols": 2, "children": [
+      { "c": "Form", "title": "Khách hàng mới", "source": "customers", "submit": "Thêm khách hàng", "fields": [
+        { "name": "name", "label": "Họ tên" },
+        { "name": "email", "label": "Email", "type": "email" },
+        { "name": "tier", "label": "Hạng", "type": "select", "options": ["Silver", "Gold", "Platinum"] }
+      ] },
+      { "c": "DataTable", "source": "customers", "title": "Khách hàng", "cols": [
+        { "key": "name", "label": "Họ tên" },
+        { "key": "email", "label": "Email" },
+        { "key": "tier", "label": "Hạng" }
+      ] }
+    ] }
+  ]
+}

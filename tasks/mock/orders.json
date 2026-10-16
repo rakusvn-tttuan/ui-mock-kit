@@ -1,0 +1,10 @@
+[
+  { "id": "DH-1001", "customer": "Nguyễn Văn An", "status": "Đã thanh toán", "channel": "Web", "total": 1250000, "date": "2026-10-01" },
+  { "id": "DH-1002", "customer": "Trần Thị Bình", "status": "Chờ xử lý", "channel": "App", "total": 480000, "date": "2026-10-02" },
+  { "id": "DH-1003", "customer": "Lê Hoàng Cường", "status": "Đã hủy", "channel": "Web", "total": 2100000, "date": "2026-10-03" },
+  { "id": "DH-1004", "customer": "Phạm Minh Dũng", "status": "Đã thanh toán", "channel": "Cửa hàng", "total": 760000, "date": "2026-10-05" },
+  { "id": "DH-1005", "customer": "Võ Thu Hà", "status": "Chờ xử lý", "channel": "App", "total": 3150000, "date": "2026-10-07" },
+  { "id": "DH-1006", "customer": "Đặng Quốc Huy", "status": "Đã thanh toán", "channel": "Web", "total": 920000, "date": "2026-10-09" },
+  { "id": "DH-1007", "customer": "Bùi Ngọc Lan", "status": "Đã thanh toán", "channel": "App", "total": 1580000, "date": "2026-10-12" },
+  { "id": "DH-1008", "customer": "Hoàng Gia Minh", "status": "Chờ xử lý", "channel": "Cửa hàng", "total": 640000, "date": "2026-10-14" }
+]

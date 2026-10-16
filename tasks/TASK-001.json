@@ -1,0 +1,32 @@
+{
+  "title": "Danh sách đơn hàng",
+  "summary": "Lọc theo trạng thái/kênh, xem chi tiết đơn khi click một dòng.",
+  "data": { "orders": "orders.json" },
+  "body": [
+    { "c": "StatCards", "items": [
+      { "label": "Số đơn", "source": "orders", "agg": "count" },
+      { "label": "Doanh thu", "source": "orders", "agg": "sum", "field": "total", "format": "money" },
+      { "label": "Tỉ lệ hủy (tháng)", "value": "4,2%" }
+    ] },
+    { "c": "FilterBar", "source": "orders", "search": "Tìm mã đơn, khách hàng…", "filters": [
+      { "field": "status", "label": "Trạng thái" },
+      { "field": "channel", "label": "Kênh" }
+    ] },
+    { "c": "Grid", "cols": 2, "children": [
+      { "c": "DataTable", "source": "orders", "title": "Đơn hàng", "cols": [
+        { "key": "id", "label": "Mã" },
+        { "key": "customer", "label": "Khách hàng" },
+        { "key": "status", "label": "Trạng thái", "format": "badge" },
+        { "key": "total", "label": "Tổng", "format": "money" }
+      ] },
+      { "c": "DetailPanel", "source": "orders", "title": "Chi tiết", "fields": [
+        { "key": "id", "label": "Mã đơn" },
+        { "key": "customer", "label": "Khách hàng" },
+        { "key": "channel", "label": "Kênh" },
+        { "key": "date", "label": "Ngày", "format": "date" },
+        { "key": "total", "label": "Tổng", "format": "money" },
+        { "key": "status", "label": "Trạng thái", "format": "badge" }
+      ] }
+    ] }
+  ]
+}
