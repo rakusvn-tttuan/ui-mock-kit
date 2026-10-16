@@ -1,19 +1,18 @@
 ---
+// One route for every spec: /tasks/<id>/ and /templates/<name>/ (template preview).
 import TaskLayout from '../../layouts/TaskLayout.astro';
 import Render from '../../renderer/Render.svelte';
-import { loadTasks, type Task } from '../../renderer/load.ts';
+import { kinds, loadPages, type Task } from '../../renderer/load.ts';
 
 export function getStaticPaths() {
-  return loadTasks().map((task) => ({ params: { id: task.id }, props: { task } }));
+  return kinds.flatMap((kind) => loadPages(kind).map((task) => ({ params: { kind, id: task.id }, props: { task } })));
 }
 
 const { task } = Astro.props as { task: Task };
 const { page } = task;
-// App mocks (with data sources) are hydrated for interactivity; documents ship as plain HTML, no JS.
-const isApp = Object.keys(task.data).length > 0;
 ---
 <TaskLayout id={task.id} title={page.title} summary={page.summary} eyebrow={page.eyebrow} meta={page.meta} toc={task.toc}>
-  {isApp
+  {task.isApp
     ? <Render client:load body={page.body} data={task.data} />
     : <Render body={page.body} data={task.data} />}
 </TaskLayout>

@@ -25,7 +25,7 @@
       "children": [
         { "c": "Part", "label": "Vấn đề", "children": [{ "c": "Callout", "tone": "danger", "text": "<mô tả cho người không đọc code>" }] },
         { "c": "Part", "label": "Kết quả kiểm chứng", "children": [{ "c": "Table", "cols": ["Thời điểm", "Giá trị thật", "Hiển thị"], "rows": [["①", { "t": "<giá trị>", "mono": true }, "<hiển thị>"]] }] },
-        { "c": "Part", "label": "Evidence", "children": [{ "c": "Gallery", "items": [{ "src": "img-01.png", "tag": "①", "caption": "<chú thích>" }] }] },
+        { "c": "Part", "label": "Evidence", "children": [{ "c": "Gallery", "items": [{ "src": "/placeholder.svg", "tag": "①", "caption": "<chú thích; thay src bằng file trong public/tasks/<id>/>" }] }] },
         { "c": "Part", "label": "Nguyên nhân", "children": [{ "c": "Code", "file": "<path>:<line>", "code": "<đoạn code>   // <ghi chú>" }] },
         { "c": "Part", "label": "Hướng dẫn test", "children": [{ "c": "List", "ordered": true, "items": ["<bước 1>", "<bước 2>"] }] },
         { "c": "Part", "label": "Hướng dẫn fix", "children": [{ "c": "Code", "add": [2], "code": "<dòng cũ>\n<dòng thêm>" }] }
