@@ -31,8 +31,9 @@ Layers, imports allowed only downward (enforced by `npm run check`):
 | `src/stores` | lib | nanostores state + actions, no UI |
 | `src/blocks` | ui, stores, catalog, lib | catalog blocks; props `PropsOf<'Name'>`, containers `ContainerProps<'Name'>` |
 | `src/renderer` | blocks, stores, catalog, lib | spec → components, page state, build-time loader |
-| `src/layouts` / `src/pages` | tokens, lib / layouts, renderer | static Astro shell (header, TOC) + routes |
+| `src/layouts` / `src/pages` | tokens, lib / layouts, renderer, lib | static Astro shell (header, TOC) + routes (home, login, `[kind]/[id]`) |
 | `mcp`, `scripts` | catalog / mcp | tools for Claude, CI checks |
+| `edge` (+ root `middleware.ts`) | – | Vercel password gate; pure Web APIs, no imports from the kit |
 
 New block = entry in `src/catalog/blocks.ts` + component in `src/blocks/` + line in `src/renderer/registry.ts`.
 Catalog props describe content, never styling. Styles: only `var(--…)` from tokens, scoped `<style>`.

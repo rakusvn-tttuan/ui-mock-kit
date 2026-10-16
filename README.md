@@ -22,6 +22,35 @@ npm run check    # kiểm tra ranh giới layer + validate tất cả tasks
 npm test
 ```
 
+## Build ra gì
+
+`npm run build` → `dist/` (không commit, mỗi lần build sinh lại):
+
+```
+dist/
+  index.html                       trang chủ: menu các task + template, thông tin build
+  login/index.html                 form đăng nhập (dùng trên Vercel)
+  tasks/<id>/index.html            trang task (+ ảnh copy từ public/tasks/<id>/)
+  templates/<name>/index.html      preview spec khung trong templates/
+  _astro/*.js                      JS dùng chung, chỉ trang app mock tải
+  placeholder.svg                  ảnh minh hoạ cho template
+```
+
+## Deploy lên Vercel (preview có mật khẩu)
+
+1. Import repo vào Vercel. `vercel.json` đã cấu hình sẵn: framework "Other", lệnh build là `npm run check && npm run build`, thư mục output là `dist/`, bật `trailingSlash` và header `noindex`.
+2. Vào **Settings → Environment Variables**, thêm `PREVIEW_PASSWORD` cho cả Production và Preview. Thiếu biến này thì mọi request trả về 500, tức là mặc định chặn.
+3. Mỗi lần push, Vercel build và tạo một URL preview riêng. Nhánh chính sẽ là production.
+
+Xác thực nằm ở `middleware.ts` (Vercel Routing Middleware), logic ở `edge/auth.ts`:
+
+- Middleware chạy trước mọi file, kể cả ảnh và JS.
+- Người dùng đăng nhập ở `/login/` → kit đặt cookie `HttpOnly`, ký bằng HMAC, hết hạn sau 7 ngày. Đăng xuất ở `/logout`.
+- Đổi `PREVIEW_PASSWORD` thì mọi phiên đăng nhập cũ hết hiệu lực.
+- Khi chạy local (`npm run dev`) thì không có lớp xác thực.
+
+Lưu ý: nếu project trên Vercel đang bật **Deployment Protection → Vercel Authentication** cho preview, người xem phải đăng nhập Vercel trước rồi mới tới bước nhập mật khẩu này. Muốn chỉ dùng mật khẩu thì tắt tuỳ chọn đó. Tính năng Password Protection có sẵn của Vercel không cần dùng, vì nó tính phí theo project.
+
 ## Dùng với Claude
 
 Trong `.mcp.json` đã khai báo server `mock-kit`. Claude Code sẽ tự nhận server này khi mở thư mục. Nếu dùng client khác, cấu hình lệnh chạy là `node mcp/server.ts`.
@@ -88,6 +117,8 @@ templates/   spec khung theo loại trang
 mcp/         MCP server, JSON Patch, truy cập file, inspect/import HTML
 scripts/     check-boundaries, validate-tasks, import-html
 .claude/skills/rebuild-page/   playbook cho agent khi dựng lại trang có sẵn
+edge/ + middleware.ts          cổng mật khẩu khi deploy Vercel
+vercel.json                    cấu hình build/deploy
 ```
 
 Muốn thêm block: thêm schema vào `catalog/blocks.ts`, component vào `blocks/`, và 1 dòng vào `renderer/registry.ts`.
