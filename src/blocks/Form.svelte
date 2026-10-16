@@ -13,8 +13,9 @@
 
   function onsubmit(e: SubmitEvent) {
     e.preventDefault();
-    if (source) page.sources[source].add({ ...values });
-    page.notify(`${submit}: đã lưu`);
+    // addRow persists to Postgres when the source is listed in page.persist (and shows the toast).
+    if (source) page.addRow(source, { ...values });
+    else page.notify(`${submit}: đã gửi`);
     values = empty();
   }
 </script>

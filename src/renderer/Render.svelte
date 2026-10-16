@@ -1,5 +1,6 @@
 <script lang="ts">
   // Root island of a task page: owns the page state and renders the block tree.
+  import { onMount } from 'svelte';
   import BlockNode from './BlockNode.svelte';
   import StateBar from './StateBar.svelte';
   import Callout from '../blocks/Callout.svelte';
@@ -7,15 +8,25 @@
   import type { Row } from '../stores/source.ts';
   import type { Node } from '../catalog/index.ts';
 
-  let { body, data }: { body: Node[]; data: Record<string, Row[]> } = $props();
+  let { body, data, task, persist = [] }: {
+    body: Node[];
+    data: Record<string, Row[]>;
+    task?: string;
+    persist?: string[];
+  } = $props();
 
-  const page = providePage(createPageState(data));
-  const { view, notice } = page;
+  const page = providePage(createPageState(data, { task, persist }));
+  const { view, notice, storage } = page;
   // Pages without data sources are documents: no state preview, roomier rhythm.
   const isApp = Object.keys(data).length > 0;
+  const persistent = !!task && persist.length > 0;
+
+  onMount(() => { page.connect(); });
 </script>
 
-{#if isApp}<StateBar value={$view} onchange={page.setView} />{/if}
+{#if isApp}
+  <StateBar value={$view} onchange={page.setView} storage={persistent ? $storage : undefined} onreset={page.resetSaved} />
+{/if}
 
 <div class="body" class:doc={!isApp}>
   {#if $view === 'loading'}
