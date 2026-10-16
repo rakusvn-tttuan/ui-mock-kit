@@ -10,7 +10,8 @@ type JsonSchema = {
 };
 
 export const PAGE_SIGNATURE = [
-  'Page{title, summary?, eyebrow?, meta?:{label, value}[], toc?, data?:{<name>: "file.json" (tasks/mock) | row[]}, body:Block[]}',
+  'Page{title, summary?, eyebrow?, meta?:{label, value}[], toc?, data?:{<name>: "file.json" (tasks/mock) | row[]}, persist?:string[], body:Block[]}',
+  '  persist = data sources whose rows added via Form are saved to Postgres (falls back to memory without DATABASE_URL).',
   '  Block = {c:<Name>, ...props}. Text supports `code`, **bold**, [label](#anchor), \\n.',
   '  toc (page or block) → side table of contents; groups split when block type changes.',
   '  Tone = danger|warn|success|info|neutral (must→danger, should→warn, imo→neutral). Format = text|money|date|badge.',
