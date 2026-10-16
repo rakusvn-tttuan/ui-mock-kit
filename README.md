@@ -28,14 +28,20 @@ Trong `.mcp.json` đã khai báo server `mock-kit`. Claude Code sẽ tự nhận
 
 | Tool | Mục đích |
 |---|---|
-| `list_catalog` | Liệt kê block, mỗi block 1 dòng (khoảng 300 token cho cả catalog) |
+| `list_catalog` | Liệt kê block, mỗi block 1 dòng (khoảng 700 token cho cả catalog) |
 | `get_component` | Trả schema đầy đủ của 1 block, chỉ gọi khi cần |
+| `get_template` | Trả spec khung cho loại trang đã có, ví dụ `bug-report` |
 | `list_pages` / `get_page` | Xem danh sách task / spec hiện tại |
 | `create_page` | Validate rồi lưu `tasks/<id>.json`. Lỗi trả dạng `body[1].cols: …` |
 | `patch_page` | Sửa spec bằng JSON Patch, không phải gửi lại cả spec |
+| `inspect_html` | Trả outline gọn của một trang HTML có sẵn (đã bỏ style/script/base64). Ví dụ: 2,4 MB → khoảng 36 KB |
+| `import_assets` | Tách ảnh base64 trong trang HTML thành file ở `public/tasks/<id>/` |
 | `build` | Build ra HTML tĩnh |
 
-Ví dụ prompt: *"Tạo mock cho TASK-123: danh sách sản phẩm, lọc theo danh mục, click vào thì xem chi tiết."*
+Ví dụ prompt:
+
+- *"Tạo mock cho TASK-123: danh sách sản phẩm, lọc theo danh mục, click vào thì xem chi tiết."*
+- *"Dựng lại trang báo cáo này bằng kit: `<link artifact hoặc file .html>`"* → Claude làm theo skill `.claude/skills/rebuild-page`.
 
 ## Spec
 
@@ -50,7 +56,16 @@ Ví dụ prompt: *"Tạo mock cho TASK-123: danh sách sản phẩm, lọc theo 
 }
 ```
 
-Các block có cùng `source` sẽ dùng chung state: lọc, chọn dòng, thêm mới. Ví dụ: FilterBar lọc thì DataTable và StatCards cập nhật theo, click một dòng thì DetailPanel hiện chi tiết, submit Form thì bảng có thêm dòng mới. Trên mỗi trang có thanh **ready / loading / empty / error** để reviewer xem trước mọi trạng thái của UI.
+Các block có cùng `source` sẽ dùng chung state: lọc, chọn dòng, thêm mới. Ví dụ: FilterBar lọc thì DataTable và StatCards cập nhật theo, click một dòng thì DetailPanel hiện chi tiết, submit Form thì bảng có thêm dòng mới. Trang nào có `data` thì có thêm thanh **ready / loading / empty / error** để reviewer xem trước mọi trạng thái của UI.
+
+### Trang tài liệu (báo cáo bug, review…)
+
+Trang không có `data` sẽ được hiển thị như một tài liệu. Các block dành cho loại trang này:
+
+- `Section`, `Ticket`, `Part`: khung chứa, có thể lồng nhau.
+- `Prose`, `Callout`, `Cards`, `Table`, `Code`, `List`, `Gallery`, `Questions`: nội dung.
+
+Khai báo `toc` trên page và trên Section/Ticket thì kit tự sinh mục lục bên trái. Text hỗ trợ `` `code` ``, `**đậm**`, `[link](#anchor)`. Ví dụ đầy đủ: [`tasks/F00297.json`](tasks/F00297.json), dựng lại từ một artifact báo cáo bug. Spec khung tương ứng: [`templates/bug-report.json`](templates/bug-report.json).
 
 ## Kiến trúc
 
@@ -61,14 +76,18 @@ src/
   tokens/    CSS variables
   lib/       helper thuần
   catalog/   Zod schema + validate + chữ ký rút gọn   ← hợp đồng với Claude
-  ui/        primitive stateless (Button, Card, Field, Badge, Value)
+  ui/        primitive stateless (Button, Card, Field, Badge, Value, Text, ToneText)
   stores/    nanostores: source (rows/filter/selection), page state
-  blocks/    StatCards, FilterBar, DataTable, DetailPanel, Form, Callout
-  renderer/  spec → component, StateBar, loader lúc build
-  layouts/ pages/
-tasks/       spec từng task + mock/
-mcp/         MCP server, JSON Patch, truy cập file tasks
-scripts/     check-boundaries, validate-tasks
+  blocks/    container: Grid, Section, Ticket, Part · nội dung: Prose, Callout, Cards, Table, Code, List, Gallery, Questions
+             · data: StatCards, FilterBar, DataTable, DetailPanel, Form
+  renderer/  spec → component (BlockNode), StateBar, loader lúc build
+  layouts/ pages/   header (eyebrow, meta), mục lục bên trái
+tasks/       spec từng task + mock/  (tasks/_import/ = outline tạm, không commit)
+public/tasks/<id>/   ảnh của từng task
+templates/   spec khung theo loại trang
+mcp/         MCP server, JSON Patch, truy cập file, inspect/import HTML
+scripts/     check-boundaries, validate-tasks, import-html
+.claude/skills/rebuild-page/   playbook cho agent khi dựng lại trang có sẵn
 ```
 
 Muốn thêm block: thêm schema vào `catalog/blocks.ts`, component vào `blocks/`, và 1 dòng vào `renderer/registry.ts`.

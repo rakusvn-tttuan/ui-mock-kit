@@ -1,17 +1,22 @@
 # mock-kit — rules for Claude
 
-Goal: one consistent static page per task, generated from a small JSON spec.
+Goal: one consistent static page per task, generated from a small JSON spec. Two page kinds share one catalog:
+**app mocks** (data + interactive blocks) and **documents** (reports: sections, tickets, tables, code, screenshots).
 
 ## Making / editing a task page (default workflow)
 
 Use the `mock-kit` MCP tools. Do NOT write Svelte/HTML/CSS for a task.
 
-1. `list_catalog` once → block signatures.
-2. `create_page(id, spec)` → spec saved to `tasks/<id>.json` if valid; fix the listed paths if not.
+1. `get_template()` → start from a template if the kind exists (e.g. `bug-report`); `list_catalog` once.
+2. `create_page(id, spec)` → saved to `tasks/<id>.json` if valid; fix the listed paths if not.
 3. Edits: `get_page` then `patch_page(id, ops)` (JSON Patch). Never resend the whole spec for a small change.
 4. `build` → `dist/tasks/<id>/index.html`.
 
-Mock data: inline rows in `data` for small sets (< ~10 rows); otherwise a file in `tasks/mock/` referenced by name.
+Mock data: inline rows in `data` for small sets; otherwise `tasks/mock/<name>.json`.
+Images: `public/tasks/<id>/<file>`, referenced by file name (`Gallery.src`).
+
+**Rebuilding an existing HTML page / artifact → follow `.claude/skills/rebuild-page/SKILL.md`.**
+Never read raw HTML with base64 into context: use `inspect_html` + `import_assets` (or `scripts/import-html.ts`).
 
 ## Changing the kit itself
 
@@ -20,16 +25,17 @@ Layers, imports allowed only downward (enforced by `npm run check`):
 | layer | may import | role |
 |---|---|---|
 | `src/tokens` | – | CSS variables, the only source of visual values |
-| `src/lib` | – | pure helpers |
+| `src/lib` | – | pure helpers (format, safe inline markup) |
 | `src/catalog` | – | Zod schemas = contract for specs (no svelte/nanostores) |
 | `src/ui` | lib | stateless primitives: props in, events out |
 | `src/stores` | lib | nanostores state + actions, no UI |
-| `src/blocks` | ui, stores, catalog, lib | catalog blocks; props typed `PropsOf<'Name'>` |
+| `src/blocks` | ui, stores, catalog, lib | catalog blocks; props `PropsOf<'Name'>`, containers `ContainerProps<'Name'>` |
 | `src/renderer` | blocks, stores, catalog, lib | spec → components, page state, build-time loader |
-| `src/layouts`, `src/pages` | tokens / layouts, renderer | static Astro shell + routes |
+| `src/layouts` / `src/pages` | tokens, lib / layouts, renderer | static Astro shell (header, TOC) + routes |
 | `mcp`, `scripts` | catalog / mcp | tools for Claude, CI checks |
 
 New block = entry in `src/catalog/blocks.ts` + component in `src/blocks/` + line in `src/renderer/registry.ts`.
-Styles: only `var(--…)` from tokens, scoped `<style>` in the component.
+Catalog props describe content, never styling. Styles: only `var(--…)` from tokens, scoped `<style>`.
+New recurring page kind → `templates/<kind>.json` (validated by tests).
 
-Before committing: `npm run check && npm test && npm run build`.
+Before committing: `npm run check && npm test && npm run build`. Commit per concern.
