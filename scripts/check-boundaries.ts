@@ -11,7 +11,7 @@ const allowed: Record<string, string[]> = {
   stores: ['lib'],
   blocks: ['ui', 'stores', 'catalog', 'lib'],
   renderer: ['blocks', 'stores', 'catalog', 'lib'],
-  layouts: ['tokens'],
+  layouts: ['tokens', 'lib'],
   pages: ['layouts', 'renderer'],
   mcp: ['catalog'],
   scripts: ['mcp'],

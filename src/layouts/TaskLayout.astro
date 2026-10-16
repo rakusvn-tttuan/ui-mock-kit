@@ -1,10 +1,19 @@
 ---
-// Static shell shared by every page: tokens, header, width. No state, no JS.
+// Static shell shared by every page: tokens, header, optional side TOC. No state, no JS.
 import '../tokens/tokens.css';
 import '../tokens/base.css';
+import { inline } from '../lib/inline.ts';
 
-interface Props { title: string; id?: string; summary?: string }
-const { title, id, summary } = Astro.props;
+type TocEntry = { href: string; tag: string; label: string; group: number };
+interface Props {
+  title: string;
+  id?: string;
+  summary?: string;
+  eyebrow?: string;
+  meta?: { label: string; value: string }[];
+  toc?: TocEntry[];
+}
+const { title, id, summary, eyebrow, meta = [], toc = [] } = Astro.props;
 ---
 <!doctype html>
 <html lang="vi">
@@ -12,23 +21,63 @@ const { title, id, summary } = Astro.props;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{id ? `${id} · ${title}` : title}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Noto+Sans+JP:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" />
   </head>
   <body>
-    <div class="wrap">
-      <header>
-        {id && <a href={import.meta.env.BASE_URL} class="muted">← Tasks</a>}
-        <h1>{id && <span class="id">{id}</span>} {title}</h1>
-        {summary && <p class="muted">{summary}</p>}
-      </header>
-      <slot />
+    <div class:list={['wrap', { 'has-toc': toc.length }]}>
+      {toc.length > 0 && (
+        <nav aria-label="Mục lục">
+          <div class="nav-label">Mục lục</div>
+          {toc.map((e, i) => (
+            <>
+              {i > 0 && e.group !== toc[i - 1].group && <hr />}
+              <a href={e.href}><span class="tag">{e.tag}</span><span>{e.label}</span></a>
+            </>
+          ))}
+        </nav>
+      )}
+      <main>
+        <header id="top">
+          {id && <a href={import.meta.env.BASE_URL} class="back">← Tasks</a>}
+          {eyebrow ? <div class="eyebrow">{eyebrow}</div> : id && <div class="eyebrow">{id}</div>}
+          <h1>{title}</h1>
+          {summary && <p class="lede" set:html={inline(summary)} />}
+          {meta.length > 0 && (
+            <dl>{meta.map((m) => (<><dt>{m.label}</dt><dd set:html={inline(m.value)} /></>))}</dl>
+          )}
+        </header>
+        <slot />
+      </main>
     </div>
   </body>
 </html>
 
 <style>
-  .wrap { max-width: 1120px; margin: 0 auto; padding: var(--s-5) var(--s-4); }
-  header { display: grid; gap: var(--s-2); margin-bottom: var(--s-5); }
-  header a { font-size: var(--fs-sm); text-decoration: none; }
-  h1 { font-size: var(--fs-xl); }
-  .id { font-size: var(--fs-sm); font-weight: 500; padding: 2px var(--s-2); border-radius: var(--radius-sm); background: var(--c-surface-2); color: var(--c-text-muted); vertical-align: middle; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: var(--s-6) var(--s-4) 80px; }
+  .has-toc { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--s-6); }
+  main { min-width: 0; display: grid; gap: var(--s-6); align-content: start; }
+
+  nav { position: sticky; top: var(--s-5); align-self: start; display: grid; gap: 6px; font-size: var(--fs-sm); }
+  .nav-label { text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-text-muted); font-weight: 600; }
+  nav a { display: grid; grid-template-columns: 64px 1fr; gap: var(--s-2); padding: 6px 10px; border-radius: var(--radius-sm); color: var(--c-text); text-decoration: none; }
+  nav a:hover { background: var(--c-surface-2); }
+  .tag { font-family: var(--font-mono); font-size: 13px; color: var(--c-text-muted); }
+  hr { border: 0; border-top: 1px solid var(--c-border); width: 100%; margin: 6px 0; }
+
+  header { display: grid; gap: 14px; }
+  .back { font-size: var(--fs-sm); text-decoration: none; }
+  .eyebrow { font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-primary); font-weight: 600; }
+  h1 { font-size: var(--fs-2xl); line-height: 1.25; }
+  .lede { max-width: 68ch; color: var(--c-text-muted); }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 6px 0 0; font-size: var(--fs-sm); }
+  dt { color: var(--c-text-muted); }
+  dd { margin: 0; }
+
+  @media (max-width: 960px) {
+    .has-toc { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
+    nav { position: static; }
+  }
+  @media (max-width: 520px) { dl { grid-template-columns: 1fr; } }
 </style>

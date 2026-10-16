@@ -8,7 +8,8 @@ export function getStaticPaths() {
 }
 
 const { task } = Astro.props as { task: Task };
+const { page } = task;
 ---
-<TaskLayout id={task.id} title={task.page.title} summary={task.page.summary}>
-  <Render client:load body={task.page.body} data={task.data} />
+<TaskLayout id={task.id} title={page.title} summary={page.summary} eyebrow={page.eyebrow} meta={page.meta} toc={task.toc}>
+  <Render client:load body={page.body} data={task.data} />
 </TaskLayout>
