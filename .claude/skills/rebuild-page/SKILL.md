@@ -59,4 +59,6 @@ Inline: `<code>`→`` `x` ``, `<b>`→`**x**`, `<a href="#id">`→`[x](#id)`, `<
 
 ## Known limits
 
-One tone per table cell; Section TOC tag is "—"; output is static HTML + `_astro/` JS (serve the `dist/` folder).
+One tone per table cell; Section TOC tag is "—". Document pages (no `data`) build to plain HTML with no JS bundle;
+app pages hydrate and load `_astro/` JS (serve the `dist/` folder). Block interactivity on document pages must work without
+hydration (e.g. Gallery zoom = delegated script in the layout).

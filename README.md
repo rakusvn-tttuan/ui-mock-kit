@@ -60,7 +60,7 @@ Các block có cùng `source` sẽ dùng chung state: lọc, chọn dòng, thêm
 
 ### Trang tài liệu (báo cáo bug, review…)
 
-Trang không có `data` sẽ được hiển thị như một tài liệu. Các block dành cho loại trang này:
+Trang không có `data` sẽ được hiển thị như một tài liệu và build ra **HTML thuần, không có bundle JS** (không hydrate; tính năng phóng to ảnh dùng một đoạn script inline nhỏ trong layout). Ví dụ F00297: khoảng 79 KB HTML, 0 KB JS. Các block dành cho loại trang này:
 
 - `Section`, `Ticket`, `Part`: khung chứa, có thể lồng nhau.
 - `Prose`, `Callout`, `Cards`, `Table`, `Code`, `List`, `Gallery`, `Questions`: nội dung.

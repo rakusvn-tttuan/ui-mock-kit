@@ -37,5 +37,7 @@ Layers, imports allowed only downward (enforced by `npm run check`):
 New block = entry in `src/catalog/blocks.ts` + component in `src/blocks/` + line in `src/renderer/registry.ts`.
 Catalog props describe content, never styling. Styles: only `var(--…)` from tokens, scoped `<style>`.
 New recurring page kind → `templates/<kind>.json` (validated by tests).
+Document pages (no `data`) are NOT hydrated: a block used there must render correctly as static HTML
+(interactivity only via the layout's delegated script, like Gallery's `data-zoom`).
 
 Before committing: `npm run check && npm test && npm run build`. Commit per concern.
