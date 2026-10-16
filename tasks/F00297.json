@@ -1,0 +1,318 @@
+{
+  "title": "Lưu nhầm và không lưu được giá trị sau khi thêm chosen vào dropdown",
+  "eyebrow": "F00297 · PR #14100 · Báo cáo bug",
+  "summary": "PR #14100 thêm ô tìm kiếm (jQuery chosen) cho các dropdown động ở màn hình thiết lập. Chosen ẩn select gốc và người dùng chỉ thấy widget. Chỗ nào JS đổi giá trị, option hoặc trạng thái disabled của select gốc mà không đồng bộ lại widget thì màn hình hiển thị một giá trị nhưng dữ liệu gửi lên là giá trị khác.",
+  "meta": [
+    { "label": "Đối tượng", "value": "PR #14100 [F00297] 動的プルダウンへのキーワード絞り込み検索機能の追加, merge vào `develop-11_05` (merge commit `bf2dac798b`)" },
+    { "label": "Môi trường", "value": "hnrv104 (`/zzzzzza/`), ver.11.4.0, đã xác nhận đang chạy code sau PR" },
+    { "label": "Ngày kiểm chứng", "value": "2026-10-07" },
+    { "label": "Phương pháp", "value": "Rà toàn bộ diff (khoảng 100 file, 5.400 dòng) theo 4 nhóm màn hình, xác nhận trên code, tạo dữ liệu và chạy lại bằng Playwright" }
+  ],
+  "toc": "Bối cảnh",
+  "body": [
+    { "c": "Section", "title": "Cơ chế gốc", "children": [
+      { "c": "Cards", "items": [
+        { "title": "Helper bỏ qua khi chưa init", "text": "`setChosenDisabled`, `setChosenActive`, `updateChosen` trong `js/chosenCommon.js` đều `return` ngay nếu chosen chưa được khởi tạo." },
+        { "title": "Chosen không chạy trên điện thoại", "text": "`chosen.jquery.js:605` trả về false với iPhone, Android Mobile, IEMobile. Khi đó mọi helper ở trên không làm gì." },
+        { "title": "Widget chỉ cập nhật khi được báo", "text": "Đổi `selectedIndex`, `.value` hay option trực tiếp mà không trigger `chosen:updated` thì widget giữ nhãn cũ." }
+      ] }
+    ] },
+
+    { "c": "Section", "id": "danh-sach", "toc": "Danh sách lỗi", "title": "Danh sách lỗi", "children": [
+      { "c": "Table",
+        "cols": [{ "label": "ID", "mono": true }, "Mức", "Màn hình", "Hiện tượng", "Kiểm chứng"],
+        "rows": [
+          ["[BUG-01](#bug-01)", { "t": "must", "badge": true, "tone": "danger" }, "自動処理 › メール送信パーツ › 添付書類", "Ajax 「選択」 lỗi: hiển thị 【選択レコード】 nhưng lưu 「指定しない」, email mất file đính kèm", { "t": "Đã tái hiện", "tone": "success" }],
+          ["[BUG-02](#bug-02)", { "t": "cần quyết định", "badge": true, "tone": "neutral" }, "インポート全体設定 + 3 màn khác", "Điện thoại ở PC mode: 明細の更新キー bị lưu dù chọn 「登録のみ」, layout import thừa 1 cột. Lo ngại này đã được chia sẻ với team và BSE; nay đã có trường hợp tái hiện cụ thể nên cần xem xét lại để quyết định. Chế độ SP không bị ảnh hưởng", { "t": "Đã tái hiện", "tone": "success" }],
+          ["[BUG-03](#bug-03)", { "t": "must", "badge": true, "tone": "danger" }, "項目設定 › DBリンク項目 › 絞込み設定", "Light plan: hiển thị 「（未選択）」 nhưng lưu 絞込み cũ", { "t": "Qua code", "tone": "warn" }],
+          ["[BUG-04](#bug-04)", { "t": "should", "badge": true, "tone": "warn" }, "項目設定 › ファイル項目 › 電帳法 保存先", "Dropdown bị khóa nhưng vẫn đổi được; báo lưu thành công mà giá trị không đổi", { "t": "Qua code (không tạo được trạng thái khóa)", "tone": "warn" }],
+          ["[BUG-05](#bug-05)", { "t": "imo", "badge": true, "tone": "neutral" }, "Nhiều màn hình", "5 vấn đề UI, không làm sai dữ liệu", { "t": "3/5 tái hiện\n5-2, 5-3 không tái hiện", "tone": "success" }]
+        ] },
+      { "c": "Prose", "note": true, "text": "BUG-02: cần xem xét lại và quyết định có đối ứng hay không (xem mục Q3). Cả 5 mục đều là regression của F00297. Trước PR, các select này là select native nên không có lệch giữa hiển thị và giá trị." }
+    ] },
+
+    { "c": "Ticket", "ref": "BUG-01", "toc": "添付書類 lưu thành 指定しない",
+      "severity": { "label": "must", "tone": "danger" },
+      "tags": [{ "text": "Đã tái hiện trên hnrv104 (PC)", "tone": "success" }],
+      "title": "メール送信パーツ: 添付書類 bị lưu thành 「指定しない」 trong khi màn hình hiển thị đã chọn",
+      "children": [
+        { "c": "Part", "label": "Vấn đề", "children": [
+          { "c": "Callout", "tone": "danger", "text": "Ở bước 2 của メール送信パーツ, sau khi chọn nguồn đính kèm (ví dụ 【選択レコード】) và bấm 「選択」, nếu Ajax mở modal bị lỗi thì select gốc bị reset về 「（指定しない）」 nhưng widget vẫn hiển thị 【選択レコード】. Người dùng bấm 確定, hệ thống báo 「編集が完了しました」 và lưu 「指定しない」. Email gửi đi không có file đính kèm mà người thiết lập không biết." }
+        ] },
+        { "c": "Part", "label": "Kết quả kiểm chứng", "children": [
+          { "c": "Table", "cols": ["Thời điểm", "Giá trị thật (select.val)", "Widget hiển thị"], "rows": [
+            ["① Chọn 【選択レコード】", { "t": "0", "mono": true }, "【選択レコード】[ F297_取引 ]"],
+            ["② Bấm 「選択」, Ajax lỗi", { "t": "3（指定しない）", "mono": true, "tone": "danger" }, { "t": "【選択レコード】[ F297_取引 ]", "tone": "danger" }],
+            ["③ Bấm 確定", { "t": "POST targetId1=3", "mono": true }, "編集が完了しました"],
+            ["④ Mở lại", { "t": "3", "mono": true }, "（指定しない）"]
+          ] }
+        ] },
+        { "c": "Part", "label": "Evidence", "children": [
+          { "c": "Gallery", "items": [
+            { "src": "img-01.png", "tag": "①", "alt": "BUG-01 ①", "caption": "添付書類 dòng 1 (khung đỏ) chọn 【選択レコード】. Ô vàng: giá trị thật = 0, nhãn hiển thị khớp" },
+            { "src": "img-02.png", "tag": "②", "alt": "BUG-01 ②", "caption": "Bấm 「選択」, Ajax lỗi, bấm OK ở dialog. Khung đỏ vẫn hiện 【選択レコード】 nhưng ô vàng cho thấy giá trị thật = 3（指定しない）" },
+            { "src": "img-03.png", "tag": "③", "alt": "BUG-01 ③", "caption": "Nhập 件名・本文 và bấm 確定: 「編集が完了しました」. Ô vàng: giá trị gửi lên `targetId1 = 3`" },
+            { "src": "img-04.png", "tag": "④", "alt": "BUG-01 ④", "caption": "Mở lại part: 添付書類 dòng 1 (khung đỏ) = （指定しない）, tức đã lưu không có file đính kèm. Lưu ý: dropdown ターゲット phía trên là mục khác" }
+          ] },
+          { "c": "Prose", "note": true, "text": "Ô vàng góc phải là chú thích chèn vào lúc chụp để hiện giá trị thật của select, không phải UI của sản phẩm. Bấm vào ảnh để phóng to." }
+        ] },
+        { "c": "Part", "label": "Nguyên nhân", "children": [
+          { "c": "Code", "file": "application/views/scripts/action/edit/js/JS_editMailSendBodyAttach.inc:147-148",
+            "code": "error: function() {\n  showExceptionMessage();\n  modalFadeOutEvent();\n  // プルダウンの「（指定しない）」オプションにする\n  $('#targetId' + aNum).get(0).selectedIndex = 0;\n  $('#targetId' + aNum).trigger(\"change\");   // không gọi updateChosen\n}" },
+          { "c": "Prose", "text": [
+            "Nhánh `error` có từ năm 2020 (commit `6587af67ec`). Commit `339aa40c3f` [feat-F00297/F5-RV] Add chosen to 自動処理パーツ詳細設定 screen / メール送信 part thêm chosen cho `targetId1..4` nhưng không sửa nhánh này, vì nó nằm ở file khác, ngoài diff.",
+            "Ajax dùng `dataType: \"json\"`, nên mọi response không phải JSON đều rơi vào `error`: session hết hạn hoặc bị logout ở tab khác, mạng chập chờn, server lỗi 500, timeout hoặc đang deploy. Tần suất thấp nhưng hậu quả cao và không có cảnh báo."
+          ] }
+        ] },
+        { "c": "Part", "label": "Hướng dẫn test", "children": [
+          { "c": "List", "ordered": true, "items": [
+            "Đăng nhập hnrv104 bằng PC. Vào 管理者設定 › F00297_検証_nbdat › F297_取引 › 自動処理設定 › F297_メール添付検証 › 自動処理パーツ設定.",
+            "Part メール添付 → 詳細設定 → 次へ (TO/FROM đã có sẵn).",
+            "添付書類 dòng 1: chọn 「【選択レコード】[ F297_取引 ]」.",
+            "Tạo lỗi Ajax bằng một trong ba cách: DevTools › Network › throttling 「Offline」; Network request blocking với pattern `*mailsendtargetattach*`; hoặc logout ở tab khác.",
+            "Bấm 「選択」 cạnh dropdown. Dialog 「エラーが発生しました。再度実行してください。」 hiện ra, bấm OK.",
+            "Dropdown vẫn hiện 【選択レコード】. Trong Console chạy `frames['main'].$('#targetId1').val()`, kết quả là `\"3\"`.",
+            "Trả mạng về bình thường. Nhập 件名 và 本文, bấm 確定.",
+            "Mở lại part → 次へ. 添付書類 dòng 1 hiển thị 「（指定しない）」: đã tái hiện bug."
+          ] }
+        ] },
+        { "c": "Part", "label": "Hướng dẫn fix", "children": [
+          { "c": "Code", "add": [2], "code": "$('#targetId' + aNum).get(0).selectedIndex = 0;\nupdateChosen($('#targetId' + aNum));\n$('#targetId' + aNum).trigger(\"change\");" },
+          { "c": "Prose", "text": "Sau khi fix: ở bước ② dropdown phải đổi ngay thành 「（指定しない）」; chọn lại 【選択レコード】 thì vùng 「：項目を選択して下さい 選択」 hiện lại; kiểm tra cả `targetId2〜4`. Nên grep thêm các file ngoài diff F00297 có thao tác `selectedIndex`, `.value`, `.disabled` trên select đã gắn chosen." }
+        ] }
+      ] },
+
+    { "c": "Ticket", "ref": "BUG-02", "toc": "Điện thoại PC mode (cần quyết định)",
+      "severity": { "label": "cần quyết định", "tone": "neutral" },
+      "tags": [
+        { "text": "Đã tái hiện trên hnrv104 (UA iPhone, PC mode)", "tone": "success" },
+        { "text": "Chế độ SP: không bị ảnh hưởng", "tone": "success" }
+      ],
+      "title": "Dùng điện thoại ở PC mode: select không bị disable nên gửi và lưu giá trị thừa",
+      "children": [
+        { "c": "Part", "label": "Trạng thái xử lý", "children": [
+          { "c": "Callout", "tone": "neutral", "text": [
+            "Trước đây đã chia sẻ với team và BSE về lo ngại có thể phát sinh bug khi dùng điện thoại. Lúc đó cho rằng người dùng thông thường dùng chế độ SP và ít khi chuyển sang PC mode, nên chưa điều tra sâu.",
+            "Nay đã tái hiện được một trường hợp cụ thể (lưu thừa 「明細キー」 vào thiết lập インポート), nên muốn **xem xét lại và đưa ra quyết định** có đối ứng hay không để đảm bảo chất lượng.",
+            "Trường hợp đang được quan tâm là khi chế độ được thiết lập là **SP**. Kết quả kiểm tra ở mục 「Kiểm tra với chế độ SP」 bên dưới: **không bị ảnh hưởng**."
+          ] }
+        ] },
+        { "c": "Part", "label": "Kiểm tra với chế độ SP", "children": [
+          { "c": "Table", "cols": ["Hạng mục", "Kết quả", "Căn cứ"], "rows": [
+            ["Đăng nhập bằng iPhone", "Vào thẳng màn SP `spmain/main`", "Chạy trên hnrv104"],
+            ["Lối vào màn thiết lập từ giao diện SP", { "t": "Không có. Màn SP chỉ hiện các menu record đã bật SP; menu người dùng chỉ có 「PC版を表示」", "tone": "success" }, "`views/scripts/sp/htdb_sp_popup.inc:18`"],
+            ["Controller có ở chế độ SP", "Chỉ record (一覧・閲覧・登録・削除), thực thi 自動処理・承認, file, ảnh, MFA. Không có controller thiết lập nào", "Các class dùng `TraitSpController`"],
+            ["Chosen trong view SP", { "t": "Không dùng. Màn nhập record SP không tải thư viện chosen, có 0 `.chosen-select`", "tone": "success" }, "grep `views/scripts/sp`, `js/sp`; chạy trên hnrv104"],
+            ["File PR #14100 được view SP include", { "t": "Không có", "tone": "success" }, "Đối chiếu 100 file trong PR"],
+            ["Mở trực tiếp URL màn thiết lập PC khi đang ở chế độ SP (bookmark, URL dán tay)", "Màn PC vẫn hiển thị, không có chosen, nên hành vi giống BUG-02. Đây không phải luồng thao tác bình thường", "Chạy trên hnrv104"]
+          ] },
+          { "c": "Gallery", "phone": true, "items": [
+            { "src": "img-05.png", "tag": "SP", "alt": "Màn chính chế độ SP", "caption": "Màn chính sau khi đăng nhập bằng iPhone: chỉ có menu record" },
+            { "src": "img-06.png", "tag": "SP", "alt": "Màn nhập record SP", "caption": "Menu 「F297_SP入力」 (レコード入力・スマートフォン) của F297_取引: dropdown 区分・担当者 (khung đỏ) là select native, 0 chosen container, không tải thư viện chosen" }
+          ] }
+        ] },
+        { "c": "Part", "label": "Vấn đề", "children": [
+          { "c": "Callout", "tone": "danger", "text": "Ở インポート全体設定: chọn 「更新と登録」 → chọn 明細の更新キー → đổi lại 「登録のみ（キー項目は自動発行）」. Trên PC, `update_target_field` bị disable và không được gửi. Trên điện thoại ở PC mode, select không bị disable nên vẫn gửi lên, server lưu thêm 「明細キー」 vào layout import. File CSV của người dùng sẽ bị lệch một cột." }
+        ] },
+        { "c": "Part", "label": "Thao tác dùng để kiểm chứng", "children": [
+          { "c": "Prose", "text": "Cùng một thao tác trên màn インポート全体設定 (新規追加), một lần trên PC và một lần với UA iPhone:" },
+          { "c": "List", "ordered": true, "items": [
+            "登録方法 chọn 「更新と登録」 → mục 明細の更新キー hiện ra → chọn 「明細キー」.",
+            "Đổi ý, chọn lại 「登録のみ（キー項目は自動発行）」 → mục 明細の更新キー bị ẩn.",
+            "Bấm 確定. Kết quả mong đợi: vì là 「登録のみ」 nên **không** có cột 明細キー trong 項目設定."
+          ] }
+        ] },
+        { "c": "Part", "label": "Kết quả kiểm chứng", "children": [
+          { "c": "Table", "cols": ["", "PC (BUG02_PC)", "UA iPhone (BUG02_iPhone)"], "rows": [
+            ["Chosen được khởi tạo", { "t": "true", "mono": true }, { "t": "false", "mono": true }],
+            ["update_target_field.disabled sau bước 2", { "t": "true", "mono": true }, { "t": "false", "mono": true, "tone": "danger" }],
+            ["Dữ liệu gửi lên: key_auto / update_target_field", { "t": "1 / (không gửi)", "mono": true }, { "t": "1 / 24 (明細キー)", "mono": true, "tone": "danger" }],
+            ["登録方法 sau khi lưu", { "t": "登録のみ（キー項目は自動発行）", "span": 2 }],
+            ["Bảng 項目設定 sau khi lưu", "16 cột, không có 明細キー (đúng)", { "t": "17 cột, thêm cột 16 「明細キー *」 (sai)", "tone": "danger" }]
+          ] },
+          { "c": "Prose", "note": true, "text": "Số cột phụ thuộc số field của DB F297_取引 tại thời điểm tạo. Điểm cần nhìn là có hay không có cột 「明細キー *」." }
+        ] },
+        { "c": "Part", "label": "Evidence 1: trạng thái form trước khi bấm 確定 (sau bước 2)", "children": [
+          { "c": "Gallery", "items": [
+            { "src": "img-07.png", "tag": "PC", "alt": "form PC", "caption": "Form 「BUG02_PC」 ngay trước khi bấm 確定, 登録方法 = 「登録のみ」 (khung xanh). Ô vàng: `disabled = true`, nên 明細の更新キー không được gửi lên" },
+            { "src": "img-08.png", "tag": "iPhone", "alt": "form iPhone", "caption": "Form 「BUG02_iPhone」 ngay trước khi bấm 確定, 登録方法 = 「登録のみ」 (khung xanh). Dropdown là select native. Ô vàng: `disabled = false`, `val = 24`, nên 明細キー vẫn bị gửi lên" }
+          ] }
+        ] },
+        { "c": "Part", "label": "Evidence 2: màn インポート設定 sau khi lưu, phần 全体設定", "children": [
+          { "c": "Gallery", "items": [
+            { "src": "img-09.png", "tag": "PC", "alt": "全体設定 PC", "caption": "Sau khi lưu 「BUG02_PC」: 登録方法 (khung xanh) = 「登録のみ（キー項目は自動発行）」" },
+            { "src": "img-10.png", "tag": "iPhone", "alt": "全体設定 iPhone", "caption": "Sau khi lưu 「BUG02_iPhone」: 登録方法 (khung xanh) cũng là 「登録のみ」. Hai bên giống nhau ở phần này" }
+          ] }
+        ] },
+        { "c": "Part", "label": "Evidence 3: màn インポート設定 sau khi lưu, bảng 項目設定 (khác biệt nằm ở đây)", "children": [
+          { "c": "Gallery", "items": [
+            { "src": "img-11.png", "tag": "PC", "alt": "項目設定 PC", "caption": "「BUG02_PC」: 16 cột, cột cuối là 「明細品名」. **Không có** cột 明細キー, đúng với 「登録のみ」" },
+            { "src": "img-12.png", "tag": "iPhone", "alt": "項目設定 iPhone", "caption": "「BUG02_iPhone」: 17 cột, **thừa cột 16 「明細キー *」** (khung đỏ). File CSV import phải có thêm một cột cho 明細キー, nếu không dữ liệu từ cột 16 trở đi sẽ bị lệch" }
+          ] }
+        ] },
+        { "c": "Part", "label": "Nguyên nhân", "children": [
+          { "c": "Code", "file": "application/views/scripts/import/edit.phtml:58", "del": [1], "add": [2],
+            "code": "- u_field.disabled = disabl;\n+ setChosenDisabled($(u_field), disabl);   // không làm gì khi chosen chưa khởi tạo" },
+          { "c": "Prose", "text": "Trên UA điện thoại, chosen không khởi tạo nên `setChosenDisabled` và `setChosenActive` bỏ qua. Đã xác nhận: PC mode với UA iPhone, màn này có 0 chosen container." }
+        ] },
+        { "c": "Part", "label": "Các màn khác cùng cơ chế (qua code, chưa chạy)", "children": [
+          { "c": "Table", "cols": ["Màn hình / file", "Hậu quả trên điện thoại"], "rows": [
+            ["楽楽明細連携 連携後の更新設定\n`JS_RecordUpdateSetting.inc:166-205`", "Select vế phải vẫn ẩn và disabled: không chọn được, không lưu được. Ở chế độ 直接入力 / 連携実施日 thì select bị gửi thừa."],
+            ["メール送信パーツ ターゲット挿入\n`JS_editMailSendBody.inc`", "`tageId_` / `menuId_` không bao giờ hiện, chèn ターゲット sai hoặc không chèn được."],
+            ["レコード検索パーツ\n`editRecordSearch.inc:7,13`", "`targetId` không bị disable ở 「新しく検索する」, bị gửi thừa."],
+            ["自動処理一括実行設定\n`timer_edit.phtml:221`", "Gửi thừa `search_format_id[]=0`, nhưng `ActionTimerDxo.php:28` lọc giá trị > 0 nên không ảnh hưởng dữ liệu."]
+          ] }
+        ] },
+        { "c": "Part", "label": "Hướng dẫn test", "children": [
+          { "c": "List", "ordered": true, "items": [
+            "Đăng nhập hnrv104 trên PC (PC mode). Vào F297_取引 › インポート一覧 › 新規追加.",
+            "DevTools › Toggle device toolbar (Ctrl+Shift+M) › chọn iPhone › F5.",
+            "Xác nhận dropdown là select native: `frames['main'].$('.chosen-container').length` trả về `0`.",
+            "Nhập インポート名. Chọn 「更新と登録」 → 明細の更新キー = 「明細キー」 → đổi lại 「登録のみ（キー項目は自動発行）」.",
+            "`frames['main'].$('#update_target_field').prop('disabled')` trả về `false` (PC là `true`).",
+            "Bấm 確定. Mục 項目設定 có thêm cột 「明細キー *」: đã tái hiện bug.",
+            "So sánh: tắt device toolbar, F5, làm lại. 項目設定 không có cột 明細キー."
+          ] }
+        ] },
+        { "c": "Part", "label": "Hướng dẫn fix (phương án A, sửa helper chung)", "children": [
+          { "c": "Code", "file": "js/chosenCommon.js (build lại htdocs/minjs/chosenCommon.min.js)", "add": [9, 10, 11, 19, 20, 21],
+            "code": "// AbstractChosen là biến cục bộ trong chosen.jquery.js nên tự định nghĩa điều kiện tương đương\nconst IS_CHOSEN_UNSUPPORTED =\n  /iP(od|hone)|IEMobile|Windows Phone|BlackBerry|BB10|Android.*Mobile/i.test(window.navigator.userAgent);\n\nfunction setChosenDisabled($select, isDisabled) {\n  if (isChosenInitialized($select)) {\n    $select.prop('disabled', isDisabled);\n    updateChosen($select);\n  } else if (IS_CHOSEN_UNSUPPORTED) {\n    $select.prop('disabled', isDisabled);\n  }\n}\n\nfunction setChosenActive($select, isActive) {\n  if (isChosenInitialized($select)) {\n    setChosenDisabled($select, !isActive);\n    $select.next('.chosen-container').toggle(isActive);\n    updateChosen($select);\n  } else if (IS_CHOSEN_UNSUPPORTED) {\n    $select.prop('disabled', !isActive).toggle(isActive);\n  }\n}" },
+          { "c": "List", "items": [
+            "Chỉ fallback khi môi trường không hỗ trợ chosen. Trên PC, một số màn gọi `setChosen*` trước khi init chosen (LinkField, registLetter, `selectCalcType_TYPE_CALC_NN`); fallback cả trên PC sẽ làm `initializeChosen` đọc `wasDisabled` / `wasHidden` khác đi.",
+            "Phương án B (phạm vi nhỏ): gán lại `disabled` / `display` trên select gốc ở 4 chỗ có rủi ro, giống code trước PR.",
+            "Chọn phương án A hoặc B sau khi có quyết định ở Q3."
+          ] }
+        ] }
+      ] },
+
+    { "c": "Ticket", "ref": "BUG-03", "toc": "Light plan: 絞込み hiển thị sai",
+      "severity": { "label": "must", "tone": "danger" },
+      "tags": [{ "text": "Qua code · cần môi trường Light plan", "tone": "warn" }],
+      "title": "Light plan: 絞込み設定 của DBリンク項目 hiển thị 「（未選択）」 nhưng lưu 絞込み cũ",
+      "children": [
+        { "c": "Part", "label": "Vấn đề", "children": [
+          { "c": "Callout", "tone": "danger", "text": "Ở Light plan, khi mở 項目設定 của DBリンク項目 đã có 絞込み設定 X, dropdown hiển thị 「（未選択）」 nhưng giá trị thật là X. Bấm 確定 mà không đổi gì thì X vẫn được lưu, trong khi người dùng tin là chưa chọn. Nếu người dùng chọn lại 「（未選択）」 (trùng mục đang hiển thị) thì chosen không bắn change, giá trị vẫn là X." }
+        ] },
+        { "c": "Part", "label": "Nguyên nhân", "children": [
+          { "c": "Code", "file": "application/views/scripts/dbField/fields/inc/JS_LinkField.inc:422-470",
+            "code": "$(function() {\n  initializeAllChosen({width: '170px'});         // widget chụp option đang chọn = （未選択）\n  ...\n  document.getElementById('searchFormatId0').value = <searchId>;   // không updateChosen\n  ...\n  changeInputMethod();\n  <?php if (!AmConfig::isLightPlan()) { ?> changeSearchFormat(); <?php } ?>   // Light plan không chạy\n});" },
+          { "c": "Prose", "text": "Ở plan thường, `changeSearchFormat()` chạy sau đó và cập nhật widget nên không lỗi. Các select ngay phía trên (`data_itemDisplayFieldId`, `group_/win_itemDisplayFieldId`) đều đã có `updateChosenBySelector`; chỉ `searchFormatId` bị sót. Ảnh hưởng cả màn 項目タイプ変更 sang DBリンク." }
+        ] },
+        { "c": "Part", "label": "Hướng dẫn test (môi trường Light plan)", "children": [
+          { "c": "List", "ordered": true, "items": [
+            "Chuẩn bị DB A có キー項目 và 絞込み設定 「絞込みX」; DB B có DBリンク項目 trỏ tới A, đã lưu 絞込み設定 = 絞込みX.",
+            "Ở Light plan, mở DB B › 項目設定 › 「設定」 của DBリンク項目.",
+            "Dropdown hiện 「（未選択）」, còn `frames['main'].$('#searchFormatId0').val()` trả về ID của 絞込みX.",
+            "Không thao tác, bấm 確定 rồi mở lại: 絞込みX vẫn còn.",
+            "Thử thêm: chọn 「（未選択）」 rồi 確定, kiểm tra 絞込みX có bị bỏ không."
+          ] }
+        ] },
+        { "c": "Part", "label": "Hướng dẫn fix", "children": [
+          { "c": "Code", "add": [2], "code": "document.getElementById('searchFormatId<?php ... ?>').value = <?php ... ?>;\nupdateChosenBySelector('#searchFormatId<?php ... ?>');" }
+        ] }
+      ] },
+
+    { "c": "Ticket", "ref": "BUG-04", "toc": "電帳法 保存先 không khóa",
+      "severity": { "label": "should", "tone": "warn" },
+      "tags": [{ "text": "Qua code · chưa tái hiện trên server", "tone": "warn" }],
+      "title": "電帳法 保存先: dropdown bị khóa nhưng vẫn thao tác được, lưu thành công mà giá trị không đổi",
+      "children": [
+        { "c": "Part", "label": "Vấn đề và nguyên nhân", "children": [
+          { "c": "Callout", "tone": "warn", "text": [
+            "Khi cài đặt 電帳法 của ファイル項目 không được phép sửa, `JS_Field.inc:1173` chỉ đặt `pointer-events:none` lên select gốc, chạy trong `init()` trước khi chosen được khởi tạo. PR thêm chosen cho select 保存先 (`electronicDocumentSetting.inc:98`), select gốc bị ẩn và widget không bị khóa, nên người dùng vẫn đổi được 保存先.",
+            "Server (`DbFieldEditDxo.php:583-590`) chỉ cập nhật khi được phép sửa, nên dữ liệu không bị ghi sai. Nhưng màn hình báo thành công trong khi giá trị không đổi."
+          ] }
+        ] },
+        { "c": "Part", "label": "Kết quả thử tái hiện trên hnrv104", "children": [
+          { "c": "Table", "cols": ["Bước", "Kết quả"], "rows": [
+            ["Bật 電帳法 cho ファイル項目 「添付」 (F297_取引)", "Thành công: 取引年月日 = 受注日, 取引先 = 件名, 取引金額 = 金額, 保存先 = Kho lưu trữ ebook nbdat, 拡張子 = pdf"],
+            ["Khóa 「添付」 bằng điều kiện 「従属項目に設定されているため変更できません」", "Không được: `DbfieldController.php:203` chặn tạo 従属項目 từ field đã bật 電帳法. Nếu tạo 従属項目 trước thì 電帳法 còn OFF, dropdown 保存先 bị ẩn nên không quan sát được bug"],
+            ["Các điều kiện khóa còn lại", "Không có quyền 電子帳簿保存管理, hoặc chưa thiết lập 監督者. Cả hai đều phải đổi user/quyền hoặc thiết lập chung của tenant, nên đã quyết định **không tái hiện** trên server dùng chung"]
+          ] },
+          { "c": "Prose", "note": true, "text": "Kết luận giữ ở mức xác nhận qua code. Nếu cần tái hiện, dùng môi trường riêng: bật 電帳法 cho một ファイル項目, sau đó gỡ quyền 電子帳簿保存管理 của user test (hoặc xóa 監督者設定) rồi mở lại 項目設定." }
+        ] },
+        { "c": "Part", "label": "Hướng dẫn test", "children": [
+          { "c": "List", "ordered": true, "items": [
+            "Môi trường bật option 電帳法; ファイル項目 ở trạng thái không được sửa cài đặt 電帳法 (có tooltip NG).",
+            "Mở 項目設定 của ファイル項目, click dropdown 保存先, đổi sang thư mục khác, bấm 確定.",
+            "Mở lại: 保存先 vẫn là giá trị cũ, không có thông báo."
+          ] }
+        ] },
+        { "c": "Part", "label": "Hướng dẫn fix", "children": [
+          { "c": "Code", "add": [3], "code": "const $folder = $(\"#js-electronic-document-folder select\");\n$folder.css('pointer-events', 'none');\n$folder.next('.chosen-container').css('pointer-events', 'none').addClass('chosen-disabled');\n// gọi sau initSearch(), hoặc khóa widget ngay khi init chosen" },
+          { "c": "Prose", "text": "Không dùng `disabled` thật nếu server cần nhận giá trị; cần đọc lại validator trước khi sửa." }
+        ] }
+      ] },
+
+    { "c": "Ticket", "ref": "BUG-05", "toc": "Vấn đề UI nhỏ (3/5 tái hiện)",
+      "severity": { "label": "imo / nits", "tone": "neutral" },
+      "tags": [
+        { "text": "5-1, 5-4, 5-5 đã tái hiện", "tone": "success" },
+        { "text": "5-2, 5-3 không tái hiện", "tone": "warn" }
+      ],
+      "title": "Các vấn đề UI không làm sai dữ liệu",
+      "children": [
+        { "c": "Table", "cols": [{ "label": "#", "mono": true }, "Vị trí", "Hiện tượng", "Kết quả trên hnrv104", "Đề xuất"], "rows": [
+          ["[5-1](#b5-1)", "`menu/edit/inputItemEdit.inc:714`", "Trong lúc Ajax đổi リンク先項目, select gốc bị disable nhưng widget 対象項目 vẫn chọn được. Sau Ajax danh sách được dựng lại, giá trị reset về mục đầu và widget được update nên hiển thị luôn khớp.", { "t": "Tái hiện", "tone": "success" }, "`setChosenDisabled($(\"#target\"), true)`"],
+          ["5-2", "`js/chosenCommon.js`", "Dự đoán qua code: select có option text rỗng đang được chọn sẽ hiển thị placeholder mặc định 「選択できません」 dù vẫn chọn được.", "**Không tái hiện**\nChưa tìm thấy màn hình nào trên dữ liệu test hiển thị 「選択できません」 ở dạng nhìn thấy. Select 0 option ở popup 絞込み thì bị ẩn và chỉ hiện dòng 「選択できる絞込み設定がありません。」", "Xác nhận wording (Q5) nếu muốn đổi"],
+          ["5-3", "`action/edit/editRecordSearchNext.inc:16-24`", "Dự đoán qua code: mở lại điều kiện 承認状態 / 承認フロー / 承認ポイント thì `rightCategory_N` rỗng bị gắn chosen và hiện dropdown rỗng.", "**Không tái hiện**\nĐã thử cả 3 điều kiện (検索2〜4): sau khi lưu và mở lại, `rightCategory_0` không bị gắn chosen, không có dropdown rỗng", "Không cần sửa"],
+          ["[5-4](#b5-4)", "`dbList` / `dbView registLetter.phtml`", "Khi mới mở (条件 OFF), `#ctget` không bị disable vì `setChosenActive` chạy trước khi init chosen. Bấm checkbox ON→OFF thì mới đúng. Server bỏ qua giá trị này khi 条件 OFF.", { "t": "Tái hiện", "tone": "success" }, "Gọi `chkConditionFlag()` sau init"],
+          ["[5-5](#b5-5)", "`menu/edit/listPart/button.phtml`", "`recreateDestMenuSelect('')` xóa option rồi return mà không update widget. Hàng 遷移先メニュー bị ẩn ngay lúc đó nên người dùng không thấy.", { "t": "Tái hiện (mức DOM)", "tone": "success" }, "Thêm `updateChosen`"]
+        ] },
+        { "c": "Part", "id": "b5-1", "label": "Evidence 5-1: メニュー入力項目設定 › 顧客 › 絞込み 追加 popup", "children": [
+          { "c": "Prose", "text": "Thao tác: chọn 「DB項目の入力内容による絞込み条件の設定」 → đổi リンク先項目 sang 「コード」 (Ajax `menuinputitemajax/refresh` được làm chậm 7 giây) → trong lúc chờ, mở dropdown 対象項目 và chọn 「取引キー」." },
+          { "c": "Gallery", "items": [
+            { "src": "img-13.png", "tag": "①", "alt": "5-1 ①", "caption": "Vừa đổi リンク先項目 sang 「コード」, Ajax đang chạy: 対象項目 (khung đỏ) vẫn hiện 「件名」, `#target.disabled = true` nhưng widget không có class `chosen-disabled`" },
+            { "src": "img-14.png", "tag": "②", "alt": "5-1 ②", "caption": "Ajax vẫn đang chạy: chọn được 「取引キー」 ở 対象項目 (khung đỏ)" },
+            { "src": "img-15.png", "tag": "③", "alt": "5-1 ③", "caption": "Ajax xong: 対象項目 (khung đỏ) reset về 「件名」, hiển thị và giá trị khớp nhau" }
+          ] }
+        ] },
+        { "c": "Part", "id": "b5-4", "label": "Evidence 5-4: レコード一覧項目強調設定 (F297_一覧画面 › 件名 › 強調設定追加)", "children": [
+          { "c": "Gallery", "items": [
+            { "src": "img-16.png", "tag": "①", "alt": "5-4 khi mới mở", "caption": "Khi mới mở, 条件 OFF: `#ctget.disabled = false`, nên 対象項目 vẫn được gửi lên" },
+            { "src": "img-17.png", "tag": "②", "alt": "5-4 sau khi bấm checkbox", "caption": "Bấm 条件 ON→OFF: `#ctget.disabled = true`, có class `chosen-disabled` (trạng thái đúng)" }
+          ] }
+        ] },
+        { "c": "Part", "id": "b5-5", "label": "Evidence 5-5: メニュー処理設定 › 処理の追加 popup › 遷移先メニュー", "children": [
+          { "c": "Gallery", "items": [
+            { "src": "img-18.png", "tag": "①", "alt": "5-5 ①", "caption": "Popup 処理の追加: chọn 遷移先 DB 「F297_取引」 và menu 「F297_一覧」 (khung đỏ). select và chosen đều có 13 mục" },
+            { "src": "img-19.png", "tag": "②", "alt": "5-5 ②", "caption": "Đổi DB (khung đỏ) về 「(未設定)」: hàng menu bị ẩn; select còn 0 mục nhưng dữ liệu chosen vẫn giữ 13 mục. Không ảnh hưởng thao tác" }
+          ] }
+        ] }
+      ] },
+
+    { "c": "Section", "id": "xac-nhan", "toc": "Cần xác nhận (Q1–6)", "title": "Nội dung cần xác nhận với khách hàng / PO", "children": [
+      { "c": "Questions", "items": [
+        { "id": "Q1", "q": "Light plan còn được cung cấp không? Nghe nói đã ngưng bán cho khách hàng mới. Còn khách hàng hiện hữu nào có hợp đồng Light plan không? Nội bộ (demo, trial, môi trường nội bộ) có còn dùng không?", "why": "Quyết định mức ưu tiên BUG-03. Code vẫn còn nhánh Light plan (`isLightPlan()` được gọi ở 34 file), nên chỉ cần còn một tenant có `system_limit_level = 3` là bug xảy ra." },
+        { "id": "Q2", "q": "Nếu Light plan đã ngưng hoàn toàn, có kế hoạch gỡ code Light plan không, hay vẫn phải duy trì chất lượng cho nhánh này?", "why": "Nếu duy trì thì fix BUG-03 (một dòng). Nếu sẽ gỡ thì có thể ghi nhận là known issue." },
+        { "id": "Q3", "q": "Lo ngại về bug khi dùng điện thoại đã được chia sẻ với team và BSE trước đây. Nay đã có trường hợp tái hiện cụ thể (BUG-02: lưu thừa 「明細キー」 vào thiết lập インポート), nên muốn xem xét lại: có đối ứng BUG-02 trong phạm vi F00297 không, và nếu có thì theo phương án A (sửa helper chung) hay B (chỉ sửa các màn có rủi ro dữ liệu)?", "why": "Thông tin để quyết định: chế độ SP không bị ảnh hưởng (đã kiểm tra). Bug xảy ra khi dùng điện thoại ở PC mode, và khi đang ở chế độ SP mà mở trực tiếp URL màn thiết lập PC (bookmark, URL dán tay). Trước F00297 các màn này không bị lỗi." },
+        { "id": "Q4", "q": "BUG-01 chưa được release. Đề xuất sửa trước khi release F00297 (gộp vào cùng release). Xác nhận lịch sửa và release.", "why": "Bug khiến email gửi đi thiếu file đính kèm mà không có cảnh báo. Vì chưa release nên không cần điều tra dữ liệu thiết lập của khách hàng." },
+        { "id": "Q5", "q": "Placeholder 「選択できません」 khi select đang chọn option rỗng có chấp nhận được không, hay đổi wording (ví dụ 「選択してください」)?", "why": "BUG-05 mục 5-2: dự đoán qua code, chưa tái hiện được trên dữ liệu test. Placeholder này là mặc định chung của mọi màn F00297." },
+        { "id": "Q6", "q": "Khi 電帳法 bị khóa, hành vi mong muốn là hoàn toàn không thao tác được dropdown 保存先 như trước F00297, đúng không?", "why": "Chọn cách khóa widget cho BUG-04." }
+      ] }
+    ] },
+
+    { "c": "Section", "id": "test-lai", "toc": "Test lại sau fix", "title": "Phạm vi test lại sau khi fix", "children": [
+      { "c": "List", "items": [
+        "**BUG-01:** 添付書類 1〜4 của メール送信パーツ, cả khi Ajax thành công và khi lỗi; chọn lại sau lỗi phải hiện vùng 「選択」.",
+        "**BUG-02** (nếu quyết định đối ứng theo phương án A): toàn bộ màn F00297 trên PC, nhất là các màn gọi `setChosen*` trước khi init (項目設定 DBリンク / 数値計算, 一覧・閲覧 強調設定, DB全体設定). Trên UA iPhone/Android ở PC mode: インポート全体設定, 楽楽明細連携 連携後の更新設定, ターゲット挿入 của メール送信パーツ, レコード検索パーツ.",
+        "**BUG-03:** Light plan và plan thường, màn 項目設定 và 項目タイプ変更 của DBリンク項目.",
+        "**BUG-04:** 電帳法 ON, ファイル項目 ở trạng thái khóa và không khóa."
+      ] }
+    ] },
+
+    { "c": "Section", "id": "du-lieu", "toc": "Dữ liệu test", "title": "Dữ liệu test trên hnrv104", "children": [
+      { "c": "Table", "cols": ["Loại", "Nội dung"], "rows": [
+        ["DBグループ", "F00297_検証_nbdat (id 100373). Có thể xóa sau khi xác nhận xong."],
+        ["DB", "F297_マスタ (102997): キー, 名称, コード\nF297_取引 (102998): khoảng 20 field gồm DBリンク, 明細, ファイル, 日時, 選択肢, ユーザ…"],
+        ["メニュー", "F297_一覧, F297_一覧02〜12, F297_SP入力 (レコード入力・スマートフォン, evidence chế độ SP)"],
+        ["一覧画面設定", "F297_一覧画面 (evidence 5-4)"],
+        ["Thay đổi khác", "添付 đã bật 電帳法 (保存先 = Kho lưu trữ ebook nbdat). F297_マスタ có thêm DBリンク 「取引リンク」. 検索2〜4 có điều kiện 承認状態 / 承認フロー / 承認ポイント (dùng khi thử 5-3)"],
+        ["インポート", "BUG02_PC, BUG02_iPhone (evidence BUG-02); 証跡_PC, 証跡_iPhone, S2_desktop, S2_iphone (các lần thử trước)"],
+        ["自動処理", "F297_メール添付検証: メール添付 › 検索1 › 登録A › 更新A › 検索2〜8 › 登録B › 更新B › 検索9 › メールB › ファイルB › httpB. Các part hậu tố B có dropdown trên 10 option nên hiện ô search."],
+        ["Script", "Playwright: `s1_save2.js` (BUG-01), `s2_import.js` (BUG-02), `evidence.js` (chụp ảnh)"]
+      ] },
+      { "c": "Prose", "note": true, "text": "Đã rà và không thấy rủi ro dữ liệu ở: F2/F4 (メニュー, 一覧・入力・閲覧画面設定), F3 (DB全体設定, 絞込み・高度な検索, CTI), F6 (インポート項目・固定値), F7 (集計・承認), F8 (freee, クラウドサイン, 楽楽明細 timer), clone và kéo thả dòng, cập nhật màn hình cha từ cửa sổ con, và 2 file thư viện chosen. Các mục \"qua code\" cần test thủ công trên môi trường tương ứng." }
+    ] }
+  ]
+}
