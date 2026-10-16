@@ -14,8 +14,8 @@ const allowed: Record<string, string[]> = {
   layouts: ['tokens', 'lib'],
   pages: ['layouts', 'renderer', 'lib'],
   mcp: ['catalog'],
-  edge: [],
-  scripts: ['mcp'],
+  api: [], // Vercel Functions: self-contained deploy entrypoints (same rule for root middleware.js)
+  scripts: ['mcp', 'api', 'middleware.js'],
 };
 
 // Packages a layer must not depend on (keeps UI stateless and the catalog framework-free).
@@ -37,12 +37,12 @@ function* walk(dir: string): Generator<string> {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) yield* walk(path);
-    else if (/\.(ts|svelte|astro)$/.test(name)) yield path;
+    else if (/\.(ts|js|svelte|astro)$/.test(name)) yield path;
   }
 }
 
 const errors: string[] = [];
-for (const dir of ['src', 'mcp', 'scripts', 'edge']) {
+for (const dir of ['src', 'mcp', 'scripts', 'api']) {
   for (const file of walk(join(ROOT, dir))) {
     const from = layerOf(file);
     for (const [, spec] of readFileSync(file, 'utf8').matchAll(IMPORT)) {

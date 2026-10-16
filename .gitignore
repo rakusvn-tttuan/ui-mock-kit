@@ -17,6 +17,7 @@ npm-debug.log*
 .env.*
 !.env.example
 .vercel/
+.pglite/
 
 # editor / OS
 .vscode/*

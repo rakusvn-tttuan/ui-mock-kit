@@ -1,0 +1,53 @@
+// Local stand-in for Vercel: serves dist/ through middleware.js and routes /api/rows to api/rows.js.
+// Without DATABASE_URL it starts an in-process Postgres (PGlite, data in .pglite/) so persistence
+// works offline with the real `postgres` driver.
+//   npm run build && npm run serve      → http://localhost:8787  (password: $PREVIEW_PASSWORD or "dev")
+import { createServer } from 'node:http';
+import { readFile, stat } from 'node:fs/promises';
+import { extname, join } from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
+const ROOT = join(import.meta.dirname, '..');
+const PORT = Number(process.env.PORT ?? 8787);
+process.env.PREVIEW_PASSWORD ??= 'dev';
+
+if (!process.env.DATABASE_URL) {
+  const { PGlite } = await import('@electric-sql/pglite');
+  const { PGLiteSocketServer } = await import('@electric-sql/pglite-socket');
+  const db = await PGlite.create(join(ROOT, '.pglite'));
+  await new PGLiteSocketServer({ db, host: '127.0.0.1', port: 5544 }).start();
+  process.env.DATABASE_URL = 'postgres://postgres:postgres@127.0.0.1:5544/postgres';
+}
+// async on purpose: the in-process database must keep serving while the migration runs
+console.log((await promisify(execFile)('node', ['scripts/db-migrate.ts'], { cwd: ROOT, env: process.env })).stdout.trim());
+
+// Imported after DATABASE_URL is set: api/rows.js reads it at load time, like on Vercel.
+const { default: middleware } = await import('../middleware.js');
+const api = (await import('../api/rows.js')) as Record<string, (r: Request) => Promise<Response>>;
+
+const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
+
+createServer(async (req, res) => {
+  const body: Buffer[] = [];
+  for await (const chunk of req) body.push(chunk as Buffer);
+  const request = new Request(`http://localhost:${PORT}${req.url}`, {
+    method: req.method, headers: req.headers as HeadersInit, body: body.length ? Buffer.concat(body) : undefined,
+  });
+  const send = async (r: Response) => { res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(Buffer.from(await r.arrayBuffer())); };
+
+  const gate = await middleware(request);
+  if (!gate.headers.get('x-middleware-next')) return send(gate);
+
+  const path = decodeURIComponent(new URL(request.url).pathname);
+  if (path.startsWith('/api/rows')) return send(await (api[req.method!] ?? api.GET)(request));
+  if (!extname(path) && !path.endsWith('/')) return send(new Response(null, { status: 308, headers: { Location: `${path}/` } }));
+  const file = join(ROOT, 'dist', path.endsWith('/') ? `${path}index.html` : path);
+  try {
+    await stat(file);
+    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
+    res.end(await readFile(file));
+  } catch {
+    res.writeHead(404).end('not found');
+  }
+}).listen(PORT, () => console.log(`✓ http://localhost:${PORT}  (password: ${process.env.PREVIEW_PASSWORD})`));
