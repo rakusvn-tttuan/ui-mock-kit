@@ -5,6 +5,9 @@ node_modules/
 dist/
 .astro/
 
+# derived import outlines (scripts/import-html.ts, MCP inspect_html)
+tasks/_import/
+
 # logs
 *.log
 npm-debug.log*

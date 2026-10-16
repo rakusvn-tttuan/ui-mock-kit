@@ -3,7 +3,7 @@ import { checkTask, listTasks, readTask } from '../mcp/repo.ts';
 
 let failed = 0;
 for (const id of await listTasks()) {
-  const result = checkTask(await readTask(id));
+  const result = checkTask(await readTask(id), id);
   if (!result.ok) {
     failed++;
     console.error(`✗ tasks/${id}.json\n  ${result.errors.join('\n  ')}`);

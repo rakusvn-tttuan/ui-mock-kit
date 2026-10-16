@@ -1,14 +1,19 @@
 // MCP server: lets Claude create/edit task pages as small JSON specs instead of writing code.
 // Token strategy: compact catalog, path-based errors, JSON Patch edits, terse replies.
 import { execFile } from 'node:child_process';
-import { join } from 'node:path';
+import { readFile, readdir } from 'node:fs/promises';
+import { isAbsolute, join } from 'node:path';
 import { promisify } from 'node:util';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { blocks, blockNames, catalogText, type BlockName } from '../src/catalog/index.ts';
+import { outline } from './html.ts';
 import { applyPatch } from './patch.ts';
-import { ROOT, checkTask, listTasks, readTask, writeTask } from './repo.ts';
+import { ROOT, checkTask, importAssets, listTasks, readTask, writeTask } from './repo.ts';
+
+const TEMPLATES = join(ROOT, 'templates');
+const readLocal = (path: string) => readFile(isAbsolute(path) ? path : join(ROOT, path), 'utf8');
 
 const server = new McpServer({ name: 'mock-kit', version: '0.1.0' });
 
@@ -20,7 +25,7 @@ const id = z.string().describe('Task id, e.g. TASK-123');
 const json = z.union([z.record(z.string(), z.unknown()), z.string()]).transform((v) => (typeof v === 'string' ? JSON.parse(v) : v));
 
 async function save(taskId: string, spec: unknown) {
-  const result = checkTask(spec);
+  const result = checkTask(spec, taskId);
   if (!result.ok) return fail(`Invalid spec, nothing saved:\n${result.errors.join('\n')}`);
   await writeTask(taskId, result.page);
   return ok(`Saved tasks/${taskId}.json. Run build to render it.`);
@@ -65,6 +70,27 @@ server.registerTool('patch_page', {
   } catch (e) {
     return fail(String((e as Error).message));
   }
+});
+
+server.registerTool('get_template', {
+  description: 'Starter spec for a known page kind (e.g. bug-report). No name → list available templates.',
+  inputSchema: { name: z.string().optional() },
+}, async ({ name }) => {
+  if (!name) return ok((await readdir(TEMPLATES)).map((f) => f.replace(/\.json$/, '')).join('\n'));
+  return ok(JSON.stringify(JSON.parse(await readLocal(join(TEMPLATES, `${name}.json`)))));
+});
+
+server.registerTool('inspect_html', {
+  description: 'Compact outline of an existing HTML page (styles, scripts, base64 removed; images named img-01.png…). Use to rebuild a page with the catalog.',
+  inputSchema: { path: z.string().describe('Local HTML file, absolute or relative to the repo') },
+}, async ({ path }) => ok(outline(await readLocal(path))));
+
+server.registerTool('import_assets', {
+  description: 'Extract the data: URI images of an HTML page into public/tasks/<id>/ (same names as inspect_html). Reference them in specs by file name.',
+  inputSchema: { id, path: z.string() },
+}, async ({ id: taskId, path }) => {
+  const names = await importAssets(taskId, await readLocal(path));
+  return ok(`${names.length} image(s) → public/tasks/${taskId}/: ${names.join(', ')}`);
 });
 
 server.registerTool('build', {
