@@ -2,18 +2,22 @@
    Components may only reference these variables, never raw colors/sizes. */
 :root {
   /* color */
-  --c-bg: #f7f7f8;
+  --c-bg: #f6f7f9;
   --c-surface: #ffffff;
-  --c-surface-2: #f1f1f3;
-  --c-border: #e3e3e8;
-  --c-text: #18181b;
-  --c-text-muted: #6b6b76;
-  --c-primary: #2f5bea;
+  --c-surface-2: #eef1f5;
+  --c-border: #d8dde5;
+  --c-text: #1b2430;
+  --c-text-muted: #4a5666;
+  --c-primary: #1f5fa8;
   --c-primary-text: #ffffff;
-  --c-success: #16a34a;
-  --c-warn: #d97706;
-  --c-danger: #dc2626;
-  --c-info: #2563eb;
+  --c-code-bg: #f1f3f7;
+
+  /* tones (text + soft background): danger=must, warn=should, neutral=imo */
+  --c-danger: #c2362b;   --c-danger-bg: #fbeceb;
+  --c-warn: #a8650a;     --c-warn-bg: #fbf1e1;
+  --c-success: #2e7d4f;  --c-success-bg: #e8f4ed;
+  --c-info: #1f5fa8;     --c-info-bg: #e7eff9;
+  --c-neutral: #4f5d73;  --c-neutral-bg: #eceff4;
 
   /* space (4px scale) */
   --s-1: 4px;
@@ -21,14 +25,17 @@
   --s-3: 12px;
   --s-4: 16px;
   --s-5: 24px;
-  --s-6: 32px;
+  --s-6: 40px;
 
-  /* type */
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
-  --fs-sm: 13px;
-  --fs-md: 15px;
+  /* type — Latin/Vietnamese first, Japanese glyphs fall back to Noto Sans JP */
+  --font: "Be Vietnam Pro", "Noto Sans JP", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Noto Sans JP", Consolas, monospace;
+  --fs-sm: 14px;
+  --fs-md: 16px;
   --fs-lg: 18px;
-  --fs-xl: 24px;
+  --fs-xl: 23px;
+  --fs-2xl: 32px;
+  --measure: 76ch;
 
   /* shape */
   --radius: 10px;
@@ -38,12 +45,19 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --c-bg: #111113;
-    --c-surface: #1a1a1d;
-    --c-surface-2: #232327;
-    --c-border: #2e2e33;
-    --c-text: #ededf0;
-    --c-text-muted: #9b9ba6;
-    --c-primary: #5b7cff;
+    --c-bg: #12161c;
+    --c-surface: #1a2028;
+    --c-surface-2: #222a34;
+    --c-border: #2f3843;
+    --c-text: #e4e8ee;
+    --c-text-muted: #a7b1bf;
+    --c-primary: #7fb2ee;
+    --c-primary-text: #12161c;
+    --c-code-bg: #10151b;
+    --c-danger: #f0857b;   --c-danger-bg: #3a1f1d;
+    --c-warn: #e3b062;     --c-warn-bg: #382b17;
+    --c-success: #7fcf9f;  --c-success-bg: #1b3326;
+    --c-info: #7fb2ee;     --c-info-bg: #1c2a3b;
+    --c-neutral: #aab6c8;  --c-neutral-bg: #262e3a;
   }
 }
