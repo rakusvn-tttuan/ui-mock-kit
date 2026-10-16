@@ -1,19 +1,19 @@
 // Build-time loader: reads tasks/*.json, validates against the catalog, resolves mock data.
 // An invalid spec fails the build with the same short errors the MCP server returns.
-import { validatePage, type PageSpec } from '../catalog/index.ts';
+import { tocOf, validatePage, type PageSpec, type TocEntry } from '../catalog/index.ts';
 import type { Row } from '../stores/source.ts';
 
 const specs = import.meta.glob<unknown>('/tasks/*.json', { eager: true, import: 'default' });
 const mocks = import.meta.glob<Row[]>('/tasks/mock/*.json', { eager: true, import: 'default' });
 
-export type Task = { id: string; page: PageSpec; data: Record<string, Row[]> };
+export type Task = { id: string; page: PageSpec; data: Record<string, Row[]>; toc: TocEntry[] };
 
 export function loadTasks(): Task[] {
   return Object.entries(specs).map(([file, spec]) => {
     const id = file.split('/').pop()!.replace(/\.json$/, '');
     const result = validatePage(spec);
     if (!result.ok) throw new Error(`tasks/${id}.json invalid:\n  ${result.errors.join('\n  ')}`);
-    return { id, page: result.page, data: resolveData(id, result.page.data) };
+    return { id, page: result.page, data: resolveData(id, result.page.data), toc: tocOf(result.page) };
   }).sort((a, b) => a.id.localeCompare(b.id));
 }
 

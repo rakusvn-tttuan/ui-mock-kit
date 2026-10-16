@@ -11,11 +11,13 @@
 
   const page = providePage(createPageState(data));
   const { view, notice } = page;
+  // Pages without data sources are documents: no state preview, roomier rhythm.
+  const isApp = Object.keys(data).length > 0;
 </script>
 
-<StateBar value={$view} onchange={page.setView} />
+{#if isApp}<StateBar value={$view} onchange={page.setView} />{/if}
 
-<main>
+<div class="body" class:doc={!isApp}>
   {#if $view === 'loading'}
     {#each body as _, i (i)}<div class="skeleton"></div>{/each}
   {:else if $view === 'error'}
@@ -23,12 +25,14 @@
   {:else}
     {#each body as node, i (i)}<BlockNode {node} />{/each}
   {/if}
-</main>
+</div>
 
 {#if $notice}<div class="toast" role="status">{$notice}</div>{/if}
 
 <style>
-  main { display: grid; gap: var(--s-4); }
+  /* minmax(0, 1fr): wide tables/code scroll inside their block instead of stretching the page */
+  .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); min-width: 0; }
+  .doc { gap: var(--s-6); }
   .skeleton { height: 96px; border-radius: var(--radius); background: var(--c-surface-2); animation: pulse 1.2s infinite; }
   @keyframes pulse { 50% { opacity: 0.5; } }
   .toast {
