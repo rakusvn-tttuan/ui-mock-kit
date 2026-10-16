@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { COOKIE, MAX_AGE, createToken, gate, verifyToken } from './auth.ts';
+
+const PW = 's3cret';
+const get = (path: string, cookie?: string) =>
+  new Request(`https://preview.example${path}`, { headers: cookie ? { cookie } : {} });
+const login = (password: string, next = '/tasks/F00297/') =>
+  new Request('https://preview.example/login', { method: 'POST', body: new URLSearchParams({ password, next }) });
+
+test('tokens: valid, expired, tampered, wrong secret', async () => {
+  const t = await createToken(PW, 0);
+  assert.equal(await verifyToken(PW, t, 1000), true);
+  assert.equal(await verifyToken(PW, t, (MAX_AGE + 1) * 1000), false);
+  assert.equal(await verifyToken(PW, t.replace(/.$/, (c) => (c === '0' ? '1' : '0')), 1000), false);
+  assert.equal(await verifyToken('other', t, 1000), false);
+  assert.equal(await verifyToken(PW, undefined), false);
+});
+
+test('fails closed when the password env is missing', async () => {
+  assert.equal((await gate(get('/'), undefined))!.status, 500);
+});
+
+test('anonymous request → login with next; login page itself passes', async () => {
+  const r = (await gate(get('/tasks/F00297/?x=1'), PW))!;
+  assert.equal(r.status, 303);
+  assert.equal(r.headers.get('location'), '/login/?next=%2Ftasks%2FF00297%2F%3Fx%3D1');
+  assert.equal(await gate(get('/login/'), PW), null);
+});
+
+test('wrong password → back to login with error', async () => {
+  const r = (await gate(login('nope'), PW))!;
+  assert.equal(r.headers.get('location'), '/login/?error=1&next=%2Ftasks%2FF00297%2F');
+  assert.equal(r.headers.get('set-cookie'), null);
+});
+
+test('right password → secure session cookie, redirect to next; cookie opens pages', async () => {
+  const r = (await gate(login(PW), PW))!;
+  assert.equal(r.headers.get('location'), '/tasks/F00297/');
+  const setCookie = r.headers.get('set-cookie')!;
+  assert.match(setCookie, new RegExp(`^${COOKIE}=\\d+\\.[0-9a-f]{64}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${MAX_AGE}; Secure$`));
+  assert.equal(await gate(get('/tasks/F00297/', `a=1; ${setCookie.split(';')[0]}`), PW), null);
+});
+
+test('open redirect is blocked; logout clears the cookie', async () => {
+  const r = (await gate(login(PW, '//evil.com'), PW))!;
+  assert.equal(r.headers.get('location'), '/');
+  const out = (await gate(get('/logout'), PW))!;
+  assert.equal(out.headers.get('location'), '/login/');
+  assert.match(out.headers.get('set-cookie')!, /Max-Age=0/);
+});

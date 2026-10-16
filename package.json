@@ -14,11 +14,12 @@
     "preview": "astro preview",
     "mcp": "node mcp/server.ts",
     "check": "node scripts/check-boundaries.ts && node scripts/validate-tasks.ts",
-    "test": "node --test \"src/**/*.test.ts\" \"mcp/**/*.test.ts\""
+    "test": "node --test \"src/**/*.test.ts\" \"mcp/**/*.test.ts\" \"edge/**/*.test.ts\""
   },
   "dependencies": {
     "@astrojs/svelte": "^9.1.0",
     "@modelcontextprotocol/sdk": "^1.32.1",
+    "@vercel/functions": "^3.10.1",
     "astro": "^7.4.0",
     "nanostores": "^1.5.5",
     "svelte": "^5.57.2",

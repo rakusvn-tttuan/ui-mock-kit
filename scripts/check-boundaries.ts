@@ -12,8 +12,9 @@ const allowed: Record<string, string[]> = {
   blocks: ['ui', 'stores', 'catalog', 'lib'],
   renderer: ['blocks', 'stores', 'catalog', 'lib'],
   layouts: ['tokens', 'lib'],
-  pages: ['layouts', 'renderer'],
+  pages: ['layouts', 'renderer', 'lib'],
   mcp: ['catalog'],
+  edge: [],
   scripts: ['mcp'],
 };
 
@@ -41,7 +42,7 @@ function* walk(dir: string): Generator<string> {
 }
 
 const errors: string[] = [];
-for (const dir of ['src', 'mcp', 'scripts']) {
+for (const dir of ['src', 'mcp', 'scripts', 'edge']) {
   for (const file of walk(join(ROOT, dir))) {
     const from = layerOf(file);
     for (const [, spec] of readFileSync(file, 'utf8').matchAll(IMPORT)) {
