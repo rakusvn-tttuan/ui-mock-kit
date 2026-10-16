@@ -40,8 +40,11 @@ const { title, id, summary, eyebrow, meta = [], toc = [] } = Astro.props;
       )}
       <main>
         <header id="top">
-          {id && <a href={import.meta.env.BASE_URL} class="back">← Tasks</a>}
-          {eyebrow ? <div class="eyebrow">{eyebrow}</div> : id && <div class="eyebrow">{id}</div>}
+          {id && <a href={import.meta.env.BASE_URL} class="back">← Trang chủ</a>}
+          <div class="top">
+            <div class="eyebrow">{eyebrow ?? id}</div>
+            <slot name="actions" />
+          </div>
           <h1>{title}</h1>
           {summary && <p class="lede" set:html={inline(summary)} />}
           {meta.length > 0 && (
@@ -85,6 +88,7 @@ const { title, id, summary, eyebrow, meta = [], toc = [] } = Astro.props;
 
   header { display: grid; gap: 14px; }
   .back { font-size: var(--fs-sm); text-decoration: none; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-4); font-size: var(--fs-sm); }
   .eyebrow { font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-primary); font-weight: 600; }
   h1 { font-size: var(--fs-2xl); line-height: 1.25; }
   .lede { max-width: 68ch; color: var(--c-text-muted); }

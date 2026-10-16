@@ -1,0 +1,32 @@
+---
+// Login form for the deployed previews. POST /login is handled by middleware.ts (edge/auth.ts);
+// locally (npm run dev) there is no gate, so this page is only meaningful on Vercel.
+import TaskLayout from '../layouts/TaskLayout.astro';
+---
+<TaskLayout title="Đăng nhập" summary="Trang preview nội bộ. Nhập mật khẩu để tiếp tục.">
+  <form method="post" action="/login">
+    <input type="hidden" name="next" value="/" />
+    <label>
+      <span>Mật khẩu</span>
+      <input type="password" name="password" required autofocus autocomplete="current-password" />
+    </label>
+    <p class="error" role="alert" hidden>Mật khẩu không đúng, vui lòng thử lại.</p>
+    <button type="submit">Đăng nhập</button>
+  </form>
+  <script is:inline>
+    (() => {
+      const q = new URLSearchParams(location.search);
+      document.querySelector('[name=next]').value = q.get('next') || '/';
+      if (q.has('error')) document.querySelector('.error').hidden = false;
+    })();
+  </script>
+</TaskLayout>
+
+<style>
+  form { display: grid; gap: var(--s-3); max-width: 360px; padding: var(--s-5); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius); }
+  label { display: grid; gap: var(--s-1); font-size: var(--fs-sm); color: var(--c-text-muted); }
+  input { font: inherit; font-size: var(--fs-md); color: var(--c-text); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius-sm); padding: var(--s-2) var(--s-3); }
+  button { font: inherit; padding: var(--s-2) var(--s-4); border: 0; border-radius: var(--radius-sm); background: var(--c-primary); color: var(--c-primary-text); cursor: pointer; justify-self: start; }
+  .error { color: var(--c-danger); font-size: var(--fs-sm); }
+  .error[hidden] { display: none; }
+</style>
