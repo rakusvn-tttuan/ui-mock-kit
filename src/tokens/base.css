@@ -1,0 +1,14 @@
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font: var(--fs-md) / 1.5 var(--font);
+  color: var(--c-text);
+  background: var(--c-bg);
+}
+
+h1, h2, h3, p { margin: 0; }
+
+a { color: var(--c-primary); }
+
+.muted { color: var(--c-text-muted); }
