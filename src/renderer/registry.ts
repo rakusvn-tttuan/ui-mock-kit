@@ -13,6 +13,8 @@ import Code from '../blocks/Code.svelte';
 import List from '../blocks/List.svelte';
 import Gallery from '../blocks/Gallery.svelte';
 import Questions from '../blocks/Questions.svelte';
+import Diagram from '../blocks/Diagram.svelte';
+import Matrix from '../blocks/Matrix.svelte';
 import StatCards from '../blocks/StatCards.svelte';
 import FilterBar from '../blocks/FilterBar.svelte';
 import DataTable from '../blocks/DataTable.svelte';
@@ -22,6 +24,6 @@ import Form from '../blocks/Form.svelte';
 // Props are already validated by the catalog, so `any` here is safe.
 export const registry: Record<BlockName, Component<any>> = {
   Grid, Section, Ticket, Part,
-  Prose, Callout, Cards, Table, Code, List, Gallery, Questions,
+  Prose, Callout, Cards, Table, Code, List, Gallery, Questions, Diagram, Matrix,
   StatCards, FilterBar, DataTable, DetailPanel, Form,
 };
