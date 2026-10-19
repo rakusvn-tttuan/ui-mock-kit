@@ -1,0 +1,1116 @@
+{
+  "title": "Bản đồ cạnh #450",
+  "eyebrow": "#450 · Tfb77cf90 · dev/1.2.1/chia-business-theo-abstraction @ 7282737 · Cập nhật cuốn chiếu",
+  "summary": "Tổng hợp 9 sub issue chia `business/` theo abstraction ↔ hiện thực. Mỗi sub issue có một bản đồ riêng. Trang này đặt chúng cạnh nhau, vẽ các cạnh **xuyên** sub issue mà không bản đồ riêng nào thấy hết, và gom các câu hỏi cần người duyệt chốt.",
+  "meta": [
+    {
+      "label": "Tiến độ",
+      "value": "**9/9** bản đồ đã xong"
+    },
+    {
+      "label": "Cập nhật",
+      "value": "11/10/2026 · 9/9 sub issue"
+    }
+  ],
+  "toc": "Tổng quan",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "text": "**P0 — gom controller · api · schemas: đã chọn C.** Route khai bằng decorator `@Get(path, DTO)` trên controller, `api.ts` bị xoá, import động giữ nguyên (loader nạp `controller.ts`). DTO request (23/204 export) vào controller; shape dùng chung ở lại `schemas/`. Thêm route từ 4 file còn 2."
+    },
+    {
+      "c": "Section",
+      "id": "tien-do",
+      "toc": "Tiến độ & phương án",
+      "title": "Phương án đề xuất từng sub issue",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Sub issue",
+            "Feature",
+            "Trạng thái",
+            "Đề xuất",
+            "Chỉ số chính (hiện trạng → đề xuất)",
+            "Phụ thuộc"
+          ],
+          "rows": [
+            [
+              "[#440](https://github.com/naut1402/agent-workflow/issues/440)\nTfb77cf90-P1",
+              "`runner`",
+              {
+                "t": "Đã có bản đồ",
+                "tone": "success"
+              },
+              "**B** · Hook trên RunnerProvider + Template Method cho Agent CLI + một chỗ lắp ráp `providerRegistry.ts`; ProviderDescriptor trong catalog cho FE; hook transcript cho #441; 6 import sâu về barrel",
+              "rẽ nhánh theo id 29 → 7 (4 sau #441)\nhợp đồng ngầm 8 → 3 (1 sau #441)\nimport sâu 14 → 8\nvòng 2 → 1\nfile business 18 → 21",
+              "— (mở hook cho #441 · #445 · #448 · #449)"
+            ],
+            [
+              "[#441](https://github.com/naut1402/agent-workflow/issues/441)\nTfb77cf90-P2",
+              "`monitor`",
+              {
+                "t": "Đã có bản đồ",
+                "tone": "success"
+              },
+              "**B** · TranscriptReader + một chỗ chọn reader tra theo `transcriptFormat` do provider tự khai; kiểu turn thành schema dùng chung với nl-chat",
+              "rẽ nhánh theo provider 8 → 2\nhợp đồng ngầm 4 → 1\nlogic chép lại 5 → 0\nfile business 4 → 8\nvòng / import sâu: không đổi (ngoài phạm vi)",
+              "#440 (1 hook dữ liệu); phần A song song được"
+            ],
+            [
+              "[#442](https://github.com/naut1402/agent-workflow/issues/442)\nTfb77cf90-P3",
+              "`automations`",
+              {
+                "t": "Đã có bản đồ",
+                "tone": "success"
+              },
+              "**B** · AutomationActionExecutor theo kind + Registry; `bootstrap.ts` làm composition root (barrel hết side effect), `peers.ts` làm cổng peer duy nhất; nl-chat import hằng event, kiểu kind",
+              "cạnh không qua barrel 5 → 0\nhợp đồng ngầm 5 → 1\nrẽ nhánh theo kind 3 → 1\nbarrel có side effect 1 → 0\nfile business 7 → 15",
+              "— (giữ surface barrel #440)"
+            ],
+            [
+              "[#443](https://github.com/naut1402/agent-workflow/issues/443)\nTfb77cf90-P4",
+              "`knowledge`",
+              {
+                "t": "Đã có bản đồ",
+                "tone": "success"
+              },
+              "**B** · A (KnowledgeDriver, tách 7 hàm rule khỏi driver) + dời `migrateKnowledge` vào feature, export KnowledgeBundleItem, monitor dùng MAX_BUNDLE_IDS",
+              "vòng sơ cấp 6 → 0\nimport sâu 2 → 0\nhợp đồng ngầm 3 → 0\nđiểm chọn driver 5 → 1\nfile business 6 → 9",
+              "— (chạm 1 dòng #441)"
+            ],
+            [
+              "[#444](https://github.com/naut1402/agent-workflow/issues/444)\nTfb77cf90-P5",
+              "`logs`",
+              {
+                "t": "Đã có bản đồ",
+                "tone": "success"
+              },
+              "**B** · Mở rộng LogDriver ở src/`backend/log`, chỉ `driverInit.ts` biết hiện thực driver",
+              "import sâu 3 → 1 (FE)\nrẽ nhánh theo kind 3 → 1\nabstraction chứa chi tiết 3 → 0\nhợp đồng ngầm 3 → 1\nthêm driver: 9 → 3 file",
+              "#440 (barrel runner)"
+            ],
+            [
+              "[#445](https://github.com/naut1402/agent-workflow/issues/445)\nTfb77cf90-P6",
+              "`statistics`",
+              {
+                "t": "Đã có bản đồ",
+                "tone": "success"
+              },
+              "**B** · Đọc qua LogDriver.query ở `backend/log/index.ts`, cache bằng hook revision?()",
+              "cạnh vào hiện thực driver 1 → 0\nhợp đồng ngầm 2 → 0\nlogic trùng 2 → 0\nfile business 2 → 2",
+              "#444"
+            ],
+            [
+              "[#447](https://github.com/naut1402/agent-workflow/issues/447)\nTfb77cf90-P8",
+              "`pipeline-editor`",
+              {
+                "t": "Đã có bản đồ",
+                "tone": "success"
+              },
+              "**B** · CatalogSource (8 nguồn) + Facade PipelineEditorBusiness (đang không ai dùng) + Port CatalogAgentStore; dời fallback plugins/ khỏi controller",
+              "import sâu (catalog) 2 → 0\nrẽ nhánh theo nguồn 10 → 5\nhợp đồng ngầm 5 → 4\nfile catalog/ 2 → 13",
+              "— (C mới cần #440)"
+            ],
+            [
+              "[#448](https://github.com/naut1402/agent-workflow/issues/448)\nTfb77cf90-P9",
+              "`agent-editor`",
+              {
+                "t": "Đã có bản đồ",
+                "tone": "success"
+              },
+              "**B** · DraftGenerator (Anthropic · Heuristic) + port DraftCompletion ở agent-editor; runner tự đăng ký adapter gọi hook một lượt của AgenticApiProvider (model, key lấy từ Connection)",
+              "rẽ nhánh chọn generator 4 → 1\nliteral env/URL/model 4 → 0\ncạnh xuyên feature 13 → 15\nfile business 1 → 6",
+              "#440 (hook complete?); phần A merge ngay"
+            ],
+            [
+              "[#449](https://github.com/naut1402/agent-workflow/issues/449)\nTfb77cf90-P10",
+              "`orchestrator`",
+              {
+                "t": "Đã có bản đồ",
+                "tone": "success"
+              },
+              "**B** · Cắt vòng type, gom logic, xoá 2 hợp đồng ngầm header/path với process mcp/",
+              "vòng module 1 → 0\nhợp đồng ngầm 2 → 0\nrẽ nhánh 4 → 2\nlogic trùng 5 → 1\nfile business 7 → 7",
+              "#440 · #441 · #447"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Chỉ số do từng agent đếm trên import graph thật của feature đó. Cách đếm chi tiết nằm ở cuối mỗi bản đồ riêng (các bản đồ P0–P10 chưa đưa vào kit)."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "ban-do",
+      "toc": "Cạnh xuyên feature",
+      "title": "Cạnh lỗi giữa các feature",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Chỉ vẽ cạnh phía backend (`business/` · `schemas/` · process `mcp/` · `src/backend`) có vấn đề: nằm trong vòng, import sâu vượt `business/index.ts`, lõi import ngược vào feature, hoặc hợp đồng ngầm. Cạnh đi đúng qua barrel không vẽ; xem đủ ở ma trận bên dưới."
+        },
+        {
+          "c": "Diagram",
+          "title": "C4 · Component · cạnh xuyên feature @ 7282737",
+          "width": 1200,
+          "height": 720,
+          "nodes": [
+            {
+              "id": "mcp-proc",
+              "x": 150,
+              "y": 90,
+              "label": "mcp/",
+              "tag": "process stdio · vai server",
+              "style": "ext"
+            },
+            {
+              "id": "orch",
+              "x": 680,
+              "y": 90,
+              "label": "orchestrator",
+              "tag": "#449 · P10 · ✓",
+              "style": "done"
+            },
+            {
+              "id": "mcp",
+              "x": 1050,
+              "y": 90,
+              "label": "mcp",
+              "tag": "vai client · sạch, chỉ qua barrel"
+            },
+            {
+              "id": "logs",
+              "x": 150,
+              "y": 270,
+              "label": "logs",
+              "tag": "#444 · P5 · ✓",
+              "style": "done"
+            },
+            {
+              "id": "runner",
+              "x": 420,
+              "y": 270,
+              "label": "runner",
+              "tag": "#440 · P1 · ✓",
+              "style": "done"
+            },
+            {
+              "id": "monitor",
+              "x": 800,
+              "y": 270,
+              "label": "monitor",
+              "tag": "#441 · P2 · đích import sâu · ✓",
+              "style": "hub"
+            },
+            {
+              "id": "automations",
+              "x": 1050,
+              "y": 270,
+              "label": "automations",
+              "tag": "#442 · P3 · chỉ qua barrel · ✓",
+              "style": "done"
+            },
+            {
+              "id": "stat",
+              "x": 150,
+              "y": 470,
+              "label": "statistics",
+              "tag": "#445 · P6 · ✓",
+              "style": "done"
+            },
+            {
+              "id": "pipe",
+              "x": 420,
+              "y": 470,
+              "label": "pipeline-editor",
+              "tag": "#447 · P8 · ✓",
+              "style": "done"
+            },
+            {
+              "id": "agent",
+              "x": 800,
+              "y": 470,
+              "label": "agent-editor",
+              "tag": "#448 · P9 · ✓",
+              "style": "done"
+            },
+            {
+              "id": "knowledge",
+              "x": 1050,
+              "y": 470,
+              "label": "knowledge",
+              "tag": "#443 · P4 · ✓",
+              "style": "done"
+            },
+            {
+              "id": "blog",
+              "x": 420,
+              "y": 650,
+              "label": "src/backend/log",
+              "tag": "driver log · lõi",
+              "style": "ext"
+            },
+            {
+              "id": "bcore",
+              "x": 700,
+              "y": 650,
+              "label": "src/backend",
+              "tag": "registry.ts · db/migrateKnowledge.ts",
+              "style": "ext"
+            }
+          ],
+          "edges": [
+            {
+              "from": "runner",
+              "to": "monitor",
+              "kind": "bad",
+              "label": "5 sâu · tasks/*",
+              "offset": -11,
+              "at": 0.4
+            },
+            {
+              "from": "monitor",
+              "to": "runner",
+              "kind": "bad",
+              "label": "1 barrel",
+              "offset": -11,
+              "at": 0.4
+            },
+            {
+              "from": "runner",
+              "to": "pipe",
+              "kind": "bad",
+              "label": "1 sâu",
+              "offset": -12,
+              "at": 0.3
+            },
+            {
+              "from": "pipe",
+              "to": "runner",
+              "kind": "bad",
+              "label": "1 barrel",
+              "offset": -12,
+              "at": 0.3
+            },
+            {
+              "from": "agent",
+              "to": "pipe",
+              "kind": "bad",
+              "label": "2 sâu · pipeline/*",
+              "offset": -11,
+              "at": 0.4
+            },
+            {
+              "from": "pipe",
+              "to": "agent",
+              "kind": "bad",
+              "label": "1 barrel",
+              "offset": -11,
+              "at": 0.4
+            },
+            {
+              "from": "monitor",
+              "to": "pipe",
+              "kind": "bad",
+              "label": "2 sâu",
+              "at": 0.3
+            },
+            {
+              "from": "monitor",
+              "to": "agent",
+              "kind": "bad",
+              "label": "1 sâu"
+            },
+            {
+              "from": "runner",
+              "to": "agent",
+              "kind": "bad",
+              "label": "2 sâu",
+              "at": 0.3
+            },
+            {
+              "from": "orch",
+              "to": "monitor",
+              "kind": "warn",
+              "label": "4 sâu · tasks/*"
+            },
+            {
+              "from": "orch",
+              "to": "pipe",
+              "kind": "warn",
+              "label": "3 sâu"
+            },
+            {
+              "from": "mcp-proc",
+              "to": "monitor",
+              "kind": "default",
+              "label": "3 sâu · có chủ đích (D3 #468)"
+            },
+            {
+              "from": "mcp-proc",
+              "to": "orch",
+              "kind": "contract",
+              "label": "header token · /api/orchestrator/decide"
+            },
+            {
+              "from": "logs",
+              "to": "runner",
+              "kind": "warn",
+              "label": "2 sâu"
+            },
+            {
+              "from": "logs",
+              "to": "blog",
+              "kind": "warn",
+              "label": "fileDriver"
+            },
+            {
+              "from": "stat",
+              "to": "blog",
+              "kind": "warn",
+              "label": "fileDriver · loggingPrefsIo"
+            },
+            {
+              "from": "bcore",
+              "to": "pipe",
+              "kind": "warn",
+              "label": "lõi → feature"
+            },
+            {
+              "from": "bcore",
+              "to": "knowledge",
+              "kind": "warn",
+              "label": "lõi → fileDriver"
+            }
+          ],
+          "groups": [
+            {
+              "x": 300,
+              "y": 212,
+              "w": 620,
+              "h": 316,
+              "tone": "danger",
+              "label": "cụm vòng tầng business · 4 feature"
+            }
+          ],
+          "legend": [
+            {
+              "edge": "bad",
+              "label": "trong vòng phụ thuộc"
+            },
+            {
+              "edge": "warn",
+              "label": "import sâu · lõi → feature"
+            },
+            {
+              "edge": "contract",
+              "label": "hợp đồng ngầm (literal hai đầu)"
+            },
+            {
+              "edge": "default",
+              "label": "import sâu có chủ đích"
+            },
+            {
+              "group": "danger",
+              "label": "cụm vòng ở tầng business"
+            },
+            {
+              "node": "done",
+              "label": "sub issue đã có bản đồ"
+            }
+          ],
+          "caption": "Bốn feature runner, monitor, pipeline-editor, agent-editor tạo thành một cụm vòng ở tầng business: không sub issue nào gỡ được một mình, vì mỗi sub issue chỉ sở hữu một đầu của cạnh. `monitor/business/tasks/*` là đích import sâu chung của runner, orchestrator và process `mcp/`."
+        },
+        {
+          "c": "Grid",
+          "cols": 2,
+          "children": [
+            {
+              "c": "Part",
+              "label": "Phát hiện chung, không thuộc riêng sub issue nào",
+              "children": [
+                {
+                  "c": "List",
+                  "items": [
+                    "**Cụm vòng 4 feature.** runner ⇄ monitor, runner ⇄ pipeline-editor, agent-editor ⇄ pipeline-editor. Gỡ cần ít nhất #440, #441, #447, #448 cùng thống nhất barrel.",
+                    "**Gốc chung: barrel có side effect lúc nạp.** `runner/jobQueue` chạy `startRecoverPoller()` khi nạp; `monitor/business/tasks/index.js` re-export `runStep.js` kéo runner, sqlite, `child_process`. Vì vậy process `mcp/` cố ý import sâu (D3 của #468) và statistics không dám đi qua barrel logs. P3 (#442) tự gỡ cho automations bằng `bootstrap.ts` làm composition root — mẫu dùng lại được cho runner, monitor; phần runner/monitor chưa sub issue nào nhận.",
+                    "**`monitor/business/tasks/*` bị import sâu 9 lần** từ runner (5) và orchestrator (4), cộng 3 lần có chủ đích từ `mcp/`. Đây là vòng monitor ⇄ runner (11 file), nằm ngoài phạm vi transcript của #441.",
+                    "**Lõi import ngược vào feature**, trái §4: `src/backend/registry.ts` → pipeline-editor, `src/backend/db/migrateKnowledge.ts` → `knowledge/business/fileDriver` (#443).",
+                    "**Driver log nằm ở `src/backend/log/`**, không ở feature logs. statistics và logs import thẳng `fileDriver` (#444, #445)."
+                  ]
+                }
+              ]
+            },
+            {
+              "c": "Part",
+              "label": "Đã đính chính so với body #450",
+              "children": [
+                {
+                  "c": "List",
+                  "items": [
+                    "statistics **không** có cạnh nào sang runner. Câu \"gỡ coupling nhờ hook RunnerProvider\" không đúng với import graph; statistics chỉ phụ thuộc #444.",
+                    "Vòng `decisionLoop ⇄ orchestratorTokens` chỉ là `import type`, lúc chạy không có vòng.",
+                    "Base đổi từ `dev/1.2.0` sang `dev/1.2.1` theo milestone."
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "ma-tran",
+      "toc": "Ma trận cạnh",
+      "title": "Mọi cạnh backend xuyên feature",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Hàng là nơi import, cột là đích. Số là số cặp file; phần đỏ là import sâu (vượt `business/index.ts`), phần xám là qua barrel hoặc schema. Ô viền đỏ thuộc vòng hai chiều ở tầng business. Không tính FE và `controller.ts`."
+        },
+        {
+          "c": "Matrix",
+          "rows": [
+            "runner",
+            "monitor",
+            "automations",
+            "logs",
+            "statistics",
+            "mcp",
+            "pipeline-editor",
+            "agent-editor",
+            "orchestrator",
+            "mcp/ (process)",
+            "src/backend"
+          ],
+          "cols": [
+            "runner",
+            "monitor",
+            "knowledge",
+            "logs",
+            "mcp",
+            "pipeline-editor",
+            "agent-editor",
+            "orchestrator",
+            "settings",
+            "backend/log"
+          ],
+          "cells": [
+            [
+              "agent-editor",
+              "backend/log",
+              1,
+              0
+            ],
+            [
+              "agent-editor",
+              "pipeline-editor",
+              2,
+              2
+            ],
+            [
+              "automations",
+              "backend/log",
+              1,
+              0
+            ],
+            [
+              "automations",
+              "monitor",
+              2,
+              0
+            ],
+            [
+              "automations",
+              "orchestrator",
+              1,
+              0
+            ],
+            [
+              "automations",
+              "runner",
+              2,
+              0
+            ],
+            [
+              "src/backend",
+              "knowledge",
+              2,
+              2
+            ],
+            [
+              "src/backend",
+              "pipeline-editor",
+              1,
+              1
+            ],
+            [
+              "src/backend",
+              "settings",
+              3,
+              1
+            ],
+            [
+              "logs",
+              "backend/log",
+              6,
+              0
+            ],
+            [
+              "logs",
+              "runner",
+              2,
+              2
+            ],
+            [
+              "mcp/ (process)",
+              "backend/log",
+              2,
+              0
+            ],
+            [
+              "mcp/ (process)",
+              "knowledge",
+              2,
+              0
+            ],
+            [
+              "mcp/ (process)",
+              "mcp",
+              2,
+              0
+            ],
+            [
+              "mcp/ (process)",
+              "monitor",
+              3,
+              3
+            ],
+            [
+              "mcp/ (process)",
+              "orchestrator",
+              1,
+              0
+            ],
+            [
+              "mcp",
+              "backend/log",
+              1,
+              0
+            ],
+            [
+              "monitor",
+              "agent-editor",
+              2,
+              1
+            ],
+            [
+              "monitor",
+              "backend/log",
+              1,
+              0
+            ],
+            [
+              "monitor",
+              "pipeline-editor",
+              2,
+              2
+            ],
+            [
+              "monitor",
+              "runner",
+              1,
+              0
+            ],
+            [
+              "monitor",
+              "settings",
+              4,
+              0
+            ],
+            [
+              "orchestrator",
+              "knowledge",
+              2,
+              0
+            ],
+            [
+              "orchestrator",
+              "logs",
+              1,
+              0
+            ],
+            [
+              "orchestrator",
+              "mcp",
+              1,
+              0
+            ],
+            [
+              "orchestrator",
+              "monitor",
+              4,
+              4
+            ],
+            [
+              "orchestrator",
+              "pipeline-editor",
+              3,
+              3
+            ],
+            [
+              "orchestrator",
+              "runner",
+              2,
+              0
+            ],
+            [
+              "pipeline-editor",
+              "agent-editor",
+              1,
+              0
+            ],
+            [
+              "pipeline-editor",
+              "backend/log",
+              1,
+              0
+            ],
+            [
+              "pipeline-editor",
+              "runner",
+              1,
+              0
+            ],
+            [
+              "pipeline-editor",
+              "settings",
+              1,
+              0
+            ],
+            [
+              "runner",
+              "agent-editor",
+              3,
+              2
+            ],
+            [
+              "runner",
+              "backend/log",
+              4,
+              0
+            ],
+            [
+              "runner",
+              "mcp",
+              8,
+              0
+            ],
+            [
+              "runner",
+              "monitor",
+              5,
+              5
+            ],
+            [
+              "runner",
+              "pipeline-editor",
+              1,
+              1
+            ],
+            [
+              "runner",
+              "settings",
+              4,
+              2
+            ],
+            [
+              "statistics",
+              "backend/log",
+              2,
+              0
+            ]
+          ],
+          "rings": [
+            [
+              "runner",
+              "monitor"
+            ],
+            [
+              "runner",
+              "pipeline-editor"
+            ],
+            [
+              "agent-editor",
+              "pipeline-editor"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "hop-dong",
+      "toc": "Hợp đồng giữa sub issue",
+      "title": "Điểm phải thống nhất giữa sub issue",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Hợp đồng",
+            "Bên mở",
+            "Bên dùng",
+            "Nội dung cần chốt",
+            "Nguồn"
+          ],
+          "rows": [
+            [
+              {
+                "t": "⚠ Surface đọc log — XUNG ĐỘT",
+                "tone": "danger"
+              },
+              "#444",
+              "#445",
+              "P5 mở `readLogs`({type, project, limit}) qua `logs/business/index.ts`; P6 cần LogDriver.query qua `backend/log/index.ts` vì barrel logs nạp kèm runner/`jobQueue` (chạy `startRecoverPoller()` khi nạp). Điều phối đề xuất: vì P5-B đã đưa query vào LogDriver ở `backend/log`, P6 đọc thẳng `backend/log/index.ts`; `readLogs` ở barrel logs chỉ phục vụ controller logs.",
+              "P5 ↔ P6"
+            ],
+            [
+              "`LogDriver.query — ngữ nghĩa`",
+              "#444",
+              "#445",
+              "Hai bên đã khớp: limit: null = không giới hạn (`readLogs` đang cắt 200), newest-first, type đang tắt trả []. Cache mtime ở `usageStats.ts:25-45`: P6 đề xuất hook revision?(type) trong driver, P5 để #445 chốt.",
+              "P5 · P6"
+            ],
+            [
+              "`Surface barrel runner phải giữ`",
+              "#440",
+              "#444 · #442 · #447",
+              "#444: `loadJob`, `listJobs`, JobRecord, JobStatus. #442: `submitJob`, `loadJob`, `resolveStepRunnerId`, `listRunners`, `getConnection`, `providerFamilyOf`, JobRecord; giữ chuỗi console-command và hành vi `jobQueue.ts:647` bỏ qua `agentRef`. #447: `sanitiseRunnerId`. Path jobs/<id>.log viết lại ở `logs/jobLog.ts:43` và `runner/jobQueue.ts:274` (hợp đồng ngầm, chưa ai nhận).",
+              "P3 · P5 · P8"
+            ],
+            [
+              "`UsageSnapshot`",
+              "#440",
+              "#445",
+              "Chỉ hợp đồng dữ liệu, không import: nằm ở shared, provider = `providerId`, source ∈ stdout / aggregate.",
+              "P6"
+            ],
+            [
+              "`Spawn + env token điều phối`",
+              "#440",
+              "#449",
+              "`claude-code-cli.ts:135`; chuỗi `getDefaultRunner` → `getConnection` → `getProvider` ở `mcpRoute.ts`; khoá metadata `jobQueue` đọc.",
+              "P10"
+            ],
+            [
+              {
+                "t": "⚠ Barrel monitor tasks/* — CHƯA AI NHẬN",
+                "tone": "danger"
+              },
+              "? (ngoài phạm vi #441)",
+              "#449 · #440",
+              "Vòng monitor ⇄ runner 11 file; 5 import sâu từ orchestrator, 5 từ runner. Muốn đi qua barrel thì barrel phải hết side effect lúc nạp (`tasks/index.js` re-export `runStep.js`). mcp/ giữ import sâu `tasks/reads.js` theo D3 của #468.",
+              "P2 · P10"
+            ],
+            [
+              "`Stop → announceHalt`",
+              "#449",
+              "#441",
+              "Đường Stop `monitor/controller.ts:1003–1013` gọi `announceHalt()` thay vì bản halt thứ hai.",
+              "P10"
+            ],
+            [
+              {
+                "t": "⚠ Hook transcript — LỆCH TÊN",
+                "tone": "danger"
+              },
+              "#440",
+              "#441",
+              "P1 đề xuất `transcriptSourceOf`(`providerId`) + `agentTranscriptFile()`; P2 đề xuất trường RunnerProvider.`transcriptFormat`? + `transcriptFormatOf()`. Cùng ý (hook dạng dữ liệu), cần chốt một tên. Barrel runner giữ `providerFamilyOf`, `parseCursorJsonOutput`; re-export `findAgentTranscriptFile`, `readTranscriptTurns`; `cleanAgentReply` khi dời code Cursor khỏi `sessionLedger`.",
+              "P1 ↔ P2"
+            ],
+            [
+              {
+                "t": "⚠ Hook P1 chưa phủ",
+                "tone": "danger"
+              },
+              "#440",
+              "#448 · #449 · #442 · #444 · #447",
+              "Bản đồ P1 chưa nhắc: complete?() cho #448; spawn + env token (`claude-code-cli.ts:135`, chuỗi `getDefaultRunner` → `getConnection` → `getProvider`) cho #449; danh sách export barrel cho #442 · #444 · #447 (hàng dưới). Design #440 phải liệt kê đủ.",
+              "điều phối"
+            ],
+            [
+              {
+                "t": "⚠ Barrel pipeline/* · rules/* — CHƯA AI NHẬN",
+                "tone": "danger"
+              },
+              "?",
+              "#449 · #441 · #440 · #448 · src/backend",
+              "P8-B chỉ phủ catalog (7/27 cạnh của feature). 20 cạnh còn lại thuộc pipeline, rules, profile — gồm import sâu `business/pipeline/index.js` từ orchestrator (3), monitor (2), agent-editor (2), runner (1), `src/backend/registry.ts` (1). P10 cần mở `loadPipelineConfig` + rules ở `business/index.ts`.",
+              "P8 ↔ P10"
+            ],
+            [
+              "`Catalog ↔ runner`",
+              "#447",
+              "#440",
+              "Giữ `sanitiseRunnerId` trên barrel runner. `runner/agentResolver.ts` chép lại cách tách id <source>:<name>, bố cục plugin cache, fallback plugins/ — gộp vào catalog là P8-C, làm sau #440.",
+              "P8"
+            ],
+            [
+              "`AgenticApiProvider.complete?() · DraftCompletion`",
+              "#440",
+              "#448",
+              "Hook một lượt complete?(); tách đoạn giải key `agenticApiProvider.ts:575-605` thành hàm dùng lại; chừa chỗ đăng ký adapter trong file lắp ráp provider (mẫu `useCredentialResolver` của #468). `pipeline-editor/business/index.ts` đang export * agent-editor nên port mới lộ cả ra bề mặt #447.",
+              "P9"
+            ],
+            [
+              "`Barrel agent-editor cho catalog`",
+              "#448",
+              "#447",
+              "Giữ export `scanCustomAgents`, `customAgentsDir`, `globalAgentsDir`, `sanitiseAgentName`, `draftFromAgentMarkdown` (ở `agents.ts` / `agentMarkdown`, ngoài phạm vi #448).",
+              "P8"
+            ],
+            [
+              "`loadKnowledgeBundle · KnowledgeBundleItem`",
+              "#443",
+              "#449 · mcp/ · #441",
+              "Giữ chữ ký `loadKnowledgeBundle`(root, ids); `brief.ts` dùng KnowledgeBundleItem; KnowledgeTools giữ import qua index + MAX_BUNDLE_IDS; `taskCreate.ts` ở monitor đổi 1 dòng sang MAX_BUNDLE_IDS.",
+              "P4"
+            ],
+            [
+              "`SelfMcpServer.selfBaseUrl()`",
+              "#449",
+              "mcp/",
+              "Thêm vào chỗ #468 đã chuẩn hoá; nơi đặt hằng header/path còn chờ chốt (câu hỏi P10-2).",
+              "P10"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "thu-tu",
+      "toc": "Thứ tự",
+      "title": "Thứ tự đối ứng",
+      "children": [
+        {
+          "c": "List",
+          "ordered": true,
+          "items": [
+            "**#440 runner** trước: mở hợp đồng spawn/env, hook transcriptFormat cho #441, #449. Phần A của #441 làm song song được.",
+            "**#441 monitor** và **#447 pipeline-editor** chốt barrel sớm: đây là hai đích import sâu nhiều nhất, và là nửa còn lại của cụm vòng. Barrel pipeline/* · rules/* cần người nhận trước khi #449 vào design.",
+            "**#444 logs → #445 statistics**: statistics chỉ chờ logs, không chờ runner (đính chính so với #450). Chốt xung đột surface đọc log trước khi design cả hai.",
+            "**#442 automations · #443 knowledge** độc lập, song song được.",
+            "**#448 agent-editor** cùng lượt với #447 vì vòng agent-editor ⇄ pipeline-editor.",
+            "**#449 orchestrator** sau #440 · #441 · #447, hoặc làm phần A trước rồi bổ sung phần ranh giới."
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "cau-hoi",
+      "toc": "Câu hỏi cần chốt",
+      "title": "Câu hỏi cần người duyệt chốt",
+      "children": [
+        {
+          "c": "Part",
+          "label": "#449 orchestrator (P10)",
+          "children": [
+            {
+              "c": "List",
+              "ordered": true,
+              "items": [
+                "B vượt \"Phạm vi thay đổi\" của #449 (thêm 5 file ở monitor, mcp, mcp/). Chấp nhận, hay chỉ làm A và ghi nợ phần ranh giới?",
+                "Hằng header/path đặt ở `schemas/orchestrator.ts` hay SelfMcpServer?",
+                "Có tách `decisionLoop` ngay ở P10 không? Tách :322–584 thì phải tách kèm `taskMemory.ts`, nếu không sinh vòng mới qua `forgetTask`.",
+                "Stop ở monitor không gọi `forgetTask` nên bộ đếm lượt còn sau Stop. Giữ nguyên hay coi là bug? Nếu là bug, đề xuất tách issue fix riêng (#450 cam kết không đổi hành vi)."
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "#447 pipeline-editor (P8)",
+          "children": [
+            {
+              "c": "List",
+              "ordered": true,
+              "items": [
+                "Bảo mật: fallback plugins/ của route agent không sanitise `pluginName` (`controller.ts:233-234`). Khi dời vào RepoPluginSource giữ nguyên khe (đúng \"không regression\") hay vá luôn? Điều phối đề xuất: vá trong issue fix riêng, merge trước hoặc cùng đợt.",
+                "Ai nhận barrel pipeline/* · rules/* (20 cạnh ngoài catalog)? Mở rộng #447, hay thêm sub issue mới của #450?",
+                "B sửa 1–2 dòng ở nl-chat (ngoài phạm vi #450). Chấp nhận?",
+                "Giữ `catalog/scan.ts` làm re-export tạm, hay sửa import `scan.test.ts`, `patternScan.test.ts` trên dòng test?",
+                "Runner không resolve được agent project: mà catalog tìm qua `scanPatterns` (`agentResolver.ts:105-107`). Ghi nợ hay issue riêng?"
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "#440 runner (P1)",
+          "children": [
+            {
+              "c": "List",
+              "ordered": true,
+              "items": [
+                "B vượt phạm vi #440: đụng FE runner, 1 dòng QuickActionPanel.vue, 1 dòng logs. Chấp nhận, hay tách phần FE thành sub issue riêng?",
+                "`registry.ts:288` so id console-command còn :156 so family. Thống nhất sẽ đổi hành vi với `providerId` chưa đăng ký. Giữ hay đổi?",
+                "Đổi tên `registry.ts` → `runners.ts` (kéo 9 tham chiếu trong test)?",
+                "Rủi ro lớn nhất: 26 file test đăng ký stub provider dựa vào luật id — `registerProvider` phải bù mặc định trong giai đoạn chuyển. Đồng ý?",
+                "Mã hoá path transcript Claude khác nhau giữa runner và monitor (cùng phát hiện với P2) → usage Claude có thể không ghi trên Windows hoặc path có _. Mở issue fix riêng?"
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "#441 monitor (P2)",
+          "children": [
+            {
+              "c": "List",
+              "ordered": true,
+              "items": [
+                "Hook transcript dạng dữ liệu (B: `transcriptFormat`) hay dạng đối tượng gắn vào provider (C: transcript?, giống `mcpDelivery` của #468)?",
+                "Thư mục Claude mã hoá theo 2 cách (`sessionTranscript.ts:40–49` · `claudeUsageTranscript.ts:30–36`); cách của runner có vẻ trượt trên Windows. Sửa ở #440, #445 hay issue fix riêng?",
+                "`MonitorBusiness.ts` không còn ai import: xoá trong P2?",
+                "2 thông điệp thiếu transcript là chuỗi tiếng Việt viết cứng trong business: giữ hay chuyển sang locale phía server?",
+                "Ai nhận vòng monitor ⇄ runner qua tasks/* và việc gỡ side effect lúc nạp của barrel? (cùng câu hỏi với barrel pipeline/* ở P8)"
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "#448 agent-editor (P9)",
+          "children": [
+            {
+              "c": "List",
+              "ordered": true,
+              "items": [
+                "Route POST /api/custom-agents/generate không còn caller (FE gỡ ở 39d29e6, MCP không có tool). Gỡ route thì #448 gần như chỉ còn dọn code — giữ hay gỡ?",
+                "Nguồn key: giữ đường env ANTHROPIC_API_KEY cũ trong adapter, hay chấp nhận đổi sang Connection?",
+                "Dời `heuristicDraftFromDescription` khỏi `agentMarkdown.js` (issue ghi ngoài phạm vi)?",
+                "`monitor/business/tasks/generateTaskName.ts:13-43` chép gần nguyên lời gọi Anthropic — gộp vào cùng port DraftCompletion ở lượt này hay để sau?",
+                "README.md:39 nhắc wizard đã gỡ: ghi nợ loại readme ở docs/todo/ (agent không sửa README)."
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "P0 · controller có decorator (đã chọn C)",
+          "children": [
+            {
+              "c": "List",
+              "ordered": true,
+              "items": [
+                "P0 là sub issue của #450 chạy trước P1, hay issue riêng ở 1.2.1?",
+                "DTO request: dời hẳn vào `controller.ts` (23 export), hay giữ ở schemas/ và controller chỉ tham chiếu trong decorator?",
+                "Feature lớn (runner 38, monitor 36 route): tách controllers/<resource>.ts ngay ở P0, hay để P1/P2 quyết?",
+                "Path phía FE vẫn viết tay: chấp nhận, hay thêm hằng path trong schemas/ cho FE dùng chung?"
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "Chung cho nhiều sub issue",
+          "children": [
+            {
+              "c": "List",
+              "ordered": true,
+              "items": [
+                "`fetchUrlSafe` về src/`backend/lib`: P3 và P9 cùng nêu. Giao #448, hay task riêng?",
+                "Thêm sub issue P11 cho vòng monitor ⇄ runner (tasks/*) + barrel pipeline/* · rules/* + gỡ side effect lúc nạp barrel (dùng mẫu `bootstrap.ts` của P3)? Hay mở rộng #441, #447?",
+                "Gom các hành vi lạ có sẵn (Stop không `forgetTask`, `renameTag` alias, thống kê rỗng với sqlite, automation không emit task.created, `pluginName` không sanitise, mã hoá thư mục Claude trên Windows) thành issue fix riêng, tách khỏi cam kết \"không regression\"?"
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "#442 automations (P3)",
+          "children": [
+            {
+              "c": "List",
+              "ordered": true,
+              "items": [
+                "Chấp nhận `peers.ts` làm cổng peer (đã có tiền lệ ở monitor) và sửa §2.6 trong cùng PR?",
+                "B sửa thêm `api.ts` và 2 file nl-chat, ngoài phạm vi ghi trong issue. Chấp nhận?",
+                "Giữ RunTaskExecutor một file 2 mode như issue, hay tách 2 strategy?",
+                "Chuyển `fetchUrlSafe` về src/`backend/lib`: giao #448 hay task riêng?",
+                "Hành vi lạ có sẵn: tạo task từ automation không emit task.created (`monitor/controller.ts:660-704` có emit); `formOptions` liệt kê pipeline profile không sanitise; ternary ở `runAction.ts` rơi mặc định vào `runTask` nên quên kind mới chỉ lỗi lúc chạy. Giữ hay tách issue fix?"
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "#443 knowledge (P4)",
+          "children": [
+            {
+              "c": "List",
+              "ordered": true,
+              "items": [
+                "Issue ghi `tags.ts`, `collectionsYaml.ts` ngoài phạm vi, nhưng A buộc đụng `tags.ts` + `controller.ts`; B đụng thêm `collectionsYaml.ts`, scripts/ và docs/architecture/README.md. Chấp nhận?",
+                "`sanitiseTags` đặt ở `KnowledgeDriver.ts` (đề xuất) hay `tags.ts`?",
+                "Facade KnowledgeBusiness (`index.ts:5-17`) không ai dùng: giữ hay xoá?",
+                "`renameTag` trên tag đã là alias vẫn ghi lại file tag đích và phát event. Refactor giữ nguyên; tách issue fix riêng?",
+                "6 file test trên dòng test import sâu `business/fileDriver`: mọi phương án đều phải sửa (đi ở PR dòng test)."
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "#444 logs (P5)",
+          "children": [
+            {
+              "c": "List",
+              "ordered": true,
+              "items": [
+                "Đồng ý mở rộng LogDriver ở src/`backend/log` (B), hay giữ phía đọc trong feature logs (C)? Chọn C thì P6 lùi về A.",
+                "`useJobLogStream.ts` ở nền FE import ngược vào feature logs, trái §4. Gộp vào P5 hay tách issue/nợ riêng?",
+                "Có đổi tên file theo §2.2 không? Giữ tên hiện tại thì test overlay không phải sửa import.",
+                "Path jobs/<id>.log viết literal ở cả logs và runner: giao cho #440 hay #444?"
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "#445 statistics (P6)",
+          "children": [
+            {
+              "c": "List",
+              "ordered": true,
+              "items": [
+                "Chấp nhận \"surface của logs\" là `backend/log/index.ts` thay vì `logs/business/index.ts` như câu chữ issue?",
+                "Nếu #444 chọn để phía đọc log trong feature logs thì P6 lùi về A. Khi đó có gỡ re-export runner khỏi barrel logs không?",
+                "sqlite cho thống kê toàn lịch sử, file chỉ phủ `usage.js`onl hiện tại. Chấp nhận hai driver cho số khác nhau (hành vi sẵn có)?",
+                "Sửa câu \"statistics được gỡ coupling nhờ hook RunnerProvider\" trong body #450?",
+                "Hiện trạng: bật driver sqlite thì mode Thống kê rỗng (`usageStats.ts` chỉ đọc JSONL). Mọi phương án đều làm thống kê có số — tức là sửa bug, trái cam kết \"không đổi hành vi\" của #450. Chấp nhận trong P6, hay tách issue fix?"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Prose",
+      "note": true,
+      "text": [
+        "Nguồn: import graph tại `dev/1.2.1/main @ 7282737`, đếm bằng script quét `import … from` và `import()` trên `src/` và `mcp/`. Test đối chiếu ở `test/1.2.1/main`.",
+        "Rule: `docs/agent-rules/feature-architecture-guideline.md` §2, §2.6, §4. Mẫu: bản đồ cạnh MCP của #468."
+      ]
+    }
+  ]
+}
