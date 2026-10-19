@@ -32,5 +32,7 @@
   th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--c-border); }
   tr:last-child td { border-bottom: 0; }
   th { background: var(--c-surface-2); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; }
+  /* identifiers stay on one line in cells; the table scrolls horizontally instead */
+  td :global(code) { white-space: nowrap; overflow-wrap: normal; }
   .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 </style>
