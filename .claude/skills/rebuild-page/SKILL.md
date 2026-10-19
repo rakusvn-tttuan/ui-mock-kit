@@ -34,7 +34,14 @@ Goal: same content, kit's unified look, **spec only** (no per-page code). Reuse 
 | `<ol>` numbered steps / `<ul>` | `List{ordered}` / `List` |
 | screenshots + figcaption, zoom | `Gallery{items[src,tag,caption], phone?}` |
 | Q1…Qn with rationale | `Questions` |
+| groups of numbered questions / checklists under a heading | `Part{label}` + `List{ordered}` |
+| SVG box-and-arrow diagram (C4, dependency map) | `Diagram{width,height,nodes[x,y],edges[kind,label],groups,legend}` |
+| dependency / adjacency matrix (row → col counts) | `Matrix{rows,cols,cells:[r,c,total,highlighted],rings}` |
 | interactive list/filter/form (app mock) | `DataTable`, `FilterBar`, `DetailPanel`, `Form`, `StatCards` + `data` |
+
+**Page rendered by JS from data arrays** (`var SUBS = [...]`, tables/diagrams built in `<script>`): don't transcribe by hand.
+Write a throwaway Node script that evaluates only the data part with `node:vm` and maps it to the spec
+(keep it outside the repo). Copy the page's own helpers (e.g. its `codeify()` regex) so inline formatting matches.
 
 Inline: `<code>`→`` `x` ``, `<b>`→`**x**`, `<a href="#id">`→`[x](#id)`, `<br>`→`\n`. Drop font-only spans (the font stack covers Japanese). Colors → `Tone` (must→danger, should→warn, imo→neutral, OK→success, info→info).
 

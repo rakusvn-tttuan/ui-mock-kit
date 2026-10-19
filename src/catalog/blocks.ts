@@ -77,6 +77,41 @@ export const blocks = {
       phone: z.boolean().optional(),
     }),
   },
+  Diagram: {
+    doc: 'Node/edge diagram (C4, dependency map) drawn as SVG; x/y = node centers in a width×height canvas',
+    props: z.object({
+      title: z.string().optional(),
+      width: z.number().int().min(200), height: z.number().int().min(100),
+      nodes: z.array(z.object({
+        id: z.string(), x: z.number(), y: z.number(), label: z.string(), tag: z.string().optional(),
+        style: z.enum(['default', 'ext', 'hub', 'done']).optional(),
+      })).min(1),
+      edges: z.array(z.object({
+        from: z.string(), to: z.string(), label: z.string().optional(),
+        kind: z.enum(['default', 'bad', 'warn', 'contract', 'new']).optional(),
+        offset: z.number().optional().describe('px shift sideways, to separate a pair of opposite edges'),
+        at: z.number().min(0).max(1).optional().describe('label position along the edge (0..1)'),
+      })).optional(),
+      groups: z.array(z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number(), label: z.string().optional(), tone: tone.optional() })).optional(),
+      legend: z.array(z.object({
+        label: z.string(),
+        edge: z.enum(['default', 'bad', 'warn', 'contract', 'new']).optional(),
+        node: z.enum(['default', 'ext', 'hub', 'done']).optional(),
+        group: tone.optional(),
+      })).optional(),
+      caption: z.string().optional(),
+    }),
+  },
+  Matrix: {
+    doc: 'Adjacency matrix (row → col). cell = [row, col, total, highlighted]; highlighted>0 shows red, rings = pairs to outline (cycles)',
+    props: z.object({
+      rows: z.array(z.string()).min(1),
+      cols: z.array(z.string()).min(1),
+      cells: z.array(z.tuple([z.string(), z.string(), z.number(), z.number()])).describe('[row, col, total, highlighted][]'),
+      rings: z.array(z.tuple([z.string(), z.string()])).optional().describe('[a, b][]'),
+      corner: z.string().optional(),
+    }),
+  },
   Questions: {
     doc: 'Numbered questions to confirm, each with an optional rationale',
     props: z.object({ items: z.array(z.object({ id: z.string(), q: z.string(), why: z.string().optional() })).min(1) }),

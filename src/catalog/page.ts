@@ -1,7 +1,7 @@
 // Page spec = meta + data sources + a tree of blocks. Validation returns short, path-based
 // errors ("body[1].cols: ...") so Claude can fix a spec without re-reading the catalog.
 import { z } from 'zod';
-import { anchorOf, blocks, blockNames, type BlockName } from './blocks.ts';
+import { anchorOf, blocks, blockNames, type BlockName, type PropsOf } from './blocks.ts';
 
 const row = z.record(z.string(), z.unknown());
 
@@ -59,6 +59,7 @@ function validateNode(node: unknown, path: string, sources: Set<string>, errors:
   const parsed = blocks[c as BlockName].props.strict().safeParse(props);
   if (!parsed.success) return void errors.push(...issues(parsed.error, path));
 
+  errors.push(...(crossChecks[c as BlockName]?.(parsed.data) ?? []).map((e) => `${path}.${e}`));
   for (const ref of sourceRefs(parsed.data)) {
     if (!sources.has(ref)) errors.push(`${path}: unknown source "${ref}" (declare it in data)`);
   }
@@ -66,6 +67,17 @@ function validateNode(node: unknown, path: string, sources: Set<string>, errors:
     props.children.forEach((n, i) => validateNode(n, `${path}.children[${i}]`, sources, errors));
   }
 }
+
+/** Reference checks Zod can't express (ids that must exist elsewhere in the same block). */
+const crossChecks: Partial<Record<BlockName, (props: any) => string[]>> = {
+  Diagram: (p: PropsOf<'Diagram'>) => {
+    const ids = new Set(p.nodes.map((n) => n.id));
+    return (p.edges ?? []).flatMap((e, i) =>
+      [e.from, e.to].filter((id) => !ids.has(id)).map((id) => `edges[${i}]: unknown node "${id}"`));
+  },
+  Matrix: (p: PropsOf<'Matrix'>) =>
+    p.cells.flatMap(([r, c], i) => (p.rows.includes(r) && p.cols.includes(c) ? [] : [`cells[${i}]: "${r} → ${c}" not in rows/cols`])),
+};
 
 /** Every `source` value found anywhere in a block's props. */
 function sourceRefs(value: unknown): string[] {

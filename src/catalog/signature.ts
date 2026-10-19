@@ -29,7 +29,7 @@ export function catalogText(): string {
 function sig(s: JsonSchema): string {
   if (Array.isArray(s.type)) return s.type.map((type) => sig({ type })).join('|');
   // A type-like description (e.g. "Block[]", "string|string[]") is a hand-written alias.
-  if (s.description && /^[\w|[\]]+$/.test(s.description)) return s.description;
+  if (s.description && (/^[\w|[\]]+$/.test(s.description) || /^\[.*\](\[\])?$/.test(s.description))) return s.description;
   if (s.enum) return s.enum.join('|');
   if (s.anyOf) return s.anyOf.map(sig).join('|');
   if (s.type === 'array') {

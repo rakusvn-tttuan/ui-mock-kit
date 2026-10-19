@@ -44,6 +44,15 @@ test('containers validate their children recursively', () => {
   assert.ok(!r.ok && r.errors[0].startsWith('body[0].children[0].children[0].text'), JSON.stringify(r));
 });
 
+test('Diagram edges and Matrix cells must reference declared ids', () => {
+  const r = validatePage(page([
+    { c: 'Diagram', width: 400, height: 200, nodes: [{ id: 'a', x: 50, y: 50, label: 'A' }], edges: [{ from: 'a', to: 'b' }] },
+    { c: 'Matrix', rows: ['a'], cols: ['b'], cells: [['a', 'b', 2, 1], ['a', 'z', 1, 0]] },
+  ]));
+  assert.ok(!r.ok);
+  assert.deepEqual(!r.ok && r.errors, ['body[0].edges[0]: unknown node "b"', 'body[1].cells[1]: "a → z" not in rows/cols']);
+});
+
 test('every template is a valid spec (templates must never drift from the catalog)', () => {
   const dir = join(import.meta.dirname, '../../templates');
   for (const f of readdirSync(dir)) {
