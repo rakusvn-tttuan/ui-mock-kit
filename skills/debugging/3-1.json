@@ -1,0 +1,129 @@
+{
+  "title": "Phân tích log bằng pipeline Unix",
+  "summary": "Log có 300 dòng, đọc bằng mắt thì không xuể. Ghép các lệnh nhỏ (`grep`, `cut`, `awk`, `sort`, `uniq`, `head`, `wc`) thành pipeline: mỗi tầng lọc bớt, tới cuối chỉ còn câu trả lời.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng",
+      "text": [
+        "Có một file log (hoặc output, CSV…) lớn và một câu hỏi cụ thể: lỗi nào nhiều nhất, xảy ra từ lúc nào, ai bị.",
+        "Pipeline chạy lại được ngay khi có log mới, khác với lọc tay trong editor."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải: \"thanh toán hay lỗi\"",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Người dùng báo thanh toán hay lỗi. File `app.log` có 300 dòng; mỗi dòng gồm thời gian, mức log, method, endpoint, status, user, thời gian xử lý (ms) và thông báo."
+        },
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Xem vài dòng đầu để biết cột nào là gì",
+              "code": "$ head -n 4 app.log\n2026-10-23T08:00:01Z INFO GET /api/orders 200 u007 93ms ok\n2026-10-23T08:00:04Z INFO GET /api/orders 200 u039 17ms ok\n2026-10-23T08:00:08Z INFO POST /api/cart 200 u023 49ms ok\n2026-10-23T08:00:11Z INFO POST /api/cart 200 u018 25ms ok"
+            },
+            {
+              "title": "grep: chỉ giữ các dòng ERROR",
+              "text": "Còn 35/300 dòng. Lọc trước, đếm sau.",
+              "code": "$ grep ERROR app.log | wc -l\n35"
+            },
+            {
+              "title": "cut: lấy riêng cột endpoint (cột 4)",
+              "code": "$ grep ERROR app.log | cut -d' ' -f4 | head -n 4\n/api/orders\n/api/payment\n/api/cart\n/api/login"
+            },
+            {
+              "title": "sort | uniq -c | sort -rn: đếm và xếp hạng",
+              "text": "`sort` đưa các dòng giống nhau lại cạnh nhau, `uniq -c` gộp và đếm, `sort -rn` đưa số lớn lên đầu.",
+              "code": "$ grep ERROR app.log | cut -d' ' -f4 | sort | uniq -c | sort -rn\n     17 /api/payment\n      7 /api/login\n      4 /api/products\n      4 /api/cart\n      2 /api/orders\n      1 /health"
+            },
+            {
+              "title": "awk lọc theo giá trị: lỗi nào chậm hơn 1 giây?",
+              "text": "`awk '$7 > 1000'` so sánh giá trị cột 7 (`1234ms` được đọc thành số 1234). Có 13 lỗi như vậy, tất cả đều trả status 504 (gateway timeout): bên gọi ra ngoài quá chậm.",
+              "code": "$ grep ERROR app.log | awk '$7 > 1000 {print $1, $4, $5, $7}'\n2026-10-23T08:01:45Z /api/cart 504 4141ms\n2026-10-23T08:02:48Z /api/login 504 3706ms\n2026-10-23T08:04:18Z /api/payment 504 3439ms\n2026-10-23T08:05:28Z /api/payment 504 4076ms\n2026-10-23T08:06:37Z /api/payment 504 3621ms\n2026-10-23T08:08:09Z /api/payment 504 3916ms\n… (7 dòng nữa)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Gõ pipeline cho từng câu, bấm **Chạy** để xem kết quả từng tầng, rồi **Nộp**. Kết quả được so với đáp án tính sẵn từ log (bỏ qua khoảng trắng thừa)."
+        },
+        {
+          "c": "Shell",
+          "title": "app.log",
+          "files": {
+            "app.log": "2026-10-23T08:00:01Z INFO GET /api/orders 200 u007 93ms ok\n2026-10-23T08:00:04Z INFO GET /api/orders 200 u039 17ms ok\n2026-10-23T08:00:08Z INFO POST /api/cart 200 u023 49ms ok\n2026-10-23T08:00:11Z INFO POST /api/cart 200 u018 25ms ok\n2026-10-23T08:00:15Z INFO GET /health 304 u026 37ms ok\n2026-10-23T08:00:16Z INFO POST /api/payment 304 u038 128ms ok\n2026-10-23T08:00:20Z INFO GET /api/products 200 u001 164ms ok\n2026-10-23T08:00:24Z INFO POST /api/payment 200 u016 11ms ok\n2026-10-23T08:00:26Z INFO GET /health 200 u015 184ms ok\n2026-10-23T08:00:28Z INFO GET /api/products 201 u005 192ms ok\n2026-10-23T08:00:31Z INFO POST /api/payment 200 u040 189ms ok\n2026-10-23T08:00:35Z INFO POST /api/login 304 u040 155ms ok\n2026-10-23T08:00:36Z INFO GET /api/orders 201 u007 18ms ok\n2026-10-23T08:00:37Z INFO POST /api/payment 201 u009 182ms ok\n2026-10-23T08:00:39Z WARN POST /api/payment 429 u027 17ms rate limited\n2026-10-23T08:00:41Z WARN GET /api/orders 429 u002 186ms retrying\n2026-10-23T08:00:42Z INFO GET /api/orders 200 u027 15ms ok\n2026-10-23T08:00:43Z WARN POST /api/cart 409 u025 50ms not found\n2026-10-23T08:00:45Z INFO POST /api/payment 200 u034 40ms ok\n2026-10-23T08:00:49Z INFO POST /api/payment 201 u018 38ms ok\n2026-10-23T08:00:50Z WARN POST /api/cart 404 u007 164ms rate limited\n2026-10-23T08:00:51Z INFO GET /health 200 u002 32ms ok\n2026-10-23T08:00:53Z INFO POST /api/payment 200 u027 90ms ok\n2026-10-23T08:00:54Z INFO POST /api/payment 201 u023 100ms ok\n2026-10-23T08:00:57Z WARN GET /api/products 404 u028 57ms rate limited\n2026-10-23T08:01:01Z INFO POST /api/payment 200 u013 48ms ok\n2026-10-23T08:01:03Z INFO POST /api/payment 304 u027 146ms ok\n2026-10-23T08:01:07Z INFO GET /health 201 u019 64ms ok\n2026-10-23T08:01:08Z WARN POST /api/payment 404 u033 165ms not found\n2026-10-23T08:01:10Z INFO GET /api/products 201 u039 140ms ok\n2026-10-23T08:01:11Z INFO POST /api/payment 201 u016 119ms ok\n2026-10-23T08:01:12Z ERROR GET /api/orders 500 u027 197ms db pool exhausted\n2026-10-23T08:01:15Z INFO POST /api/payment 200 u002 60ms ok\n2026-10-23T08:01:17Z INFO GET /api/products 200 u001 12ms ok\n2026-10-23T08:01:21Z INFO POST /api/cart 200 u029 70ms ok\n2026-10-23T08:01:23Z INFO POST /api/payment 200 u027 143ms ok\n2026-10-23T08:01:25Z INFO POST /api/payment 200 u007 177ms ok\n2026-10-23T08:01:29Z INFO POST /api/cart 200 u035 96ms ok\n2026-10-23T08:01:30Z ERROR POST /api/payment 502 u005 319ms null customer id\n2026-10-23T08:01:34Z INFO POST /api/payment 201 u010 112ms ok\n2026-10-23T08:01:38Z INFO GET /api/products 200 u006 18ms ok\n2026-10-23T08:01:40Z INFO GET /api/orders 200 u007 23ms ok\n2026-10-23T08:01:44Z INFO GET /health 200 u020 40ms ok\n2026-10-23T08:01:45Z ERROR POST /api/cart 504 u027 4141ms null customer id\n2026-10-23T08:01:46Z INFO POST /api/payment 201 u012 45ms ok\n2026-10-23T08:01:48Z INFO GET /api/orders 200 u029 153ms ok\n2026-10-23T08:01:50Z INFO GET /api/orders 201 u030 136ms ok\n2026-10-23T08:01:52Z INFO POST /api/payment 200 u012 45ms ok\n2026-10-23T08:01:56Z INFO POST /api/login 200 u036 111ms ok\n2026-10-23T08:01:59Z INFO POST /api/login 200 u005 74ms ok\n2026-10-23T08:02:00Z INFO POST /api/login 201 u006 115ms ok\n2026-10-23T08:02:03Z INFO POST /api/cart 201 u039 162ms ok\n2026-10-23T08:02:06Z WARN GET /health 404 u027 138ms rate limited\n2026-10-23T08:02:10Z ERROR POST /api/login 500 u022 290ms db pool exhausted\n2026-10-23T08:02:12Z INFO POST /api/login 200 u039 129ms ok\n2026-10-23T08:02:16Z INFO GET /health 200 u013 100ms ok\n2026-10-23T08:02:18Z INFO POST /api/payment 200 u030 160ms ok\n2026-10-23T08:02:20Z INFO POST /api/payment 200 u007 157ms ok\n2026-10-23T08:02:23Z ERROR GET /api/products 502 u027 212ms upstream reset by peer\n2026-10-23T08:02:26Z INFO GET /api/products 200 u005 41ms ok\n2026-10-23T08:02:28Z WARN POST /api/payment 409 u027 162ms not found\n2026-10-23T08:02:32Z INFO POST /api/cart 200 u020 126ms ok\n2026-10-23T08:02:33Z INFO GET /api/products 200 u010 175ms ok\n2026-10-23T08:02:36Z WARN POST /api/payment 404 u034 149ms not found\n2026-10-23T08:02:39Z ERROR POST /api/cart 500 u027 231ms db pool exhausted\n2026-10-23T08:02:43Z INFO GET /health 200 u014 34ms ok\n2026-10-23T08:02:44Z INFO POST /api/login 304 u014 182ms ok\n2026-10-23T08:02:46Z INFO POST /api/cart 304 u029 22ms ok\n2026-10-23T08:02:48Z ERROR POST /api/login 504 u027 3706ms null customer id\n2026-10-23T08:02:49Z ERROR POST /api/payment 500 u022 381ms null customer id\n2026-10-23T08:02:53Z INFO GET /api/products 201 u009 154ms ok\n2026-10-23T08:02:55Z INFO POST /api/payment 304 u011 102ms ok\n2026-10-23T08:02:56Z INFO GET /api/products 200 u033 55ms ok\n2026-10-23T08:02:58Z INFO POST /api/login 200 u020 23ms ok\n2026-10-23T08:03:01Z INFO GET /api/products 200 u015 45ms ok\n2026-10-23T08:03:04Z INFO POST /api/payment 200 u028 155ms ok\n2026-10-23T08:03:06Z INFO GET /api/products 201 u003 181ms ok\n2026-10-23T08:03:09Z INFO POST /api/payment 201 u027 190ms ok\n2026-10-23T08:03:10Z WARN POST /api/cart 409 u019 182ms rate limited\n2026-10-23T08:03:14Z INFO GET /api/products 200 u003 139ms ok\n2026-10-23T08:03:17Z INFO POST /api/login 200 u040 35ms ok\n2026-10-23T08:03:21Z INFO POST /api/cart 200 u040 38ms ok\n2026-10-23T08:03:25Z ERROR POST /api/login 502 u027 431ms db pool exhausted\n2026-10-23T08:03:27Z INFO GET /api/products 201 u019 26ms ok\n2026-10-23T08:03:29Z INFO POST /api/payment 304 u015 132ms ok\n2026-10-23T08:03:30Z INFO GET /api/orders 200 u002 168ms ok\n2026-10-23T08:03:34Z WARN POST /api/payment 429 u036 140ms not found\n2026-10-23T08:03:38Z INFO POST /api/payment 200 u031 37ms ok\n2026-10-23T08:03:42Z WARN POST /api/cart 429 u039 37ms rate limited\n2026-10-23T08:03:44Z INFO POST /api/cart 200 u007 44ms ok\n2026-10-23T08:03:46Z INFO GET /api/products 200 u002 193ms ok\n2026-10-23T08:03:47Z INFO GET /api/orders 200 u015 46ms ok\n2026-10-23T08:03:49Z WARN GET /api/products 409 u031 117ms retrying\n2026-10-23T08:03:53Z ERROR POST /api/cart 500 u027 151ms timeout calling bank-gw\n2026-10-23T08:03:55Z INFO GET /api/orders 200 u022 16ms ok\n2026-10-23T08:03:59Z INFO GET /api/products 304 u006 96ms ok\n2026-10-23T08:04:01Z INFO POST /api/payment 200 u031 129ms ok\n2026-10-23T08:04:03Z INFO POST /api/payment 200 u024 88ms ok\n2026-10-23T08:04:07Z ERROR POST /api/login 500 u027 119ms null customer id\n2026-10-23T08:04:09Z INFO POST /api/payment 200 u014 153ms ok\n2026-10-23T08:04:13Z INFO POST /api/cart 200 u034 116ms ok\n2026-10-23T08:04:17Z INFO POST /api/payment 200 u040 21ms ok\n2026-10-23T08:04:18Z ERROR POST /api/payment 504 u006 3439ms db pool exhausted\n2026-10-23T08:04:19Z INFO GET /api/orders 201 u002 44ms ok\n2026-10-23T08:04:23Z INFO POST /api/payment 200 u038 139ms ok\n2026-10-23T08:04:26Z INFO POST /api/payment 200 u038 29ms ok\n2026-10-23T08:04:30Z INFO POST /api/cart 200 u030 66ms ok\n2026-10-23T08:04:33Z INFO GET /api/products 304 u004 121ms ok\n2026-10-23T08:04:35Z INFO POST /api/payment 200 u031 50ms ok\n2026-10-23T08:04:39Z INFO GET /api/orders 201 u001 92ms ok\n2026-10-23T08:04:43Z INFO GET /api/products 200 u027 128ms ok\n2026-10-23T08:04:46Z INFO GET /health 200 u025 151ms ok\n2026-10-23T08:04:48Z WARN GET /health 429 u032 56ms not found\n2026-10-23T08:04:50Z INFO GET /api/products 200 u035 98ms ok\n2026-10-23T08:04:52Z INFO GET /api/products 200 u001 45ms ok\n2026-10-23T08:04:54Z INFO POST /api/cart 200 u015 184ms ok\n2026-10-23T08:04:58Z INFO POST /api/payment 200 u027 198ms ok\n2026-10-23T08:05:02Z INFO POST /api/payment 200 u026 22ms ok\n2026-10-23T08:05:06Z INFO POST /api/cart 200 u012 25ms ok\n2026-10-23T08:05:08Z INFO POST /api/login 304 u034 49ms ok\n2026-10-23T08:05:12Z WARN POST /api/login 409 u010 68ms not found\n2026-10-23T08:05:16Z INFO GET /health 200 u021 80ms ok\n2026-10-23T08:05:18Z INFO POST /api/payment 200 u021 95ms ok\n2026-10-23T08:05:22Z INFO GET /api/orders 201 u027 102ms ok\n2026-10-23T08:05:23Z INFO POST /api/cart 304 u037 101ms ok\n2026-10-23T08:05:26Z INFO POST /api/payment 200 u014 27ms ok\n2026-10-23T08:05:28Z ERROR POST /api/payment 504 u039 4076ms null customer id\n2026-10-23T08:05:29Z INFO POST /api/login 200 u020 102ms ok\n2026-10-23T08:05:31Z INFO POST /api/login 201 u003 158ms ok\n2026-10-23T08:05:33Z INFO POST /api/payment 200 u035 125ms ok\n2026-10-23T08:05:37Z INFO POST /api/payment 200 u035 128ms ok\n2026-10-23T08:05:41Z INFO POST /api/cart 200 u027 145ms ok\n2026-10-23T08:05:42Z INFO GET /api/products 200 u013 134ms ok\n2026-10-23T08:05:45Z INFO POST /api/payment 200 u004 195ms ok\n2026-10-23T08:05:47Z WARN POST /api/login 429 u007 135ms not found\n2026-10-23T08:05:51Z INFO GET /api/products 201 u033 150ms ok\n2026-10-23T08:05:55Z INFO POST /api/login 200 u036 167ms ok\n2026-10-23T08:05:56Z INFO GET /health 200 u027 102ms ok\n2026-10-23T08:05:58Z INFO GET /api/orders 304 u027 116ms ok\n2026-10-23T08:06:00Z INFO GET /health 200 u021 127ms ok\n2026-10-23T08:06:02Z INFO POST /api/payment 304 u026 145ms ok\n2026-10-23T08:06:05Z INFO GET /api/orders 201 u012 77ms ok\n2026-10-23T08:06:06Z INFO POST /api/payment 201 u020 134ms ok\n2026-10-23T08:06:09Z INFO GET /api/orders 201 u011 128ms ok\n2026-10-23T08:06:13Z INFO POST /api/login 201 u023 174ms ok\n2026-10-23T08:06:17Z INFO POST /api/login 200 u013 49ms ok\n2026-10-23T08:06:21Z INFO GET /api/orders 200 u018 126ms ok\n2026-10-23T08:06:23Z INFO GET /health 304 u020 105ms ok\n2026-10-23T08:06:27Z INFO POST /api/login 200 u035 109ms ok\n2026-10-23T08:06:31Z INFO POST /api/payment 304 u027 66ms ok\n2026-10-23T08:06:33Z INFO POST /api/cart 200 u020 17ms ok\n2026-10-23T08:06:37Z ERROR POST /api/payment 504 u009 3621ms upstream reset by peer\n2026-10-23T08:06:38Z INFO POST /api/cart 200 u021 72ms ok\n2026-10-23T08:06:39Z INFO POST /api/payment 201 u006 199ms ok\n2026-10-23T08:06:42Z INFO GET /health 200 u029 33ms ok\n2026-10-23T08:06:45Z INFO GET /api/products 304 u002 10ms ok\n2026-10-23T08:06:47Z INFO POST /api/payment 304 u030 76ms ok\n2026-10-23T08:06:51Z ERROR POST /api/payment 500 u038 202ms timeout calling bank-gw\n2026-10-23T08:06:54Z INFO GET /health 200 u017 30ms ok\n2026-10-23T08:06:58Z INFO POST /api/payment 200 u029 108ms ok\n2026-10-23T08:07:02Z INFO POST /api/payment 200 u019 41ms ok\n2026-10-23T08:07:03Z INFO POST /api/payment 200 u007 92ms ok\n2026-10-23T08:07:05Z INFO GET /health 200 u016 133ms ok\n2026-10-23T08:07:08Z INFO POST /api/login 201 u026 159ms ok\n2026-10-23T08:07:10Z ERROR POST /api/payment 502 u010 133ms null customer id\n2026-10-23T08:07:13Z WARN GET /api/orders 404 u038 168ms rate limited\n2026-10-23T08:07:17Z INFO GET /api/products 304 u030 156ms ok\n2026-10-23T08:07:20Z ERROR GET /api/orders 502 u035 320ms null customer id\n2026-10-23T08:07:21Z INFO GET /health 304 u030 87ms ok\n2026-10-23T08:07:25Z INFO GET /api/products 201 u011 18ms ok\n2026-10-23T08:07:27Z INFO GET /api/products 201 u013 166ms ok\n2026-10-23T08:07:28Z INFO GET /api/products 304 u017 174ms ok\n2026-10-23T08:07:32Z INFO GET /api/orders 201 u037 123ms ok\n2026-10-23T08:07:33Z INFO POST /api/cart 200 u031 64ms ok\n2026-10-23T08:07:35Z ERROR GET /api/products 500 u027 146ms null customer id\n2026-10-23T08:07:37Z INFO POST /api/payment 304 u027 157ms ok\n2026-10-23T08:07:40Z INFO POST /api/cart 304 u027 174ms ok\n2026-10-23T08:07:44Z INFO POST /api/payment 304 u027 110ms ok\n2026-10-23T08:07:47Z INFO POST /api/payment 200 u007 93ms ok\n2026-10-23T08:07:49Z INFO POST /api/payment 201 u021 15ms ok\n2026-10-23T08:07:51Z INFO GET /health 200 u021 52ms ok\n2026-10-23T08:07:52Z INFO POST /api/login 201 u012 96ms ok\n2026-10-23T08:07:54Z INFO POST /api/login 201 u030 193ms ok\n2026-10-23T08:07:57Z INFO POST /api/login 200 u024 183ms ok\n2026-10-23T08:08:00Z INFO GET /api/products 200 u034 88ms ok\n2026-10-23T08:08:01Z INFO POST /api/cart 200 u008 72ms ok\n2026-10-23T08:08:03Z INFO POST /api/payment 200 u034 126ms ok\n2026-10-23T08:08:06Z INFO POST /api/login 200 u034 185ms ok\n2026-10-23T08:08:09Z ERROR POST /api/payment 504 u030 3916ms upstream reset by peer\n2026-10-23T08:08:12Z INFO GET /api/products 200 u010 127ms ok\n2026-10-23T08:08:14Z INFO GET /health 200 u027 64ms ok\n2026-10-23T08:08:15Z INFO POST /api/login 200 u008 98ms ok\n2026-10-23T08:08:17Z INFO GET /health 200 u030 160ms ok\n2026-10-23T08:08:21Z INFO GET /api/orders 200 u003 143ms ok\n2026-10-23T08:08:24Z INFO GET /api/products 304 u001 33ms ok\n2026-10-23T08:08:25Z INFO GET /api/products 201 u027 155ms ok\n2026-10-23T08:08:28Z INFO POST /api/payment 200 u004 116ms ok\n2026-10-23T08:08:31Z INFO POST /api/payment 304 u030 12ms ok\n2026-10-23T08:08:33Z ERROR POST /api/payment 504 u002 4609ms null customer id\n2026-10-23T08:08:36Z INFO GET /api/products 200 u026 21ms ok\n2026-10-23T08:08:40Z INFO POST /api/payment 200 u027 185ms ok\n2026-10-23T08:08:42Z INFO POST /api/cart 200 u001 74ms ok\n2026-10-23T08:08:46Z INFO POST /api/login 200 u009 173ms ok\n2026-10-23T08:08:48Z INFO GET /api/orders 201 u027 67ms ok\n2026-10-23T08:08:50Z INFO GET /api/orders 304 u024 138ms ok\n2026-10-23T08:08:51Z INFO GET /health 304 u006 141ms ok\n2026-10-23T08:08:52Z INFO GET /api/products 201 u032 145ms ok\n2026-10-23T08:08:53Z INFO POST /api/login 200 u027 141ms ok\n2026-10-23T08:08:56Z INFO GET /health 201 u027 172ms ok\n2026-10-23T08:09:00Z INFO GET /api/products 200 u012 92ms ok\n2026-10-23T08:09:04Z INFO POST /api/login 200 u016 64ms ok\n2026-10-23T08:09:06Z ERROR POST /api/payment 504 u033 3800ms timeout calling bank-gw\n2026-10-23T08:09:09Z INFO GET /api/products 304 u039 79ms ok\n2026-10-23T08:09:10Z INFO GET /health 200 u014 91ms ok\n2026-10-23T08:09:12Z INFO POST /api/payment 200 u019 103ms ok\n2026-10-23T08:09:15Z INFO POST /api/cart 201 u020 185ms ok\n2026-10-23T08:09:19Z INFO POST /api/cart 201 u035 49ms ok\n2026-10-23T08:09:22Z ERROR POST /api/payment 500 u007 137ms timeout calling bank-gw\n2026-10-23T08:09:24Z INFO GET /health 200 u008 142ms ok\n2026-10-23T08:09:26Z INFO POST /api/payment 200 u020 133ms ok\n2026-10-23T08:09:30Z INFO POST /api/login 304 u027 60ms ok\n2026-10-23T08:09:33Z INFO GET /api/orders 200 u008 124ms ok\n2026-10-23T08:09:36Z INFO GET /health 304 u008 26ms ok\n2026-10-23T08:09:38Z INFO GET /api/orders 304 u024 159ms ok\n2026-10-23T08:09:41Z INFO GET /health 200 u032 187ms ok\n2026-10-23T08:09:43Z INFO GET /health 200 u017 162ms ok\n2026-10-23T08:09:44Z ERROR POST /api/cart 504 u009 3944ms upstream reset by peer\n2026-10-23T08:09:48Z INFO POST /api/login 201 u022 185ms ok\n2026-10-23T08:09:52Z INFO GET /api/products 201 u010 91ms ok\n2026-10-23T08:09:53Z INFO GET /api/orders 201 u038 45ms ok\n2026-10-23T08:09:56Z INFO POST /api/payment 200 u028 162ms ok\n2026-10-23T08:09:58Z INFO GET /health 201 u015 117ms ok\n2026-10-23T08:10:00Z INFO POST /api/payment 200 u027 14ms ok\n2026-10-23T08:10:03Z INFO GET /health 200 u009 49ms ok\n2026-10-23T08:10:06Z WARN POST /api/payment 409 u026 145ms not found\n2026-10-23T08:10:09Z INFO POST /api/cart 304 u027 99ms ok\n2026-10-23T08:10:13Z INFO GET /api/orders 304 u027 111ms ok\n2026-10-23T08:10:16Z ERROR GET /api/products 504 u027 3237ms db pool exhausted\n2026-10-23T08:10:19Z INFO POST /api/cart 304 u026 170ms ok\n2026-10-23T08:10:22Z ERROR POST /api/payment 504 u009 4750ms db pool exhausted\n2026-10-23T08:10:26Z INFO POST /api/payment 200 u027 137ms ok\n2026-10-23T08:10:28Z INFO POST /api/payment 304 u014 105ms ok\n2026-10-23T08:10:30Z INFO GET /health 200 u026 106ms ok\n2026-10-23T08:10:31Z INFO POST /api/payment 200 u016 103ms ok\n2026-10-23T08:10:33Z INFO GET /api/products 200 u032 136ms ok\n2026-10-23T08:10:35Z INFO POST /api/login 201 u023 111ms ok\n2026-10-23T08:10:36Z INFO POST /api/payment 201 u028 102ms ok\n2026-10-23T08:10:37Z INFO POST /api/login 201 u036 46ms ok\n2026-10-23T08:10:41Z INFO POST /api/payment 200 u003 145ms ok\n2026-10-23T08:10:45Z INFO GET /health 200 u019 21ms ok\n2026-10-23T08:10:48Z ERROR POST /api/login 504 u027 3875ms null customer id\n2026-10-23T08:10:51Z INFO POST /api/login 200 u013 187ms ok\n2026-10-23T08:10:52Z INFO POST /api/payment 200 u023 58ms ok\n2026-10-23T08:10:53Z INFO GET /api/orders 200 u029 192ms ok\n2026-10-23T08:10:55Z ERROR POST /api/login 502 u005 335ms upstream reset by peer\n2026-10-23T08:10:59Z INFO POST /api/payment 200 u021 184ms ok\n2026-10-23T08:11:01Z INFO GET /api/orders 200 u027 12ms ok\n2026-10-23T08:11:02Z INFO GET /api/products 304 u039 30ms ok\n2026-10-23T08:11:05Z INFO POST /api/payment 201 u036 161ms ok\n2026-10-23T08:11:08Z ERROR POST /api/payment 502 u028 60ms null customer id\n2026-10-23T08:11:10Z INFO GET /api/orders 200 u019 27ms ok\n2026-10-23T08:11:13Z WARN POST /api/payment 429 u002 105ms not found\n2026-10-23T08:11:17Z INFO GET /health 200 u010 127ms ok\n2026-10-23T08:11:18Z INFO POST /api/payment 200 u016 191ms ok\n2026-10-23T08:11:21Z INFO GET /api/orders 201 u037 53ms ok\n2026-10-23T08:11:25Z INFO POST /api/payment 201 u007 136ms ok\n2026-10-23T08:11:29Z WARN GET /api/orders 404 u023 13ms rate limited\n2026-10-23T08:11:33Z ERROR GET /health 500 u027 408ms timeout calling bank-gw\n2026-10-23T08:11:35Z INFO GET /api/orders 200 u036 189ms ok\n2026-10-23T08:11:37Z INFO GET /health 201 u040 177ms ok\n2026-10-23T08:11:41Z INFO GET /health 304 u001 129ms ok\n2026-10-23T08:11:45Z INFO GET /health 201 u024 129ms ok\n2026-10-23T08:11:46Z INFO GET /api/orders 200 u010 24ms ok\n2026-10-23T08:11:47Z INFO GET /api/orders 200 u001 178ms ok\n2026-10-23T08:11:49Z INFO GET /health 200 u027 21ms ok\n2026-10-23T08:11:52Z ERROR POST /api/payment 500 u017 85ms null customer id\n2026-10-23T08:11:55Z INFO POST /api/login 200 u032 45ms ok\n2026-10-23T08:11:58Z INFO POST /api/payment 200 u035 44ms ok\n2026-10-23T08:11:59Z INFO POST /api/cart 200 u010 186ms ok\n2026-10-23T08:12:01Z INFO POST /api/login 200 u027 44ms ok\n2026-10-23T08:12:05Z ERROR POST /api/payment 502 u027 342ms db pool exhausted\n2026-10-23T08:12:09Z INFO POST /api/cart 200 u010 65ms ok\n2026-10-23T08:12:10Z INFO POST /api/payment 200 u028 108ms ok\n2026-10-23T08:12:14Z ERROR POST /api/payment 500 u008 112ms upstream reset by peer\n2026-10-23T08:12:17Z INFO POST /api/payment 201 u019 116ms ok\n2026-10-23T08:12:21Z INFO POST /api/login 304 u014 34ms ok\n2026-10-23T08:12:24Z ERROR GET /api/products 500 u019 325ms timeout calling bank-gw\n2026-10-23T08:12:25Z INFO POST /api/payment 200 u016 78ms ok\n2026-10-23T08:12:29Z INFO POST /api/payment 200 u011 113ms ok\n2026-10-23T08:12:30Z WARN GET /api/orders 404 u001 192ms retrying\n2026-10-23T08:12:33Z ERROR POST /api/login 502 u027 302ms db pool exhausted\n2026-10-23T08:12:34Z INFO POST /api/payment 304 u014 86ms ok\n2026-10-23T08:12:37Z INFO POST /api/cart 304 u011 179ms ok\n2026-10-23T08:12:41Z INFO GET /health 304 u027 36ms ok\n2026-10-23T08:12:42Z INFO GET /api/orders 200 u033 128ms ok\n2026-10-23T08:12:46Z INFO POST /api/login 201 u016 49ms ok\n2026-10-23T08:12:48Z INFO GET /api/products 200 u016 167ms ok\n2026-10-23T08:12:52Z INFO GET /api/orders 200 u011 188ms ok\n2026-10-23T08:12:54Z INFO GET /api/orders 304 u005 69ms ok\n2026-10-23T08:12:55Z ERROR POST /api/payment 504 u012 3702ms upstream reset by peer\n"
+          },
+          "start": "head -n 3 app.log",
+          "tasks": [
+            {
+              "q": "Endpoint nào có nhiều dòng ERROR nhất? In một dòng dạng `số_lần endpoint`.",
+              "answer": "17 /api/payment",
+              "hint": "Lọc ERROR → lấy cột 4 (`cut -d' ' -f4`) → `sort | uniq -c | sort -rn | head -n 1`.",
+              "solution": "grep ERROR app.log | cut -d' ' -f4 | sort | uniq -c | sort -rn | head -n 1"
+            },
+            {
+              "q": "Có bao nhiêu request trả về đúng status `500`? In ra một con số.",
+              "answer": "13",
+              "hint": "Status là cột 5. `awk '$5 == 500'` lọc theo giá trị cột, rồi `wc -l` đếm. `grep 500` dễ khớp nhầm (ví dụ `u500`, `500ms`).",
+              "solution": "awk '$5 == 500' app.log | wc -l"
+            },
+            {
+              "q": "Dòng ERROR **đầu tiên** xảy ra lúc nào? In đúng cột thời gian.",
+              "answer": "2026-10-23T08:01:12Z",
+              "hint": "Log đã theo thứ tự thời gian: lọc ERROR, lấy dòng đầu (`head -n 1`), rồi cắt cột 1.",
+              "solution": "grep ERROR app.log | head -n 1 | cut -d' ' -f1"
+            },
+            {
+              "q": "User nào gặp nhiều ERROR nhất? In một dòng dạng `số_lần user`.",
+              "answer": "14 u027",
+              "hint": "Giống câu 1 nhưng lấy cột user (cột 6): `awk '{print $6}'`.",
+              "solution": "grep ERROR app.log | awk '{print $6}' | sort | uniq -c | sort -rn | head -n 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Lọc trước, đếm sau",
+              "text": "Bớt dòng càng sớm thì các tầng sau càng dễ nhìn và dễ kiểm."
+            },
+            {
+              "title": "Câu thần chú xếp hạng",
+              "text": "`sort | uniq -c | sort -rn | head`: cái gì xuất hiện nhiều nhất."
+            },
+            {
+              "title": "grep theo chữ, awk theo giá trị",
+              "text": "`awk '$5 == 500'` không khớp nhầm `500ms` hay `u500` như `grep 500`."
+            },
+            {
+              "title": "Sửa một tầng để hỏi tiếp",
+              "text": "Có pipeline đếm theo endpoint rồi thì đổi cột là đếm theo user, không viết lại từ đầu."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Effective Debugging · Item 22 (phân tích dữ liệu debug bằng công cụ dòng lệnh Unix), Item 23 (tuỳ chọn và thành ngữ của công cụ dòng lệnh), Item 56 (xem log của ứng dụng)."
+        }
+      ]
+    }
+  ]
+}

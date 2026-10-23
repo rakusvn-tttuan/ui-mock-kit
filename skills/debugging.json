@@ -1,9 +1,6 @@
 {
   "title": "Debug Viz: sách bài tập kỹ thuật debug",
   "summary": "Luyện các kỹ thuật trong *Effective Debugging: 66 Specific Ways* (Spinellis), từ dễ đến khó qua 4 level: ghi nhận & tái hiện lỗi, khoanh vùng (assertion, so sánh hệ, git bisect), công cụ (pipeline log, debugger, strace), đa luồng & sửa tận gốc. Mỗi bài có bug thật để tự tìm và được chấm ngay.",
-  "app": "app.html",
-  "source": "../debug-viz",
-  "importedAt": "2026-10-23",
   "tracks": [
     {
       "title": "0 · Bản đồ",

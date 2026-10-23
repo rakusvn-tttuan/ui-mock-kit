@@ -1,0 +1,317 @@
+{
+  "title": "Tái hiện tối thiểu (delta debugging)",
+  "summary": "Một input dài làm hệ thống lỗi. Rút gọn nó về vài dòng tối thiểu vẫn gây lỗi: dễ hiểu nguyên nhân, chạy lại nhanh, và giữ lại làm regression test.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng",
+      "text": [
+        "Lỗi chỉ xảy ra với **một input cụ thể** (file cấu hình, CSV, request, dữ liệu khách gửi) dài hàng chục, hàng trăm dòng, và mỗi lần chạy lại mất thời gian.",
+        "Trước khi đọc code, hãy có một cách tái hiện **ngắn, nhanh, độc lập**: phần lớn input không liên quan, chỉ vài dòng là thủ phạm."
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "vi-du",
+      "title": "Ví dụ có lời giải: dịch vụ báo cáo không khởi động",
+      "children": [
+        {
+          "c": "Code",
+          "file": "app.conf (16 dòng)",
+          "code": "# app.conf, cấu hình dịch vụ báo cáo\nserver.port=8080\nserver.host=0.0.0.0\ncache.mode=lru\ndb.url=postgres://db:5432/report\ndb.pool=10\nlog.level=info\nlog.file=/var/log/report.log\nreport.timezone=Asia/Ho_Chi_Minh\nreport.locale=vi_VN\nexport.format=csv\nexport.encoding=utf-8\ncache.size=0\nmail.enabled=false\nmail.from=noreply@example.com\nfeature.newChart=true"
+        },
+        {
+          "c": "Terminal",
+          "title": "Mỗi lần chạy mất khoảng 40 giây",
+          "text": "$ ./report-service --config app.conf\n! ZeroDivisionError: bucket = hash % cache.size\n! service exited with code 1"
+        },
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Chia đôi",
+              "text": "Giữ dòng 1–8: chạy được. Giữ dòng 9–16: cũng chạy được. Hai nửa đều pass nghĩa là lỗi cần **một dòng ở mỗi nửa**: chia đôi kiểu bisect không đủ."
+            },
+            {
+              "title": "ddmin: chia nhỏ và thử cả phần bù",
+              "text": "Delta debugging chia input thành n phần, thử từng phần và từng phần bù (bỏ một phần). Phần nào vẫn fail thì giữ lại; không phần nào fail thì chia nhỏ gấp đôi. Với file này ddmin cần **24 lần chạy** (lần nào trùng thì dùng lại kết quả)."
+            },
+            {
+              "title": "Kết quả: 2 dòng",
+              "text": "Còn `cache.mode=lru` (dòng 4) và `cache.size=0` (dòng 13). Chế độ lru chia bucket theo cache.size; thiếu một trong hai thì dùng mặc định và không chia cho 0.",
+              "code": "cache.mode=lru\ncache.size=0"
+            },
+            {
+              "title": "Kiểm tra 1-minimal",
+              "text": "Bỏ dòng 4 → pass. Bỏ dòng 13 → pass. Không bỏ thêm được dòng nào: input đã **tối thiểu**."
+            },
+            {
+              "title": "Giữ lại làm regression test",
+              "code": "def test_lru_cache_size_zero_is_rejected():\n    conf = load_conf('cache.mode=lru\\ncache.size=0')\n    with pytest.raises(ConfigError, match='cache.size'):\n        start_service(conf)"
+            }
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "",
+            "Input gốc",
+            "Input tối thiểu"
+          ],
+          "rows": [
+            [
+              "Số dòng",
+              "16",
+              {
+                "t": "2",
+                "tone": "success"
+              }
+            ],
+            [
+              "Mỗi lần thử một giả thuyết",
+              "≈ 40 giây khởi động dịch vụ",
+              {
+                "t": "chạy trong unit test, < 1 giây",
+                "tone": "success"
+              }
+            ],
+            [
+              "Đọc ra nguyên nhân",
+              "phải đoán trong 16 dòng",
+              {
+                "t": "nhìn 2 dòng là thấy",
+                "tone": "success"
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "tu-lam",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Bỏ (bỏ tick) các dòng rồi bấm **Chạy**. Mục tiêu: một tập dòng vẫn FAIL mà bỏ thêm dòng nào cũng hết lỗi. Dùng «Giữ nửa đầu / nửa sau» để chia đôi, «Quay về lần fail gần nhất» khi lỡ bỏ mất thủ phạm."
+        },
+        {
+          "c": "Reduce",
+          "title": "Bài 1 · customers.csv: import báo trùng khoá",
+          "mode": "remove",
+          "task": "Import file này báo `UNIQUE constraint failed: customers.id`. Rút gọn về các dòng tối thiểu vẫn gây lỗi.",
+          "items": [
+            {
+              "id": "l1",
+              "label": "id,name,city"
+            },
+            {
+              "id": "l2",
+              "label": "1001,Nguyễn An,Hà Nội"
+            },
+            {
+              "id": "l3",
+              "label": "1002,Trần Bình,Đà Nẵng"
+            },
+            {
+              "id": "l4",
+              "label": "1003,Lê Chi,Huế"
+            },
+            {
+              "id": "l5",
+              "label": "1007,Phạm Dũng,Cần Thơ"
+            },
+            {
+              "id": "l6",
+              "label": "1004,Hoàng Em,Hải Phòng"
+            },
+            {
+              "id": "l7",
+              "label": "1005,Vũ Giang,Vinh"
+            },
+            {
+              "id": "l8",
+              "label": "1006,Đặng Hà,Nha Trang"
+            },
+            {
+              "id": "l9",
+              "label": "1008,Bùi Khánh,Đà Lạt"
+            },
+            {
+              "id": "l10",
+              "label": "1009,Đỗ Lan,Quy Nhơn"
+            },
+            {
+              "id": "l11",
+              "label": "1010,Hồ Minh,Buôn Ma Thuột"
+            },
+            {
+              "id": "l12",
+              "label": "1011,Ngô Nam,Biên Hoà"
+            },
+            {
+              "id": "l13",
+              "label": "1012,Dương Oanh,Vũng Tàu"
+            },
+            {
+              "id": "l14",
+              "label": "1007,Lý Phúc,Long Xuyên"
+            },
+            {
+              "id": "l15",
+              "label": "1013,Mai Quân,Mỹ Tho"
+            },
+            {
+              "id": "l16",
+              "label": "1014,Tạ Sơn,Rạch Giá"
+            }
+          ],
+          "culprits": [
+            [
+              "l5",
+              "l14"
+            ]
+          ]
+        },
+        {
+          "c": "Reduce",
+          "title": "Bài 2 · mail.vars: template báo vòng tham chiếu",
+          "mode": "remove",
+          "task": "Render email báo `ReferenceCycleError`. Thủ phạm có thể nhiều hơn 2 dòng.",
+          "items": [
+            {
+              "id": "l1",
+              "label": "site=Cửa hàng ABC"
+            },
+            {
+              "id": "l2",
+              "label": "support=hotro@abc.vn"
+            },
+            {
+              "id": "l3",
+              "label": "greeting=Xin chào ${name}"
+            },
+            {
+              "id": "l4",
+              "label": "footer=${site} · ${support}"
+            },
+            {
+              "id": "l5",
+              "label": "subject=Đơn hàng ${orderId}"
+            },
+            {
+              "id": "l6",
+              "label": "link=${baseUrl}/orders/${orderId}"
+            },
+            {
+              "id": "l7",
+              "label": "baseUrl=${proto}://${host}"
+            },
+            {
+              "id": "l8",
+              "label": "proto=https"
+            },
+            {
+              "id": "l9",
+              "label": "host=${shopHost}"
+            },
+            {
+              "id": "l10",
+              "label": "title=${subject}"
+            },
+            {
+              "id": "l11",
+              "label": "orderId=A-1024"
+            },
+            {
+              "id": "l12",
+              "label": "shopHost=${mirror}"
+            },
+            {
+              "id": "l13",
+              "label": "name=khách hàng"
+            },
+            {
+              "id": "l14",
+              "label": "mirror=${host}"
+            },
+            {
+              "id": "l15",
+              "label": "signature=${footer}"
+            },
+            {
+              "id": "l16",
+              "label": "lang=vi"
+            }
+          ],
+          "culprits": [
+            [
+              "l9",
+              "l12",
+              "l14"
+            ]
+          ]
+        },
+        {
+          "c": "Quiz",
+          "items": [
+            {
+              "q": "Chia đôi input, cả hai nửa đều chạy được. Điều đó nói gì?",
+              "choices": [
+                "Lỗi ngẫu nhiên, không tái hiện được",
+                "Lỗi cần ít nhất một dòng ở mỗi nửa cùng lúc",
+                "Lỗi nằm ở dòng đầu tiên"
+              ],
+              "answer": 1,
+              "why": "Mỗi nửa thiếu một phần của thủ phạm. ddmin xử lý trường hợp này bằng cách chia nhỏ hơn và thử phần bù."
+            },
+            {
+              "q": "Vì sao nên rút gọn trước khi đọc code?",
+              "choices": [
+                "Để file nhỏ hơn khi gửi qua chat",
+                "Mỗi lần thử giả thuyết nhanh hơn, và input tối thiểu tự chỉ ra nguyên nhân",
+                "Vì debugger không mở được file lớn"
+              ],
+              "answer": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "ghi-nho",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Tái hiện trước, sửa sau",
+              "text": "Chưa tái hiện được thì chưa biết mình sửa đúng chưa."
+            },
+            {
+              "title": "Rút ngắn vòng lặp",
+              "text": "Thời gian từ lúc sửa đến lúc thấy kết quả càng ngắn, càng thử được nhiều giả thuyết."
+            },
+            {
+              "title": "Tối thiểu = 1-minimal",
+              "text": "Bỏ thêm bất kỳ phần nào thì hết lỗi."
+            },
+            {
+              "title": "Giữ làm regression test",
+              "text": "Input tối thiểu là test case tốt nhất cho lỗi này."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Effective Debugging · Item 10, 11, 46, 54."
+        }
+      ]
+    }
+  ]
+}

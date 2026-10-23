@@ -1,0 +1,200 @@
+{
+  "title": "Sửa gốc chứ không vá triệu chứng, sửa mọi chỗ cùng kiểu",
+  "summary": "Một bug báo lên ở một chỗ thường là đại diện của cả một lớp lỗi. Sửa ở nguyên nhân (không vá chỗ biểu hiện), viết test giữ nó lại, rồi tìm và sửa mọi chỗ cùng kiểu.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng",
+      "text": [
+        "Mỗi lần đóng một bug. Trước khi đóng, hỏi: nguyên nhân thật là gì, test nào giữ cho nó không quay lại, và còn chỗ nào khác viết giống vậy?"
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải: giỏ hàng ra NaN",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Báo lỗi: nhập số lượng \"1,5\" kg thì tổng tiền là NaN",
+              "text": "Người dùng Việt gõ dấu phẩy thập phân. `lineTotal(\"1,5\", \"20\")` phải ra `30`.",
+              "code": "> lineTotal(\"1,5\", \"20\")\nNaN"
+            },
+            {
+              "title": "Viết test tái hiện trước khi sửa",
+              "text": "Test phải **fail trên code hiện tại** và chỉ pass khi đúng spec. Test \"không ra NaN\" là quá yếu: bản vá dưới đây cũng pass.",
+              "code": "test('1,5 kg × 20 = 30', () => {\n  expect(lineTotal('1,5', '20')).toBe(30);\n});"
+            },
+            {
+              "title": "Bản vá triệu chứng: NaN thành 0",
+              "text": "Hết NaN trên màn hình, nhưng tổng tiền thành 0: lỗi bị giấu đi, dữ liệu sai lặng lẽ."
+            }
+          ]
+        },
+        {
+          "c": "Grid",
+          "cols": 2,
+          "children": [
+            {
+              "c": "Code",
+              "file": "src/parse.ts — vá triệu chứng ✗",
+              "code": "// Đọc số người dùng nhập\nexport function parseAmount(text) {\n  const n = Number(text);\n  if (isNaN(n)) return 0; // vá: NaN thành 0\n  return n;\n}",
+              "add": [
+                3,
+                4,
+                5
+              ]
+            },
+            {
+              "c": "Code",
+              "file": "src/parse.ts — sửa nguyên nhân ✓",
+              "code": "// Đọc số người dùng nhập\nexport function parseAmount(text) {\n  const s = text.trim().replace(',', '.');\n  if (!/^\\d+(\\.\\d+)?$/.test(s)) throw new Error('Số không hợp lệ: ' + text);\n  return Number(s);\n}",
+              "add": [
+                3,
+                4,
+                5
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Sửa ở nguyên nhân",
+              "text": "Hàm đọc số chấp nhận dấu phẩy và báo lỗi rõ khi chữ không phải số. Test `= 30` xanh."
+            },
+            {
+              "title": "Tìm mọi chỗ cùng kiểu",
+              "text": "Bug là \"tự đọc chữ người dùng thành số\". Grep cả codebase: ngoài helper còn các file tự gọi `parseFloat` / `parseInt` / `Number(`.",
+              "code": "$ grep -nE 'parseFloat|parseInt|Number\\(' src/*.ts\nsrc/discount.ts:2:  return total * (1 - parseFloat(rateText));\nsrc/import-csv.ts:5:    qty: parseInt(cells[0]),\nsrc/parse.ts:3:  return Number(text);\nsrc/report.ts:2:  return Number(total.toFixed(0)).toLocaleString('vi-VN') + 'đ';\nsrc/shipping.ts:2:  const kg = Number(weightText);"
+            },
+            {
+              "title": "Loại kết quả không phải lỗi, sửa phần còn lại",
+              "text": "`report.ts` gọi `Number(` trên một số đã tính, không phải chữ người dùng nhập. Còn 3 file phải chuyển sang `parseAmount`: `src/discount.ts`, `src/import-csv.ts`, `src/shipping.ts`."
+            },
+            {
+              "title": "Chặn tái phát",
+              "text": "Thêm một luật lint (phân tích tĩnh) cấm gọi `parseFloat` / `parseInt` ngoài `parse.ts`, và giữ test hồi quy trong bộ test tự động."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Cùng codebase. Dùng `grep` để tìm đủ mọi chỗ cùng kiểu lỗi, rồi trả lời câu hỏi về cách sửa."
+        },
+        {
+          "c": "Shell",
+          "title": "codebase",
+          "files": {
+            "src/booking.ts": "export function deliveryDate(text) {\n  const dt = new Date(text);\n  return { d: dt.getDate(), m: dt.getMonth() + 1, y: dt.getFullYear() };\n}\n",
+            "src/cart.ts": "import { parseAmount } from './parse';\n\nexport function lineTotal(qtyText, priceText) {\n  return parseAmount(qtyText) * parseAmount(priceText);\n}\n",
+            "src/discount.ts": "export function applyDiscount(total, rateText) {\n  return total * (1 - parseFloat(rateText));\n}\n",
+            "src/import-csv.ts": "import { parseAmount } from './parse';\n\nexport function readRow(cells) {\n  return {\n    qty: parseInt(cells[0]),\n    price: parseAmount(cells[1]),\n    date: new Date(cells[2]),\n  };\n}\n",
+            "src/invoice.ts": "export function dueDate(text) {\n  const dt = new Date(text);\n  return { d: dt.getDate(), m: dt.getMonth() + 1, y: dt.getFullYear() };\n}\n",
+            "src/parse.ts": "// Đọc số người dùng nhập\nexport function parseAmount(text) {\n  return Number(text);\n}\n",
+            "src/report.ts": "export function formatMoney(total) {\n  return Number(total.toFixed(0)).toLocaleString('vi-VN') + 'đ';\n}\n",
+            "src/shipping.ts": "export function shippingFee(weightText) {\n  const kg = Number(weightText);\n  return kg <= 2 ? 30 : 50;\n}\n"
+          },
+          "start": "ls",
+          "tasks": [
+            {
+              "q": "Tìm **mọi** chỗ tự đọc số bằng `parseFloat`, `parseInt` hoặc `Number(` trong `src`, in dạng `file:dòng:nội dung`.",
+              "answer": "src/discount.ts:2:  return total * (1 - parseFloat(rateText));\nsrc/import-csv.ts:5:    qty: parseInt(cells[0]),\nsrc/parse.ts:3:  return Number(text);\nsrc/report.ts:2:  return Number(total.toFixed(0)).toLocaleString('vi-VN') + 'đ';\nsrc/shipping.ts:2:  const kg = Number(weightText);",
+              "hint": "Một regex mở rộng cho cả ba: `grep -nE 'parseFloat|parseInt|Number\\(' src/*.ts`.",
+              "solution": "grep -nE 'parseFloat|parseInt|Number\\(' src/*.ts"
+            },
+            {
+              "q": "Chỉ in **tên các file cần sửa**: bỏ `parse.ts` (chính là helper sẽ sửa) và `report.ts` (định dạng số đã là số, không phải chữ người dùng nhập).",
+              "answer": "src/discount.ts\nsrc/import-csv.ts\nsrc/shipping.ts",
+              "hint": "`grep -l` in tên file; nối thêm `grep -v -E 'parse.ts|report.ts'` để bỏ hai file không phải lỗi.",
+              "solution": "grep -lE 'parseFloat|parseInt|Number\\(' src/*.ts | grep -v -E 'parse.ts|report.ts'"
+            },
+            {
+              "q": "Lớp lỗi thứ hai: ngày `dd/mm/yyyy` bị đọc bằng `new Date(…)` (JavaScript hiểu thành mm/dd). Có **bao nhiêu** chỗ như vậy?",
+              "answer": "3",
+              "hint": "`grep 'new Date(' src/*.ts | wc -l`",
+              "solution": "grep 'new Date(' src/*.ts | wc -l"
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Sửa gốc hay vá ngọn?",
+          "items": [
+            {
+              "q": "Ngày `05/03/2026` (5 tháng 3) hiện thành `3/5/2026` ở báo cáo. Cách nào là sửa nguyên nhân?",
+              "choices": [
+                "Trong `report.ts`, đảo ngày và tháng khi in ra",
+                "Thêm `parseDate(text)` đọc đúng dd/mm/yyyy và dùng nó thay cho `new Date(text)` ở mọi chỗ",
+                "Bắt người dùng nhập theo mm/dd"
+              ],
+              "answer": 1,
+              "why": "Đảo ở `report.ts` chỉ sửa chỗ hiển thị; dữ liệu đã lưu vẫn sai, và ngày như 31/01 vẫn ra Invalid Date."
+            },
+            {
+              "q": "Test hồi quy nào tốt nhất cho bug NaN?",
+              "choices": [
+                "`expect(lineTotal('1,5','20')).not.toBeNaN()`",
+                "`expect(lineTotal('1,5','20')).toBe(30)`",
+                "`expect(lineTotal('2','20')).toBe(40)`"
+              ],
+              "answer": 1,
+              "why": "Test 1 pass luôn với bản vá NaN → 0; test 3 không chạm tới dấu phẩy nên pass cả trên code lỗi."
+            },
+            {
+              "q": "Grep ra 5 dòng nhưng chỉ 3 file cần sửa. Hai dòng còn lại là gì?",
+              "choices": [
+                "Lỗi cần sửa luôn",
+                "Chính helper sắp sửa và một chỗ dùng hợp lệ (false positive)",
+                "Lỗi của grep"
+              ],
+              "answer": 1,
+              "why": "Kết quả grep là danh sách ứng viên; đọc từng dòng để loại chỗ dùng hợp lệ trước khi sửa."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Test trước, sửa sau",
+              "text": "Test tái hiện phải fail trên code lỗi và đủ chặt để bản vá triệu chứng không lọt qua."
+            },
+            {
+              "title": "Sửa nguyên nhân",
+              "text": "Vá chỗ biểu hiện (NaN → 0, đảo ngày khi in) giấu lỗi đi và làm dữ liệu sai lặng lẽ."
+            },
+            {
+              "title": "Một bug = một lớp lỗi",
+              "text": "Grep theo mẫu code gây lỗi, đọc từng kết quả, sửa hết các chỗ thật sự cùng kiểu."
+            },
+            {
+              "title": "Chặn tái phát",
+              "text": "Luật lint / phân tích tĩnh + test tự động để lỗi cũ không quay lại."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Effective Debugging · Item 12 (tự động hoá kịch bản test), Item 21 (sửa mọi chỗ cùng lớp lỗi), Item 42 (unit test), Item 49 (sửa nguyên nhân chứ không phải triệu chứng), Item 51 (phân tích tĩnh), Item 54 (dựng test case tìm lỗi)."
+        }
+      ]
+    }
+  ]
+}

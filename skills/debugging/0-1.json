@@ -1,0 +1,1632 @@
+{
+  "title": "Bản đồ 66 kỹ thuật debug",
+  "summary": "Cuốn **Effective Debugging** (Diomidis Spinellis) gom 66 kỹ thuật trong 8 chương. Bài này cho thấy mỗi kỹ thuật làm gì, dùng công cụ nào và được luyện ở bài nào của sách bài tập này.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng bài này",
+      "text": [
+        "Khi gặp một lỗi mà chưa biết bắt đầu từ đâu: đọc triệu chứng, tìm kỹ thuật phù hợp trên bản đồ, rồi mở bài luyện tương ứng.",
+        "Tên mục giữ nguyên tiếng Anh để tra trong sách; ý chính viết lại bằng lời của sách bài tập này."
+      ]
+    },
+    {
+      "c": "StatCards",
+      "items": [
+        {
+          "label": "Tổng số kỹ thuật",
+          "value": 66
+        },
+        {
+          "label": "Luyện ở Level 1",
+          "value": 8
+        },
+        {
+          "label": "Luyện ở Level 2",
+          "value": 9
+        },
+        {
+          "label": "Luyện ở Level 3",
+          "value": 14
+        },
+        {
+          "label": "Luyện ở Level 4",
+          "value": 12
+        },
+        {
+          "label": "Đọc thêm (chưa có bài)",
+          "value": 23
+        }
+      ]
+    },
+    {
+      "c": "Prose",
+      "note": true,
+      "text": "Một kỹ thuật được tính vào level của bài luyện dễ nhất có dùng nó. 43/66 kỹ thuật có bài luyện; 23 kỹ thuật còn lại (thường cần phần cứng, compiler hay hệ thống thật) để đọc thêm."
+    },
+    {
+      "c": "Section",
+      "id": "thu-tu-doc",
+      "title": "Đọc theo thứ tự nào",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Chiến lược (chương 1–2)",
+              "text": "Cách tiếp cận và thói quen: ghi nhận lỗi, tái hiện, so sánh, ưu tiên. Dùng cho mọi lỗi nên đọc trước."
+            },
+            {
+              "title": "Công cụ (chương 3, 4, 7)",
+              "text": "Dòng lệnh, debugger, log, trace: nhìn vào chương trình đang chạy thay vì đoán."
+            },
+            {
+              "title": "Trong code & lúc build (chương 5–6)",
+              "text": "Assertion, unit test, rút gọn code nghi ngờ, phân tích tĩnh, build có kiểm tra."
+            },
+            {
+              "title": "Đa luồng (chương 8)",
+              "text": "Lỗi không tái hiện ổn định: cần nền tảng của các phần trên."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "bai-luyen",
+      "title": "Bài luyện ↔ kỹ thuật",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Bài",
+            "Tên bài",
+            {
+              "label": "Luyện các mục",
+              "mono": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "t": "[1.1](/skills/debugging/1-1/)",
+                "mono": true,
+                "tone": "success"
+              },
+              "Ghi nhận & ưu tiên lỗi",
+              {
+                "t": "1, 8",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "[1.2](/skills/debugging/1-2/)",
+                "mono": true,
+                "tone": "success"
+              },
+              "Tìm kiếm thông báo lỗi",
+              {
+                "t": "2",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "[1.3](/skills/debugging/1-3/)",
+                "mono": true,
+                "tone": "success"
+              },
+              "Tái hiện tối thiểu",
+              {
+                "t": "10, 11, 19, 46, 54",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "[2.1](/skills/debugging/2-1/)",
+                "mono": true,
+                "tone": "info"
+              },
+              "Tiền / hậu điều kiện & fail fast",
+              {
+                "t": "3, 17, 43, 55",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "[2.2](/skills/debugging/2-2/)",
+                "mono": true,
+                "tone": "info"
+              },
+              "So sánh hệ đúng / lỗi",
+              {
+                "t": "5, 7, 44, 45",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "[2.3](/skills/debugging/2-3/)",
+                "mono": true,
+                "tone": "info"
+              },
+              "git bisect",
+              {
+                "t": "19, 26",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "[3.1](/skills/debugging/3-1/)",
+                "mono": true,
+                "tone": "warn"
+              },
+              "Pipeline Unix trên log",
+              {
+                "t": "22, 23, 56",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "[3.2](/skills/debugging/3-2/)",
+                "mono": true,
+                "tone": "warn"
+              },
+              "Debugger",
+              {
+                "t": "4, 28, 29, 30, 32, 33, 38",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "[3.3](/skills/debugging/3-3/)",
+                "mono": true,
+                "tone": "warn"
+              },
+              "Logging & trace",
+              {
+                "t": "6, 40, 41, 58",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "[4.1](/skills/debugging/4-1/)",
+                "mono": true,
+                "tone": "danger"
+              },
+              "Race condition",
+              {
+                "t": "52, 61, 62, 63",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "[4.2](/skills/debugging/4-2/)",
+                "mono": true,
+                "tone": "danger"
+              },
+              "Deadlock",
+              {
+                "t": "35, 60, 62, 66",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "[4.3](/skills/debugging/4-3/)",
+                "mono": true,
+                "tone": "danger"
+              },
+              "Sửa gốc, sửa mọi chỗ",
+              {
+                "t": "12, 21, 42, 49, 51, 54",
+                "mono": true
+              }
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Mở bài bằng sidebar bên trái (nhóm theo level)."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "chuong-1",
+      "title": "Chương 1 · Chiến lược tổng quát (8/8 có bài luyện)",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "#",
+              "mono": true
+            },
+            "Tên mục (tiếng Anh)",
+            "Ý chính",
+            "Công cụ",
+            "Bài luyện"
+          ],
+          "rows": [
+            [
+              {
+                "t": "1",
+                "mono": true
+              },
+              "Handle All Problems through an Issue-Tracking System",
+              "Mọi sự cố đều đi qua hệ thống theo dõi lỗi để không sót, phân công và ưu tiên được.",
+              {
+                "t": "Bugzilla, JIRA, Redmine",
+                "mono": true
+              },
+              {
+                "t": "[1.1 Ghi nhận & ưu tiên lỗi](/skills/debugging/1-1/)",
+                "tone": "success"
+              }
+            ],
+            [
+              {
+                "t": "2",
+                "mono": true
+              },
+              "Use Focused Queries to Search the Web for Insights into Your Problem",
+              "Tìm trên mạng bằng phần cố định của thông báo lỗi, đặt trong ngoặc kép, bỏ phần riêng của máy mình.",
+              {
+                "t": "Google, StackExchange",
+                "mono": true
+              },
+              {
+                "t": "[1.2 Tìm kiếm thông báo lỗi](/skills/debugging/1-2/)",
+                "tone": "success"
+              }
+            ],
+            [
+              {
+                "t": "3",
+                "mono": true
+              },
+              "Confirm That Preconditions and Postconditions Are Satisfied",
+              "Kiểm tra đầu vào / đầu ra của từng hàm để biết lỗi nằm trước hay sau ranh giới đó.",
+              {
+                "t": "breakpoint, debugger",
+                "mono": true
+              },
+              {
+                "t": "[2.1 Tiền / hậu điều kiện & fail fast](/skills/debugging/2-1/)",
+                "tone": "info"
+              }
+            ],
+            [
+              {
+                "t": "4",
+                "mono": true
+              },
+              "Drill Up from the Problem to the Bug or Down from the Program’s Start to the Bug",
+              "Đi ngược từ chỗ hỏng lên nguyên nhân, hoặc đi xuôi từ đầu chương trình xuống, tuỳ loại sự cố.",
+              {
+                "t": "debugger, memory dump, profiler",
+                "mono": true
+              },
+              {
+                "t": "[3.2 Debugger](/skills/debugging/3-2/)",
+                "tone": "warn"
+              }
+            ],
+            [
+              {
+                "t": "5",
+                "mono": true
+              },
+              "Find the Difference between a Known Good System and a Failing One",
+              "So sánh hệ đang chạy đúng với hệ bị lỗi; khác biệt nào gây lỗi thì đó là manh mối.",
+              {
+                "t": "diff, strace, ldd, comm",
+                "mono": true
+              },
+              {
+                "t": "[2.2 So sánh hệ đúng / lỗi](/skills/debugging/2-2/)",
+                "tone": "info"
+              }
+            ],
+            [
+              {
+                "t": "6",
+                "mono": true
+              },
+              "Use the Software’s Debugging Facilities",
+              "Bật chế độ debug / verbose có sẵn của phần mềm trước khi tự thêm gì.",
+              {
+                "t": "sh -x, EXPLAIN",
+                "mono": true
+              },
+              {
+                "t": "[3.3 Logging & trace](/skills/debugging/3-3/)",
+                "tone": "warn"
+              }
+            ],
+            [
+              {
+                "t": "7",
+                "mono": true
+              },
+              "Diversify Your Build and Execution Environment",
+              "Chạy trên trình biên dịch, CPU, hệ điều hành khác để lỗi lộ ra.",
+              {
+                "t": "GCC, Clang, ARM, x86",
+                "mono": true
+              },
+              {
+                "t": "[2.2 So sánh hệ đúng / lỗi](/skills/debugging/2-2/)",
+                "tone": "info"
+              }
+            ],
+            [
+              {
+                "t": "8",
+                "mono": true
+              },
+              "Focus Your Work on the Most Important Problems",
+              "Ưu tiên lỗi mất dữ liệu, bảo mật, crash; hoãn lỗi nhỏ.",
+              {
+                "t": "issue tracker",
+                "mono": true
+              },
+              {
+                "t": "[1.1 Ghi nhận & ưu tiên lỗi](/skills/debugging/1-1/)",
+                "tone": "success"
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "chuong-2",
+      "title": "Chương 2 · Phương pháp & thói quen chung (6/13 có bài luyện)",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "#",
+              "mono": true
+            },
+            "Tên mục (tiếng Anh)",
+            "Ý chính",
+            "Công cụ",
+            "Bài luyện"
+          ],
+          "rows": [
+            [
+              {
+                "t": "9",
+                "mono": true
+              },
+              "Set Yourself Up for Debugging Success",
+              "Tin rằng lỗi nào cũng sửa được, tránh bị ngắt quãng, đầu tư vào công cụ và kiến thức.",
+              "—",
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ],
+            [
+              {
+                "t": "10",
+                "mono": true
+              },
+              "Enable the Efficient Reproduction of the Problem",
+              "Có cách tái hiện lỗi nhanh, ngắn, độc lập trước khi đi tìm nguyên nhân.",
+              {
+                "t": "test case tối thiểu, git",
+                "mono": true
+              },
+              {
+                "t": "[1.3 Tái hiện tối thiểu](/skills/debugging/1-3/)",
+                "tone": "success"
+              }
+            ],
+            [
+              {
+                "t": "11",
+                "mono": true
+              },
+              "Minimize the Turnaround Time from Your Changes to Their Result",
+              "Rút ngắn vòng sửa → build → chạy để thử được nhiều giả thuyết.",
+              {
+                "t": "script, build tăng dần",
+                "mono": true
+              },
+              {
+                "t": "[1.3 Tái hiện tối thiểu](/skills/debugging/1-3/)",
+                "tone": "success"
+              }
+            ],
+            [
+              {
+                "t": "12",
+                "mono": true
+              },
+              "Automate Complex Testing Scenarios",
+              "Tự động hoá kịch bản tái hiện phức tạp bằng script.",
+              {
+                "t": "shell, Python, curl, jq",
+                "mono": true
+              },
+              {
+                "t": "[4.3 Sửa gốc, sửa mọi chỗ](/skills/debugging/4-3/)",
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "13",
+                "mono": true
+              },
+              "Enable a Comprehensive Overview of Your Debugging Data",
+              "Bày dữ liệu debug ra đủ rộng để thấy tương quan.",
+              {
+                "t": "màn hình lớn, bản in",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ],
+            [
+              {
+                "t": "14",
+                "mono": true
+              },
+              "Consider Updating Your Software",
+              "Thử bản mới của compiler / thư viện / OS để loại trừ lỗi bên thứ ba.",
+              {
+                "t": "sandbox, VM",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ],
+            [
+              {
+                "t": "15",
+                "mono": true
+              },
+              "Consult Third-Party Source Code for Insights on Its Use",
+              "Đọc (và build có debug info) mã nguồn thư viện để hiểu nó thật sự làm gì.",
+              {
+                "t": "ctags, Open Hub",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ],
+            [
+              {
+                "t": "16",
+                "mono": true
+              },
+              "Use Specialized Monitoring and Test Equipment",
+              "Dùng thiết bị / công cụ đo chuyên dụng khi debug sát phần cứng, mạng.",
+              {
+                "t": "logic analyzer, Wireshark",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ],
+            [
+              {
+                "t": "17",
+                "mono": true
+              },
+              "Increase the Prominence of a Failure’s Effects",
+              "Tạm sửa điều kiện để lỗi hiện rõ, dễ thấy hơn.",
+              {
+                "t": "nhánh git tạm",
+                "mono": true
+              },
+              {
+                "t": "[2.1 Tiền / hậu điều kiện & fail fast](/skills/debugging/2-1/)",
+                "tone": "info"
+              }
+            ],
+            [
+              {
+                "t": "18",
+                "mono": true
+              },
+              "Enable the Debugging of Unwieldy Systems from Your Desk",
+              "Dùng emulator, shim, điều khiển từ xa để debug hệ khó tiếp cận ngay tại bàn.",
+              {
+                "t": "emulator, KVM over IP",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ],
+            [
+              {
+                "t": "19",
+                "mono": true
+              },
+              "Automate Debugging Tasks",
+              "Viết script duyệt hết các khả năng khi có quá nhiều trường hợp để thử tay.",
+              {
+                "t": "shell script",
+                "mono": true
+              },
+              {
+                "t": "[1.3 Tái hiện tối thiểu](/skills/debugging/1-3/) · [2.3 git bisect](/skills/debugging/2-3/)",
+                "tone": "success"
+              }
+            ],
+            [
+              {
+                "t": "20",
+                "mono": true
+              },
+              "Houseclean Before and After Debugging",
+              "Dọn cảnh báo trước khi debug, dọn code tạm sau khi sửa.",
+              {
+                "t": "static analysis, git branch",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ],
+            [
+              {
+                "t": "21",
+                "mono": true
+              },
+              "Fix All Instances of a Problem Class",
+              "Sửa xong một chỗ thì tìm và sửa mọi chỗ cùng kiểu lỗi.",
+              {
+                "t": "grep, awk, IDE search",
+                "mono": true
+              },
+              {
+                "t": "[4.3 Sửa gốc, sửa mọi chỗ](/skills/debugging/4-3/)",
+                "tone": "danger"
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "chuong-3",
+      "title": "Chương 3 · Công cụ & kỹ thuật chung (3/6 có bài luyện)",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "#",
+              "mono": true
+            },
+            "Tên mục (tiếng Anh)",
+            "Ý chính",
+            "Công cụ",
+            "Bài luyện"
+          ],
+          "rows": [
+            [
+              {
+                "t": "22",
+                "mono": true
+              },
+              "Analyze Debug Data with Unix Command-Line Tools",
+              "Ghép grep, cut, sort, uniq… thành pipeline để phân tích log và mã nguồn.",
+              {
+                "t": "grep, awk, cut, sort, uniq, xargs",
+                "mono": true
+              },
+              {
+                "t": "[3.1 Pipeline Unix trên log](/skills/debugging/3-1/)",
+                "tone": "warn"
+              }
+            ],
+            [
+              {
+                "t": "23",
+                "mono": true
+              },
+              "Utilize Command-Line Tool Options and Idioms",
+              "Dùng thành thạo các tuỳ chọn hay của công cụ dòng lệnh.",
+              {
+                "t": "grep -r, grep --color, tail -f",
+                "mono": true
+              },
+              {
+                "t": "[3.1 Pipeline Unix trên log](/skills/debugging/3-1/)",
+                "tone": "warn"
+              }
+            ],
+            [
+              {
+                "t": "24",
+                "mono": true
+              },
+              "Explore Debug Data with Your Editor",
+              "Dùng editor để lọc, nhảy, đánh dấu trong file log lớn.",
+              {
+                "t": "Vim, Emacs",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ],
+            [
+              {
+                "t": "25",
+                "mono": true
+              },
+              "Optimize Your Work Environment",
+              "Tinh chỉnh shell, alias, prompt để làm nhanh hơn.",
+              {
+                "t": ".bashrc, alias",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ],
+            [
+              {
+                "t": "26",
+                "mono": true
+              },
+              "Hunt the Causes and History of Bugs with the Revision Control System",
+              "Dùng lịch sử commit để tìm lúc lỗi xuất hiện và vì sao.",
+              {
+                "t": "git log, git bisect, git blame",
+                "mono": true
+              },
+              {
+                "t": "[2.3 git bisect](/skills/debugging/2-3/)",
+                "tone": "info"
+              }
+            ],
+            [
+              {
+                "t": "27",
+                "mono": true
+              },
+              "Use Monitoring Tools on Systems Composed of Independent Processes",
+              "Giám sát tự động hệ nhiều tiến trình và cảnh báo khi có sự cố.",
+              {
+                "t": "Nagios, cảnh báo",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "chuong-4",
+      "title": "Chương 4 · Kỹ thuật với debugger (6/10 có bài luyện)",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "#",
+              "mono": true
+            },
+            "Tên mục (tiếng Anh)",
+            "Ý chính",
+            "Công cụ",
+            "Bài luyện"
+          ],
+          "rows": [
+            [
+              {
+                "t": "28",
+                "mono": true
+              },
+              "Use Code Compiled for Symbolic Debugging",
+              "Build có debug symbol, tắt tối ưu để debugger chỉ đúng dòng code.",
+              {
+                "t": "-g, /Zi, -O0",
+                "mono": true
+              },
+              {
+                "t": "[3.2 Debugger](/skills/debugging/3-2/)",
+                "tone": "warn"
+              }
+            ],
+            [
+              {
+                "t": "29",
+                "mono": true
+              },
+              "Step through the Code",
+              "Đi từng dòng: step into / over / out.",
+              {
+                "t": "debugger",
+                "mono": true
+              },
+              {
+                "t": "[3.2 Debugger](/skills/debugging/3-2/)",
+                "tone": "warn"
+              }
+            ],
+            [
+              {
+                "t": "30",
+                "mono": true
+              },
+              "Use Code and Data Breakpoints",
+              "Dừng ở dòng code, hoặc dừng khi một biến bị đổi (watchpoint).",
+              {
+                "t": "breakpoint, watchpoint",
+                "mono": true
+              },
+              {
+                "t": "[3.2 Debugger](/skills/debugging/3-2/)",
+                "tone": "warn"
+              }
+            ],
+            [
+              {
+                "t": "31",
+                "mono": true
+              },
+              "Familiarize Yourself with Reverse Debugging",
+              "Chạy lùi để quay về ngay trước lúc lỗi xảy ra.",
+              {
+                "t": "gdb record, reverse-next",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ],
+            [
+              {
+                "t": "32",
+                "mono": true
+              },
+              "Navigate along the Calls between Routines",
+              "Đi lên / xuống call stack để thấy chuỗi lời gọi dẫn tới lỗi.",
+              {
+                "t": "backtrace, frame, up, down",
+                "mono": true
+              },
+              {
+                "t": "[3.2 Debugger](/skills/debugging/3-2/)",
+                "tone": "warn"
+              }
+            ],
+            [
+              {
+                "t": "33",
+                "mono": true
+              },
+              "Look for Errors by Examining the Values of Variables and Expressions",
+              "Xem giá trị biến và biểu thức lúc chạy để bắt sai logic.",
+              {
+                "t": "watch, Python Tutor",
+                "mono": true
+              },
+              {
+                "t": "[3.2 Debugger](/skills/debugging/3-2/)",
+                "tone": "warn"
+              }
+            ],
+            [
+              {
+                "t": "34",
+                "mono": true
+              },
+              "Know How to Attach a Debugger to a Running Process",
+              "Gắn debugger vào tiến trình đang chạy hoặc từ xa.",
+              {
+                "t": "gdb attach, gdbserver",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ],
+            [
+              {
+                "t": "35",
+                "mono": true
+              },
+              "Know How to Work with Core Dumps",
+              "Phân tích core dump sau khi chương trình crash.",
+              {
+                "t": "ulimit -c, gdb core",
+                "mono": true
+              },
+              {
+                "t": "[4.2 Deadlock](/skills/debugging/4-2/)",
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "36",
+                "mono": true
+              },
+              "Tune Your Debugging Tools",
+              "Dùng giao diện đồ hoạ hoặc script để debugger hiển thị đúng thứ cần.",
+              {
+                "t": "DDD, CGDB, gdb script",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ],
+            [
+              {
+                "t": "37",
+                "mono": true
+              },
+              "Know How to View Assembly Code and Raw Memory",
+              "Đọc assembly và bộ nhớ thô khi cần biết chính xác máy làm gì.",
+              {
+                "t": "disassembly, x/",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "chuong-5",
+      "title": "Chương 5 · Kỹ thuật lập trình (9/12 có bài luyện)",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "#",
+              "mono": true
+            },
+            "Tên mục (tiếng Anh)",
+            "Ý chính",
+            "Công cụ",
+            "Bài luyện"
+          ],
+          "rows": [
+            [
+              {
+                "t": "38",
+                "mono": true
+              },
+              "Review and Manually Execute Suspect Code",
+              "Đọc kỹ và tự chạy tay đoạn code nghi ngờ trên giấy.",
+              {
+                "t": "giấy, bảng trắng",
+                "mono": true
+              },
+              {
+                "t": "[3.2 Debugger](/skills/debugging/3-2/)",
+                "tone": "warn"
+              }
+            ],
+            [
+              {
+                "t": "39",
+                "mono": true
+              },
+              "Go Over Your Code and Reasoning with a Colleague",
+              "Giải thích code cho người khác (hoặc vịt cao su) để tự thấy chỗ sai.",
+              {
+                "t": "rubber duck, code review",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ],
+            [
+              {
+                "t": "40",
+                "mono": true
+              },
+              "Add Debugging Functionality",
+              "Thêm chế độ debug vào chương trình: log, rút gọn luồng, giao diện xem trạng thái.",
+              {
+                "t": "cờ -d, HTTP debug",
+                "mono": true
+              },
+              {
+                "t": "[3.3 Logging & trace](/skills/debugging/3-3/)",
+                "tone": "warn"
+              }
+            ],
+            [
+              {
+                "t": "41",
+                "mono": true
+              },
+              "Add Logging Statements",
+              "Thêm log bền vững qua framework logging, có mức độ.",
+              {
+                "t": "syslog, logging, Log4j",
+                "mono": true
+              },
+              {
+                "t": "[3.3 Logging & trace](/skills/debugging/3-3/)",
+                "tone": "warn"
+              }
+            ],
+            [
+              {
+                "t": "42",
+                "mono": true
+              },
+              "Use Unit Tests",
+              "Viết unit test để khoanh vùng và xác nhận hàm nghi vấn.",
+              {
+                "t": "JUnit, pytest",
+                "mono": true
+              },
+              {
+                "t": "[4.3 Sửa gốc, sửa mọi chỗ](/skills/debugging/4-3/)",
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "43",
+                "mono": true
+              },
+              "Use Assertions",
+              "Đặt assertion cho tiền điều kiện, bất biến, hậu điều kiện.",
+              {
+                "t": "assert",
+                "mono": true
+              },
+              {
+                "t": "[2.1 Tiền / hậu điều kiện & fail fast](/skills/debugging/2-1/)",
+                "tone": "info"
+              }
+            ],
+            [
+              {
+                "t": "44",
+                "mono": true
+              },
+              "Verify Your Reasoning by Perturbing the Debugged Program",
+              "Cố ý đổi nhỏ chương trình để kiểm chứng giả thuyết.",
+              {
+                "t": "đổi giá trị, thử API",
+                "mono": true
+              },
+              {
+                "t": "[2.2 So sánh hệ đúng / lỗi](/skills/debugging/2-2/)",
+                "tone": "info"
+              }
+            ],
+            [
+              {
+                "t": "45",
+                "mono": true
+              },
+              "Minimize the Differences between a Working Example and the Failing Code",
+              "Thu hẹp dần khác biệt giữa ví dụ chạy được và code lỗi.",
+              {
+                "t": "cắt tỉa, ghép dần",
+                "mono": true
+              },
+              {
+                "t": "[2.2 So sánh hệ đúng / lỗi](/skills/debugging/2-2/)",
+                "tone": "info"
+              }
+            ],
+            [
+              {
+                "t": "46",
+                "mono": true
+              },
+              "Simplify the Suspect Code",
+              "Cắt bớt, tách nhỏ code nghi ngờ để lỗi lộ ra.",
+              {
+                "t": "pruning",
+                "mono": true
+              },
+              {
+                "t": "[1.3 Tái hiện tối thiểu](/skills/debugging/1-3/)",
+                "tone": "success"
+              }
+            ],
+            [
+              {
+                "t": "47",
+                "mono": true
+              },
+              "Consider Rewriting the Suspect Code in Another Language",
+              "Viết lại phần phức tạp bằng ngôn ngữ biểu đạt cao hơn để kiểm chứng.",
+              {
+                "t": "Python, R",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ],
+            [
+              {
+                "t": "48",
+                "mono": true
+              },
+              "Improve the Suspect Code’s Readability and Structure",
+              "Định dạng lại và refactor để lỗi không còn chỗ trốn.",
+              {
+                "t": "clang-format, refactoring",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ],
+            [
+              {
+                "t": "49",
+                "mono": true
+              },
+              "Fix the Bug’s Cause, Rather Than Its Symptom",
+              "Sửa nguyên nhân gốc, không vá chỗ biểu hiện.",
+              "—",
+              {
+                "t": "[4.3 Sửa gốc, sửa mọi chỗ](/skills/debugging/4-3/)",
+                "tone": "danger"
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "chuong-6",
+      "title": "Chương 6 · Kỹ thuật lúc biên dịch (2/4 có bài luyện)",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "#",
+              "mono": true
+            },
+            "Tên mục (tiếng Anh)",
+            "Ý chính",
+            "Công cụ",
+            "Bài luyện"
+          ],
+          "rows": [
+            [
+              {
+                "t": "50",
+                "mono": true
+              },
+              "Examine Generated Code",
+              "Xem code trung gian / mã máy do compiler sinh ra.",
+              {
+                "t": "cpp -E, javap -c",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ],
+            [
+              {
+                "t": "51",
+                "mono": true
+              },
+              "Use Static Program Analysis",
+              "Dùng công cụ phân tích tĩnh để tìm lỗi mà không cần chạy.",
+              {
+                "t": "linter, Coverity, cờ cảnh báo",
+                "mono": true
+              },
+              {
+                "t": "[4.3 Sửa gốc, sửa mọi chỗ](/skills/debugging/4-3/)",
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "52",
+                "mono": true
+              },
+              "Configure Deterministic Builds and Executions",
+              "Cố định build và môi trường chạy để kết quả tái hiện được.",
+              {
+                "t": "tắt ASLR, cố định seed",
+                "mono": true
+              },
+              {
+                "t": "[4.1 Race condition](/skills/debugging/4-1/)",
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "53",
+                "mono": true
+              },
+              "Configure the Use of Debugging Libraries and Checks",
+              "Bật thư viện / cờ kiểm tra lúc chạy để bắt lỗi bộ nhớ, vi phạm ràng buộc.",
+              {
+                "t": "AddressSanitizer, _GLIBCXX_DEBUG",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "chuong-7",
+      "title": "Chương 7 · Kỹ thuật lúc chạy (4/6 có bài luyện)",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "#",
+              "mono": true
+            },
+            "Tên mục (tiếng Anh)",
+            "Ý chính",
+            "Công cụ",
+            "Bài luyện"
+          ],
+          "rows": [
+            [
+              {
+                "t": "54",
+                "mono": true
+              },
+              "Find the Fault by Constructing a Test Case",
+              "Dựng test case tái hiện lỗi, rút gọn nó, rồi giữ lại làm regression test.",
+              {
+                "t": "regression test",
+                "mono": true
+              },
+              {
+                "t": "[1.3 Tái hiện tối thiểu](/skills/debugging/1-3/) · [4.3 Sửa gốc, sửa mọi chỗ](/skills/debugging/4-3/)",
+                "tone": "success"
+              }
+            ],
+            [
+              {
+                "t": "55",
+                "mono": true
+              },
+              "Fail Fast",
+              "Cho chương trình dừng ngay khi có bất thường để lỗi lộ ra gần chỗ phát sinh.",
+              {
+                "t": "assert, set -e",
+                "mono": true
+              },
+              {
+                "t": "[2.1 Tiền / hậu điều kiện & fail fast](/skills/debugging/2-1/)",
+                "tone": "info"
+              }
+            ],
+            [
+              {
+                "t": "56",
+                "mono": true
+              },
+              "Examine Application Log Files",
+              "Bắt đầu từ log ứng dụng; tăng độ chi tiết khi cần.",
+              {
+                "t": "/var/log, Event Viewer, ELK",
+                "mono": true
+              },
+              {
+                "t": "[3.1 Pipeline Unix trên log](/skills/debugging/3-1/)",
+                "tone": "warn"
+              }
+            ],
+            [
+              {
+                "t": "57",
+                "mono": true
+              },
+              "Profile the Operation of Systems and Processes",
+              "Đo CPU, bộ nhớ, I/O để tìm chỗ nghẽn.",
+              {
+                "t": "top, profiler",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ],
+            [
+              {
+                "t": "58",
+                "mono": true
+              },
+              "Trace the Code’s Execution",
+              "Theo dõi system call / library call của chương trình mà không sửa code.",
+              {
+                "t": "strace, ltrace, DTrace",
+                "mono": true
+              },
+              {
+                "t": "[3.3 Logging & trace](/skills/debugging/3-3/)",
+                "tone": "warn"
+              }
+            ],
+            [
+              {
+                "t": "59",
+                "mono": true
+              },
+              "Use Dynamic Program Analysis Tools",
+              "Chạy dưới công cụ phân tích động để bắt lỗi bộ nhớ, rò rỉ.",
+              {
+                "t": "Valgrind",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "chuong-8",
+      "title": "Chương 8 · Debug code đa luồng (5/7 có bài luyện)",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "#",
+              "mono": true
+            },
+            "Tên mục (tiếng Anh)",
+            "Ý chính",
+            "Công cụ",
+            "Bài luyện"
+          ],
+          "rows": [
+            [
+              {
+                "t": "60",
+                "mono": true
+              },
+              "Analyze Deadlocks with Postmortem Debugging",
+              "Lấy dump của hệ bị treo, xem thread nào đang chờ lock nào.",
+              {
+                "t": "core dump, thread dump",
+                "mono": true
+              },
+              {
+                "t": "[4.2 Deadlock](/skills/debugging/4-2/)",
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "61",
+                "mono": true
+              },
+              "Capture and Replicate",
+              "Ghi lại thứ tự chạy bất định để phát lại và debug.",
+              {
+                "t": "record & replay",
+                "mono": true
+              },
+              {
+                "t": "[4.1 Race condition](/skills/debugging/4-1/)",
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "62",
+                "mono": true
+              },
+              "Uncover Deadlocks and Race Conditions with Specialized Tools",
+              "Dùng công cụ chuyên dụng để tìm race condition và deadlock.",
+              {
+                "t": "Helgrind, Intel Inspector",
+                "mono": true
+              },
+              {
+                "t": "[4.1 Race condition](/skills/debugging/4-1/) · [4.2 Deadlock](/skills/debugging/4-2/)",
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "63",
+                "mono": true
+              },
+              "Isolate and Remove Nondeterminism",
+              "Tách phần bất định ra một lớp mỏng, phần còn lại test được như code tuần tự.",
+              {
+                "t": "Humble Object, mock",
+                "mono": true
+              },
+              {
+                "t": "[4.1 Race condition](/skills/debugging/4-1/)",
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "64",
+                "mono": true
+              },
+              "Investigate Scalability Issues by Looking at Contention",
+              "Hệ không nhanh lên khi thêm luồng: xem tranh chấp lock.",
+              {
+                "t": "lock profiling",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ],
+            [
+              {
+                "t": "65",
+                "mono": true
+              },
+              "Locate False Sharing by Using Performance Counters",
+              "Dùng bộ đếm hiệu năng phần cứng để tìm false sharing.",
+              {
+                "t": "perf",
+                "mono": true
+              },
+              {
+                "t": "đọc thêm",
+                "tone": "neutral",
+                "badge": true
+              }
+            ],
+            [
+              {
+                "t": "66",
+                "mono": true
+              },
+              "Consider Rewriting the Code Using Higher-Level Abstractions",
+              "Thay code đa luồng mức thấp bằng pipeline, thread pool, async.",
+              {
+                "t": "OpenMP, CompletableFuture",
+                "mono": true
+              },
+              {
+                "t": "[4.2 Deadlock](/skills/debugging/4-2/)",
+                "tone": "danger"
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "tu-lam",
+      "title": "Tự làm: triệu chứng → kỹ thuật",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Đọc triệu chứng, chọn kỹ thuật nên dùng đầu tiên. Chọn xong sẽ thấy đáp án và lý do."
+        },
+        {
+          "c": "Quiz",
+          "items": [
+            {
+              "q": "Bản release mới có lỗi, bản trước thì không. Giữa hai bản có khoảng 40 commit, chưa rõ commit nào gây ra.",
+              "choices": [
+                "Item 2 · Use Focused Queries to Search the Web for Insights into Your Problem",
+                "Item 26 · Hunt the Causes and History of Bugs with the Revision Control System",
+                "Item 41 · Add Logging Statements",
+                "Item 57 · Profile the Operation of Systems and Processes"
+              ],
+              "answer": 1,
+              "why": "Có một bản tốt và một bản lỗi trong lịch sử commit: tìm nhị phân bằng `git bisect`, khoảng 6 lần thử là ra (bài 2.3)."
+            },
+            {
+              "q": "File log 2 GB, cần biết endpoint nào trả lỗi 500 nhiều nhất trong đêm qua.",
+              "choices": [
+                "Item 31 · Familiarize Yourself with Reverse Debugging",
+                "Item 22 · Analyze Debug Data with Unix Command-Line Tools",
+                "Item 1 · Handle All Problems through an Issue-Tracking System",
+                "Item 15 · Consult Third-Party Source Code for Insights on Its Use"
+              ],
+              "answer": 1,
+              "why": "Lọc và đếm dữ liệu lớn là việc của pipeline `grep | cut | sort | uniq -c | sort -rn`, không phải đọc bằng mắt (bài 3.1)."
+            },
+            {
+              "q": "Cùng một commit, máy dev chạy đúng nhưng server staging báo lỗi.",
+              "choices": [
+                "Item 29 · Step through the Code",
+                "Item 21 · Fix All Instances of a Problem Class",
+                "Item 5 · Find the Difference between a Known Good System and a Failing One",
+                "Item 48 · Improve the Suspect Code’s Readability and Structure"
+              ],
+              "answer": 2,
+              "why": "Có một hệ chạy đúng để đối chiếu: liệt kê mọi khác biệt (biến môi trường, phiên bản thư viện, cấu hình) rồi thu hẹp (bài 2.2)."
+            },
+            {
+              "q": "Ứng dụng treo, CPU gần 0%, các thread đều đang ở trạng thái chờ.",
+              "choices": [
+                "Item 57 · Profile the Operation of Systems and Processes",
+                "Item 60 · Analyze Deadlocks with Postmortem Debugging",
+                "Item 2 · Use Focused Queries to Search the Web for Insights into Your Problem",
+                "Item 43 · Use Assertions"
+              ],
+              "answer": 1,
+              "why": "Treo mà không tốn CPU thường là deadlock: lấy thread dump và xem thread nào giữ lock nào, chờ lock nào (bài 4.2)."
+            },
+            {
+              "q": "Một file input 5 MB làm parser crash; cần một ví dụ nhỏ để gửi kèm bug report và debug cho nhanh.",
+              "choices": [
+                "Item 26 · Hunt the Causes and History of Bugs with the Revision Control System",
+                "Item 65 · Locate False Sharing by Using Performance Counters",
+                "Item 10 · Enable the Efficient Reproduction of the Problem",
+                "Item 39 · Go Over Your Code and Reasoning with a Colleague"
+              ],
+              "answer": 2,
+              "why": "Trước khi đi tìm nguyên nhân, rút input về bản nhỏ nhất vẫn làm crash để tái hiện nhanh, độc lập (bài 1.3)."
+            },
+            {
+              "q": "Kết quả cuối của chuỗi 5 hàm xử lý bị sai, không biết hàm nào làm sai.",
+              "choices": [
+                "Item 8 · Focus Your Work on the Most Important Problems",
+                "Item 3 · Confirm That Preconditions and Postconditions Are Satisfied",
+                "Item 34 · Know How to Attach a Debugger to a Running Process",
+                "Item 50 · Examine Generated Code"
+              ],
+              "answer": 1,
+              "why": "Kiểm tra tiền / hậu điều kiện ở ranh giới từng hàm: hàm đầu tiên nhận vào đúng mà trả ra sai là chỗ có lỗi (bài 2.1)."
+            },
+            {
+              "q": "Khoảng 1/200 lần, tổng tiền bị lệch khi hai request cập nhật cùng lúc; chạy lại thì thường không lặp lại.",
+              "choices": [
+                "Item 14 · Consider Updating Your Software",
+                "Item 24 · Explore Debug Data with Your Editor",
+                "Item 61 · Capture and Replicate",
+                "Item 47 · Consider Rewriting the Suspect Code in Another Language"
+              ],
+              "answer": 2,
+              "why": "Lỗi phụ thuộc thứ tự chạy của các luồng: cần ghi lại thứ tự gây lỗi để phát lại được, rồi mới debug (bài 4.1)."
+            },
+            {
+              "q": "Vừa sửa lỗi chia cho 0 trong một hàm tính tỉ lệ; nghi rằng còn vài chỗ khác viết y hệt.",
+              "choices": [
+                "Item 6 · Use the Software’s Debugging Facilities",
+                "Item 21 · Fix All Instances of a Problem Class",
+                "Item 35 · Know How to Work with Core Dumps",
+                "Item 52 · Configure Deterministic Builds and Executions"
+              ],
+              "answer": 1,
+              "why": "Một lỗi thường có anh em: tìm theo mẫu code (`grep`) và sửa luôn mọi chỗ cùng kiểu, kèm test (bài 4.3)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "ghi-nho",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Có bản tốt để so?",
+              "text": "Có commit / máy / input chạy đúng thì so sánh và tìm nhị phân trước khi đọc code."
+            },
+            {
+              "title": "Tái hiện trước, sửa sau",
+              "text": "Không tái hiện được thì không biết đã sửa xong chưa. Rút về ví dụ nhỏ nhất."
+            },
+            {
+              "title": "Nhìn, đừng đoán",
+              "text": "Log, debugger, trace cho biết chương trình thật sự làm gì."
+            },
+            {
+              "title": "Lúc được lúc không",
+              "text": "Nghĩ ngay tới thứ tự chạy, thời gian, môi trường: ghi lại để phát lại được."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Nguồn: Effective Debugging · Item 1–66 (Diomidis Spinellis, Addison-Wesley 2016). Chỉ dùng tên mục và ý chính; bài tập tự viết."
+        }
+      ]
+    }
+  ]
+}

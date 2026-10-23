@@ -1,0 +1,167 @@
+{
+  "title": "Logging & trace system call",
+  "summary": "Chương trình báo một câu mơ hồ rồi thoát. Bật log debug có sẵn trước; vẫn chưa rõ thì trace các system call để thấy chương trình thật sự mở file nào, kết nối đi đâu, và call nào thất bại.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng",
+      "text": [
+        "Lỗi kiểu \"không khởi động được\", \"không đọc được cấu hình\", không có stack trace, và bạn không sửa được code (hoặc chưa muốn sửa).",
+        "Thứ tự: bật chế độ debug / verbose có sẵn của phần mềm → thêm log nếu là code của mình → trace system call (`strace`, `ltrace`, DTrace) khi vẫn chưa thấy."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải: sudo invoicer không chạy",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Thông báo mơ hồ",
+              "text": "Log mức INFO chỉ có hai dòng, không nói vì sao.",
+              "code": "$ cat info.log\n08:15:00 INFO invoicer 2.3.1 starting\n08:15:01 ERROR startup failed (code 1)"
+            },
+            {
+              "title": "Bật log DEBUG có sẵn của phần mềm",
+              "text": "Log debug cho thấy chương trình không tìm thấy config và dùng cổng mặc định 5433. Nhưng config rõ ràng có ở `/home/an/.config/…`.",
+              "code": "$ cat debug.log\n08:15:00 INFO invoicer 2.3.1 starting\n08:15:01 DEBUG config: thử /root/.config/invoicer/config.toml\n08:15:02 DEBUG config: thử /etc/invoicer/config.toml\n08:15:03 DEBUG config: không có file nào, dùng mặc định db_port=5433\n08:15:04 DEBUG log: mở /var/log/invoicer/app.log\n08:15:05 DEBUG db: kết nối 127.0.0.1:5433\n08:15:06 DEBUG db: connection refused\n08:15:07 ERROR startup failed (code 1)"
+            },
+            {
+              "title": "Đừng tin lỗi cuối cùng",
+              "text": "Call lỗi cuối là `connect … ECONNREFUSED`: dễ đi sửa database. Nhưng đó chỉ là hậu quả của việc dùng sai cổng.",
+              "code": "$ grep ' = -1 ' trace-a.txt\naccess(\"/etc/ld.so.preload\", R_OK) = -1 ENOENT (No such file or directory)\nopenat(AT_FDCWD, \"/usr/lib/locale/vi_VN.UTF-8/LC_MESSAGES\", O_RDONLY) = -1 ENOENT (No such file or directory)\nopenat(AT_FDCWD, \"/root/.config/invoicer/config.toml\", O_RDONLY) = -1 ENOENT (No such file or directory)\nopenat(AT_FDCWD, \"/etc/invoicer/config.toml\", O_RDONLY) = -1 ENOENT (No such file or directory)\nconnect(5, {sa_family=AF_INET, sin_port=htons(5433), sin_addr=inet_addr(\"127.0.0.1\")}, 16) = -1 ECONNREFUSED (Connection refused)"
+            },
+            {
+              "title": "Lọc theo đường dẫn: chương trình tìm config ở đâu?",
+              "text": "Nó tìm dưới `/root`: chạy bằng `sudo` thì `$HOME` thành `/root`. Gốc rễ là `openat` đầu tiên, không phải `connect`.",
+              "code": "$ grep config.toml trace-a.txt\nopenat(AT_FDCWD, \"/root/.config/invoicer/config.toml\", O_RDONLY) = -1 ENOENT (No such file or directory)\nopenat(AT_FDCWD, \"/etc/invoicer/config.toml\", O_RDONLY) = -1 ENOENT (No such file or directory)"
+            },
+            {
+              "title": "Sửa và chạy lại",
+              "text": "Giữ `$HOME` của người dùng (`sudo -E invoicer`) hoặc chỉ định đường dẫn config; trace lần sau đọc được config và `connect` thành công."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Ba máy chạy cùng chương trình, mỗi máy hỏng một kiểu. Dùng `grep` trên các file trace để tìm call gây lỗi."
+        },
+        {
+          "c": "Shell",
+          "title": "invoicer: log & trace",
+          "files": {
+            "info.log": "08:15:00 INFO invoicer 2.3.1 starting\n08:15:01 ERROR startup failed (code 1)\n",
+            "debug.log": "08:15:00 INFO invoicer 2.3.1 starting\n08:15:01 DEBUG config: thử /root/.config/invoicer/config.toml\n08:15:02 DEBUG config: thử /etc/invoicer/config.toml\n08:15:03 DEBUG config: không có file nào, dùng mặc định db_port=5433\n08:15:04 DEBUG log: mở /var/log/invoicer/app.log\n08:15:05 DEBUG db: kết nối 127.0.0.1:5433\n08:15:06 DEBUG db: connection refused\n08:15:07 ERROR startup failed (code 1)\n",
+            "trace-a.txt": "execve(\"/usr/local/bin/invoicer\", [\"invoicer\"], 0x7ffd5c1e /* 21 vars */) = 0\naccess(\"/etc/ld.so.preload\", R_OK) = -1 ENOENT (No such file or directory)\nopenat(AT_FDCWD, \"/etc/ld.so.cache\", O_RDONLY|O_CLOEXEC) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"/lib/x86_64-linux-gnu/libssl.so.3\", O_RDONLY|O_CLOEXEC) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"/lib/x86_64-linux-gnu/libc.so.6\", O_RDONLY|O_CLOEXEC) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"/usr/lib/locale/vi_VN.UTF-8/LC_MESSAGES\", O_RDONLY) = -1 ENOENT (No such file or directory)\ngetuid() = 0\nopenat(AT_FDCWD, \"/root/.config/invoicer/config.toml\", O_RDONLY) = -1 ENOENT (No such file or directory)\nopenat(AT_FDCWD, \"/etc/invoicer/config.toml\", O_RDONLY) = -1 ENOENT (No such file or directory)\nopenat(AT_FDCWD, \"/var/log/invoicer/app.log\", O_WRONLY|O_CREAT|O_APPEND, 0644) = 4\nsocket(AF_INET, SOCK_STREAM|SOCK_CLOEXEC, IPPROTO_TCP) = 5\nconnect(5, {sa_family=AF_INET, sin_port=htons(5433), sin_addr=inet_addr(\"127.0.0.1\")}, 16) = -1 ECONNREFUSED (Connection refused)\nwrite(2, \"invoicer: startup failed (code 1)\\n\", 34) = 34\nexit_group(1) = ?\n",
+            "trace-b.txt": "execve(\"/usr/local/bin/invoicer\", [\"invoicer\"], 0x7ffd5c1e /* 21 vars */) = 0\naccess(\"/etc/ld.so.preload\", R_OK) = -1 ENOENT (No such file or directory)\nopenat(AT_FDCWD, \"/etc/ld.so.cache\", O_RDONLY|O_CLOEXEC) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"/lib/x86_64-linux-gnu/libssl.so.3\", O_RDONLY|O_CLOEXEC) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"/lib/x86_64-linux-gnu/libc.so.6\", O_RDONLY|O_CLOEXEC) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"/usr/lib/locale/vi_VN.UTF-8/LC_MESSAGES\", O_RDONLY) = -1 ENOENT (No such file or directory)\ngetuid() = 1000\nopenat(AT_FDCWD, \"/home/an/.config/invoicer/config.toml\", O_RDONLY) = 3\nread(3, \"db_host = \\\"127.0.0.1\\\"\\ndb_port = 5432\\n\"..., 4096) = 38\nclose(3) = 0\nopenat(AT_FDCWD, \"/var/log/invoicer/app.log\", O_WRONLY|O_CREAT|O_APPEND, 0644) = -1 EACCES (Permission denied)\nwrite(2, \"invoicer: startup failed (code 1)\\n\", 34) = 34\nexit_group(1) = ?\n",
+            "trace-c.txt": "execve(\"/usr/local/bin/invoicer\", [\"invoicer\"], 0x7ffd5c1e /* 21 vars */) = 0\naccess(\"/etc/ld.so.preload\", R_OK) = -1 ENOENT (No such file or directory)\nopenat(AT_FDCWD, \"/etc/ld.so.cache\", O_RDONLY|O_CLOEXEC) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"/lib/x86_64-linux-gnu/libssl.so.3\", O_RDONLY|O_CLOEXEC) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"/lib/x86_64-linux-gnu/libc.so.6\", O_RDONLY|O_CLOEXEC) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"/usr/lib/locale/vi_VN.UTF-8/LC_MESSAGES\", O_RDONLY) = -1 ENOENT (No such file or directory)\ngetuid() = 1000\nopenat(AT_FDCWD, \"/home/an/.config/invoicer/config.toml\", O_RDONLY) = 3\nread(3, \"db_host = \\\"127.0.0.1\\\"\\ndb_port = 5543\\n\"..., 4096) = 38\nclose(3) = 0\nopenat(AT_FDCWD, \"/var/log/invoicer/app.log\", O_WRONLY|O_CREAT|O_APPEND, 0644) = 4\nsocket(AF_INET, SOCK_STREAM|SOCK_CLOEXEC, IPPROTO_TCP) = 5\nconnect(5, {sa_family=AF_INET, sin_port=htons(5543), sin_addr=inet_addr(\"127.0.0.1\")}, 16) = -1 ECONNREFUSED (Connection refused)\nwrite(2, \"invoicer: startup failed (code 1)\\n\", 34) = 34\nexit_group(1) = ?\n"
+          },
+          "start": "head -n 5 trace-b.txt",
+          "tasks": [
+            {
+              "q": "Máy A: có bao nhiêu system call thất bại (trả về `-1`) trong `trace-a.txt`?",
+              "answer": "5",
+              "hint": "Call thất bại có dạng `= -1 ERRNO`. `grep -c ' = -1 '` đếm số dòng khớp.",
+              "solution": "grep -c ' = -1 ' trace-a.txt"
+            },
+            {
+              "q": "Máy A: chương trình đã thử mở **những file config nào**? In các dòng `openat` có `config.toml`.",
+              "answer": "openat(AT_FDCWD, \"/root/.config/invoicer/config.toml\", O_RDONLY) = -1 ENOENT (No such file or directory)\nopenat(AT_FDCWD, \"/etc/invoicer/config.toml\", O_RDONLY) = -1 ENOENT (No such file or directory)",
+              "hint": "`grep config.toml trace-a.txt` — để ý đường dẫn đầu tiên nằm dưới `/root`, không phải `/home/an`.",
+              "solution": "grep config.toml trace-a.txt"
+            },
+            {
+              "q": "Máy B: bỏ nhiễu ENOENT (ld.so.preload, locale), chỉ in **call lỗi thật**.",
+              "answer": "openat(AT_FDCWD, \"/var/log/invoicer/app.log\", O_WRONLY|O_CREAT|O_APPEND, 0644) = -1 EACCES (Permission denied)",
+              "hint": "Lọc call lỗi rồi bỏ ENOENT: `grep ' = -1 ' trace-b.txt | grep -v ENOENT`.",
+              "solution": "grep ' = -1 ' trace-b.txt | grep -v ENOENT"
+            },
+            {
+              "q": "Máy C: tìm call lỗi thật bằng **một** grep với regex mở rộng (các errno đáng ngờ: EACCES, ECONNREFUSED).",
+              "answer": "connect(5, {sa_family=AF_INET, sin_port=htons(5543), sin_addr=inet_addr(\"127.0.0.1\")}, 16) = -1 ECONNREFUSED (Connection refused)",
+              "hint": "`grep -E 'EACCES|ECONNREFUSED' trace-c.txt`",
+              "solution": "grep -E 'EACCES|ECONNREFUSED' trace-c.txt"
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Chọn cách sửa",
+          "items": [
+            {
+              "q": "Máy B: `openat(\"/var/log/invoicer/app.log\", O_WRONLY|O_CREAT…) = -1 EACCES`. Sửa thế nào?",
+              "choices": [
+                "Chạy bằng root cho xong",
+                "Cấp quyền ghi thư mục log cho user chạy dịch vụ",
+                "Đổi cổng database",
+                "Xoá file config"
+              ],
+              "answer": 1,
+              "why": "Chạy root che lỗi và mở rộng rủi ro; đúng là cấp quyền ghi `/var/log/invoicer` cho user của dịch vụ."
+            },
+            {
+              "q": "Máy C: `connect(… htons(5543) …) = -1 ECONNREFUSED` trong khi database nghe ở 5432. Nguyên nhân?",
+              "choices": [
+                "Database bị sập",
+                "Firewall chặn",
+                "`db_port` trong config gõ nhầm 5543",
+                "Thiếu thư viện libssl"
+              ],
+              "answer": 2,
+              "why": "Trace cho thấy chương trình đọc config thành công rồi kết nối tới 5543: giá trị trong config sai."
+            },
+            {
+              "q": "Trong trace có `access(\"/etc/ld.so.preload\") = -1 ENOENT`. Có cần sửa không?",
+              "choices": [
+                "Có, đó là lỗi đầu tiên",
+                "Không, đó là call được phép thất bại (nhiễu bình thường)"
+              ],
+              "answer": 1,
+              "why": "Nhiều ENOENT là chương trình hỏi thử một file tuỳ chọn. Lọc chúng đi trước khi tìm call lỗi thật."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Bật debug có sẵn trước",
+              "text": "Cờ `-v`, `--debug`, `LOG_LEVEL=DEBUG`: rẻ nhất, thường đủ để hiểu chương trình đang làm gì."
+            },
+            {
+              "title": "Trace không cần sửa code",
+              "text": "`strace -f -e trace=%file,%network` cho thấy file nào được mở, kết nối đi đâu, call nào trả lỗi."
+            },
+            {
+              "title": "Lỗi cuối ≠ nguyên nhân",
+              "text": "Đi ngược lên: call lỗi đầu tiên có liên quan thường là gốc, các lỗi sau là hậu quả."
+            },
+            {
+              "title": "Lọc nhiễu",
+              "text": "ENOENT cho file tuỳ chọn (preload, locale) là bình thường; dùng `grep -v` để bỏ đi."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Effective Debugging · Item 6 (dùng chức năng debug của phần mềm), Item 40 (thêm chức năng debug), Item 41 (thêm log), Item 58 (trace việc thực thi)."
+        }
+      ]
+    }
+  ]
+}

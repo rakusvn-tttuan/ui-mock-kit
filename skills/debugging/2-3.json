@@ -1,0 +1,395 @@
+{
+  "title": "git bisect: tìm commit gây lỗi",
+  "summary": "Tính năng chạy đúng ở bản cũ, sai ở bản mới, giữa hai bản có hàng chục commit. Chia đôi lịch sử commit, mỗi lần test loại một nửa, tới khi còn đúng một commit gây lỗi.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng",
+      "text": [
+        "**Trước chạy đúng, giờ sai** (regression) và có một bản cũ biết chắc là đúng.",
+        "Có một cách test tự động trả lời good/bad cho một commit. Với n commit chỉ cần khoảng ⌈log₂ n⌉ lần test: 40 commit → 6 lần."
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "vi-du",
+      "title": "Ví dụ có lời giải: phí ship tính sai ở v1.1",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Bắt đầu",
+              "text": "Đánh dấu HEAD (v1.1) là bad, v1.0 là good. Còn 38 commit nghi ngờ ở giữa."
+            },
+            {
+              "title": "Test commit ở giữa",
+              "text": "git checkout commit giữa khoảng, chạy test, rồi `git bisect good` hoặc `bad`. Mỗi lần khoảng nghi ngờ còn một nửa."
+            },
+            {
+              "title": "Commit không build được",
+              "text": "Gặp commit dở dang (build hỏng) thì `git bisect skip`: git chọn commit bên cạnh để test thay."
+            },
+            {
+              "title": "Tự động bằng git bisect run",
+              "text": "Viết test thành script trả về 0 (good), 1 (bad), 125 (skip) rồi để git tự chạy hết."
+            },
+            {
+              "title": "Đọc commit gây lỗi",
+              "text": "`git show` cho thấy `>=` bị đổi thành `>` khi gom hằng số: đơn đúng 500k không còn được miễn ship."
+            }
+          ]
+        },
+        {
+          "c": "Terminal",
+          "title": "git bisect run trên 40 commit",
+          "text": "$ git bisect start\n$ git bisect bad HEAD\n$ git bisect good 948fa8d\nBisecting: 19 revisions left to test after this (roughly 5 steps)\n$ git bisect run ./test-shipping.sh\nrunning ./test-shipping.sh on c906d72 fix: email xác nhận (WIP)\n! build failed → exit 125 (skip)\nrunning ./test-shipping.sh on 994a1d1 style: mã giảm giá  → FAIL (bad)\nrunning ./test-shipping.sh on 2d437c5 feat: xuất CSV  → PASS (good)\nrunning ./test-shipping.sh on aee3a1d refactor: đăng nhập Google  → FAIL (bad)\nrunning ./test-shipping.sh on 6c8fc8e chore: log request  → PASS (good)\nrunning ./test-shipping.sh on 75bed23 refactor: gom hằng số phí ship vào FREE_FROM  → FAIL (bad)\n75bed23 is the first bad commit\n$ git bisect reset"
+        },
+        {
+          "c": "Code",
+          "file": "git show 75bed23 -- src/pricing.ts",
+          "code": "const FREE_FROM = 500;\n\nexport function shippingFee(total: number) {\n  if (total >= 500) return 0;\n  if (total > FREE_FROM) return 0;\n  return 30;\n}",
+          "del": [
+            4
+          ],
+          "add": [
+            5
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "6 lần chạy test (1 lần skip) cho 38 commit nghi ngờ. Thử lần lượt từng commit thì trung bình mất khoảng 19 lần."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "tu-lam",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "Bisect",
+          "title": "Lịch sử 48 commit: test phí ship fail ở v1.1",
+          "verb": "Chạy test",
+          "task": "Commit đầu (v1.0) là good, commit cuối (v1.1) là bad. Chọn commit, bấm **Chạy test**; commit đánh dấu sọc là bản build hỏng (skip). Tìm commit gây lỗi đầu tiên với ít lần test nhất, rồi bấm «Đây là phần tử lỗi đầu tiên».",
+          "items": [
+            {
+              "id": "491172f",
+              "label": "491172f release v1.0",
+              "detail": "Bản phát hành trước: test phí ship qua (đã biết là good)."
+            },
+            {
+              "id": "aa09732",
+              "label": "aa09732 test: trang thanh toán",
+              "detail": "Sửa i18n tiếng Nhật."
+            },
+            {
+              "id": "da92311",
+              "label": "da92311 feat: giỏ hàng",
+              "detail": "Sửa log request."
+            },
+            {
+              "id": "170e251",
+              "label": "170e251 style: hồ sơ khách hàng",
+              "detail": "Sửa giỏ hàng."
+            },
+            {
+              "id": "7d23ef7",
+              "label": "7d23ef7 perf: i18n tiếng Nhật",
+              "detail": "Sửa đổi mật khẩu."
+            },
+            {
+              "id": "aa5c25f",
+              "label": "aa5c25f style: lazy load ảnh",
+              "detail": "Sửa email xác nhận."
+            },
+            {
+              "id": "59b6ae9",
+              "label": "59b6ae9 style: API tồn kho",
+              "detail": "Sửa phân trang."
+            },
+            {
+              "id": "2e6524c",
+              "label": "2e6524c style: log request",
+              "detail": "Sửa i18n tiếng Nhật."
+            },
+            {
+              "id": "c4e8603",
+              "label": "c4e8603 docs: báo cáo doanh thu",
+              "detail": "Sửa API tồn kho."
+            },
+            {
+              "id": "f406040",
+              "label": "f406040 fix: thông báo đẩy",
+              "detail": "Sửa email xác nhận."
+            },
+            {
+              "id": "292afeb",
+              "label": "292afeb refactor: i18n tiếng Nhật",
+              "detail": "Sửa API tồn kho."
+            },
+            {
+              "id": "abb0006",
+              "label": "abb0006 refactor: bộ lọc giá",
+              "detail": "Sửa lazy load ảnh."
+            },
+            {
+              "id": "ee5a35e",
+              "label": "ee5a35e test: log request",
+              "detail": "Sửa i18n tiếng Nhật."
+            },
+            {
+              "id": "8645f06",
+              "label": "8645f06 perf: giỏ hàng",
+              "detail": "Sửa bộ lọc giá."
+            },
+            {
+              "id": "bb61972",
+              "label": "bb61972 chore: mã giảm giá",
+              "detail": "Sửa lazy load ảnh."
+            },
+            {
+              "id": "de4231b",
+              "label": "de4231b docs: API tồn kho",
+              "detail": "Sửa đăng nhập Google."
+            },
+            {
+              "id": "807850b",
+              "label": "807850b chore: email xác nhận",
+              "detail": "Sửa báo cáo doanh thu."
+            },
+            {
+              "id": "75255be",
+              "label": "75255be test: phân trang",
+              "detail": "Sửa đăng nhập Google."
+            },
+            {
+              "id": "e12c8a0",
+              "label": "e12c8a0 fix: API tồn kho",
+              "detail": "Sửa đăng nhập Google."
+            },
+            {
+              "id": "c9c385e",
+              "label": "c9c385e perf: API tồn kho",
+              "detail": "Sửa bộ lọc giá."
+            },
+            {
+              "id": "5960206",
+              "label": "5960206 test: API tồn kho",
+              "detail": "Sửa đăng nhập Google."
+            },
+            {
+              "id": "ecc469a",
+              "label": "ecc469a feat: hồ sơ khách hàng",
+              "detail": "Sửa xuất CSV."
+            },
+            {
+              "id": "4842056",
+              "label": "4842056 chore: email xác nhận",
+              "detail": "Sửa mã giảm giá."
+            },
+            {
+              "id": "725666b",
+              "label": "725666b chore: tìm kiếm sản phẩm (WIP)",
+              "detail": "Commit dở dang: build hỏng, không chạy được test."
+            },
+            {
+              "id": "bfc386d",
+              "label": "bfc386d test: đổi mật khẩu",
+              "detail": "Sửa giỏ hàng."
+            },
+            {
+              "id": "3117acc",
+              "label": "3117acc chore: cache sản phẩm",
+              "detail": "Sửa phân trang."
+            },
+            {
+              "id": "90302c7",
+              "label": "90302c7 perf: API tồn kho (WIP)",
+              "detail": "Commit dở dang: build hỏng, không chạy được test."
+            },
+            {
+              "id": "830c453",
+              "label": "830c453 chore: báo cáo doanh thu",
+              "detail": "Sửa API tồn kho."
+            },
+            {
+              "id": "5600738",
+              "label": "5600738 docs: xuất CSV",
+              "detail": "Sửa thông báo đẩy."
+            },
+            {
+              "id": "a6d8293",
+              "label": "a6d8293 refactor: gom hằng số phí ship vào FREE_FROM",
+              "detail": "Sửa `src/pricing.ts`: `if (total >= 500)` thành `if (total > FREE_FROM)`."
+            },
+            {
+              "id": "9e85a96",
+              "label": "9e85a96 docs: i18n tiếng Nhật",
+              "detail": "Sửa mã giảm giá."
+            },
+            {
+              "id": "d0dd6be",
+              "label": "d0dd6be chore: báo cáo doanh thu",
+              "detail": "Sửa giỏ hàng."
+            },
+            {
+              "id": "16daeee",
+              "label": "16daeee docs: dark mode",
+              "detail": "Sửa tìm kiếm sản phẩm."
+            },
+            {
+              "id": "f2dc9db",
+              "label": "f2dc9db fix: báo cáo doanh thu",
+              "detail": "Sửa đổi mật khẩu."
+            },
+            {
+              "id": "a6fa22a",
+              "label": "a6fa22a chore: email xác nhận",
+              "detail": "Sửa hồ sơ khách hàng."
+            },
+            {
+              "id": "41cb154",
+              "label": "41cb154 style: lazy load ảnh",
+              "detail": "Sửa đăng nhập Google."
+            },
+            {
+              "id": "112ab69",
+              "label": "112ab69 perf: phân trang",
+              "detail": "Sửa hồ sơ khách hàng."
+            },
+            {
+              "id": "20050ee",
+              "label": "20050ee fix: lazy load ảnh",
+              "detail": "Sửa đăng nhập Google."
+            },
+            {
+              "id": "cea16c8",
+              "label": "cea16c8 fix: tìm kiếm sản phẩm",
+              "detail": "Sửa bộ lọc giá."
+            },
+            {
+              "id": "cdde24b",
+              "label": "cdde24b refactor: giỏ hàng",
+              "detail": "Sửa đổi mật khẩu."
+            },
+            {
+              "id": "c98cbdb",
+              "label": "c98cbdb fix: trang thanh toán (WIP)",
+              "detail": "Commit dở dang: build hỏng, không chạy được test."
+            },
+            {
+              "id": "2be62e7",
+              "label": "2be62e7 fix: i18n tiếng Nhật",
+              "detail": "Sửa cache sản phẩm."
+            },
+            {
+              "id": "b46730c",
+              "label": "b46730c test: trang thanh toán",
+              "detail": "Sửa đăng nhập Google."
+            },
+            {
+              "id": "0520c3e",
+              "label": "0520c3e fix: thông báo đẩy",
+              "detail": "Sửa báo cáo doanh thu."
+            },
+            {
+              "id": "7d945ce",
+              "label": "7d945ce feat: dark mode",
+              "detail": "Sửa mã giảm giá."
+            },
+            {
+              "id": "f9bb79d",
+              "label": "f9bb79d fix: i18n tiếng Nhật",
+              "detail": "Sửa email xác nhận."
+            },
+            {
+              "id": "b9b6406",
+              "label": "b9b6406 test: báo cáo doanh thu",
+              "detail": "Sửa mã giảm giá."
+            },
+            {
+              "id": "cb8fed7",
+              "label": "cb8fed7 release v1.1",
+              "detail": "HEAD: test phí ship fail (đã biết là bad)."
+            }
+          ],
+          "firstBad": "a6d8293",
+          "skip": [
+            "725666b",
+            "90302c7",
+            "c98cbdb"
+          ]
+        },
+        {
+          "c": "Quiz",
+          "items": [
+            {
+              "q": "Có 64 commit nghi ngờ. Cần khoảng bao nhiêu lần test?",
+              "choices": [
+                "6",
+                "32",
+                "64"
+              ],
+              "answer": 0,
+              "why": "⌈log₂ 64⌉ = 6."
+            },
+            {
+              "q": "Script cho `git bisect run` phải trả về gì khi commit không build được?",
+              "choices": [
+                "0",
+                "1",
+                "125"
+              ],
+              "answer": 2,
+              "why": "125 nghĩa là skip; 0 là good, 1–127 khác là bad."
+            },
+            {
+              "q": "Tìm được commit gây lỗi rồi, bước tiếp theo nên làm?",
+              "choices": [
+                "Revert ngay mà không đọc",
+                "Đọc diff (`git show`, `git blame`) để hiểu vì sao nó gây lỗi",
+                "Xoá commit khỏi lịch sử"
+              ],
+              "answer": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "ghi-nho",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Regression → bisect",
+              "text": "Biết một bản đúng và một bản sai là đủ để tìm commit gây lỗi."
+            },
+            {
+              "title": "log₂ n lần test",
+              "text": "Mỗi lần test loại một nửa số commit nghi ngờ."
+            },
+            {
+              "title": "skip, đừng đoán",
+              "text": "Commit không test được thì skip; đánh dấu bừa sẽ ra sai commit."
+            },
+            {
+              "title": "Tự động hoá",
+              "text": "`git bisect run` + script test: để máy làm phần lặp lại."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Effective Debugging · Item 19, 26."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,238 @@
+{
+  "title": "Tiền / hậu điều kiện, assertion & fail fast",
+  "summary": "Lỗi chỉ lộ ra ở cuối pipeline. Viết hợp đồng (đầu vào / đầu ra) cho từng bước, cho chương trình dừng ngay chỗ hợp đồng bị vi phạm, rồi chia đôi các điểm kiểm tra để tìm bước có bug.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng",
+      "text": [
+        "Kết quả cuối sai nhưng dữ liệu đi qua **nhiều bước** (hàm, service, job) trước khi ra màn hình.",
+        "Mỗi bước có điều kiện đầu vào và đầu ra rõ ràng. Kiểm tra chúng ở ranh giới giữa các bước cho biết lỗi nằm **trước hay sau** ranh giới đó."
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "vi-du",
+      "title": "Ví dụ có lời giải: tổng tiền đơn hàng sai",
+      "children": [
+        {
+          "c": "Code",
+          "file": "đơn hàng #1 (sku, số lượng, đơn giá)",
+          "code": "ao-thun , 2, 150000\nquan-jean, 1, 520000\ngiay, 1, 320000"
+        },
+        {
+          "c": "Terminal",
+          "text": "$ order-total order1.txt\nTổng: 840.000 ₫\n! Mong đợi: 1.026.000 ₫ (tạm tính 1.140.000 ₫, giảm 10%)"
+        },
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Viết hợp đồng cho từng bước",
+              "text": "parse → normalize → subtotal → discount → format. Mỗi bước có một hậu điều kiện kiểm tra được bằng code.",
+              "code": "assert len(items) == len(non_empty_lines)            # parse\nassert all(it.qty == raw.qty for it, raw in ...)     # normalize\nassert subtotal == sum(it.qty * it.price for it in items)  # subtotal\nassert total == (subtotal * 0.9 if subtotal >= 1_000_000 else subtotal)  # discount"
+            },
+            {
+              "title": "Bật assertion và chạy lại",
+              "text": "C1, C2 qua; **C3 hỏng**. Từ C3 trở đi đều hỏng theo, vì dữ liệu sai đã chảy xuống."
+            },
+            {
+              "title": "Fail fast",
+              "text": "Với assertion bật, chương trình dừng ngay ở bước subtotal thay vì in ra một con số sai ở cuối. Thông báo lỗi chỉ thẳng bước có bug.",
+              "code": "AssertionError: subtotal == Σ qty×price\n  subtotal = 840000, expected 1140000\n  at subtotal() order.py:41"
+            },
+            {
+              "title": "Nguyên nhân",
+              "text": "Vòng lặp của subtotal bắt đầu từ chỉ số 1, bỏ sót món đầu tiên (2 × 150.000 ₫)."
+            }
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Điểm kiểm tra",
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "C5"
+          ],
+          "rows": [
+            [
+              "Kết quả",
+              {
+                "t": "✓",
+                "tone": "success"
+              },
+              {
+                "t": "✓",
+                "tone": "success"
+              },
+              {
+                "t": "✗",
+                "tone": "danger"
+              },
+              {
+                "t": "✗",
+                "tone": "danger"
+              },
+              {
+                "t": "✗",
+                "tone": "danger"
+              }
+            ]
+          ]
+        },
+        {
+          "c": "Callout",
+          "tone": "warn",
+          "title": "Khi chỉ được đặt ít điểm kiểm tra",
+          "text": "Các điểm kiểm tra **đơn điệu**: hỏng ở một điểm thì mọi điểm sau cũng hỏng. Nên có thể chia đôi như git bisect: với 5 bước chỉ cần ⌈log₂ 5⌉ = 3 lần kiểm tra."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "tu-lam",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "Bisect",
+          "title": "Đơn hàng #2: tổng tiền thiếu",
+          "verb": "Bật assert & chạy",
+          "task": "Đơn: `but-bi, 10, 5000` · `so-tay, 2, 45000` · `balo, 1, 690000`. In ra **795.000 ₫**, mong đợi **830.000 ₫**. Chọn một điểm kiểm tra, bật assertion ở đó rồi chạy. Tìm bước đầu tiên làm hỏng hợp đồng.",
+          "items": [
+            {
+              "id": "c0",
+              "label": "Đầu vào",
+              "detail": "Chuỗi đơn hàng gốc: đã kiểm tra bằng mắt, đúng."
+            },
+            {
+              "id": "c1",
+              "label": "C1 · sau parse",
+              "detail": "Kiểm tra hậu điều kiện của parse: số món = số dòng không rỗng của đơn."
+            },
+            {
+              "id": "c2",
+              "label": "C2 · sau normalize",
+              "detail": "Kiểm tra hậu điều kiện của normalize: sku viết hoa, số lượng giữ nguyên."
+            },
+            {
+              "id": "c3",
+              "label": "C3 · sau subtotal",
+              "detail": "Kiểm tra hậu điều kiện của subtotal: tạm tính = Σ số lượng × đơn giá."
+            },
+            {
+              "id": "c4",
+              "label": "C4 · sau discount",
+              "detail": "Kiểm tra hậu điều kiện của discount: giảm 10% khi tạm tính ≥ 1.000.000 ₫."
+            },
+            {
+              "id": "c5",
+              "label": "C5 · sau format",
+              "detail": "Tổng tiền in ra sai: đã biết là lỗi."
+            }
+          ],
+          "firstBad": "c2"
+        },
+        {
+          "c": "Bisect",
+          "title": "Đơn hàng #3: không được giảm giá",
+          "verb": "Bật assert & chạy",
+          "task": "Đơn có tạm tính đúng **1.000.000 ₫** nhưng không được giảm 10%. Tìm bước có bug với ít lần kiểm tra nhất.",
+          "items": [
+            {
+              "id": "c0",
+              "label": "Đầu vào",
+              "detail": "Chuỗi đơn hàng gốc: đã kiểm tra bằng mắt, đúng."
+            },
+            {
+              "id": "c1",
+              "label": "C1 · sau parse",
+              "detail": "Kiểm tra hậu điều kiện của parse: số món = số dòng không rỗng của đơn."
+            },
+            {
+              "id": "c2",
+              "label": "C2 · sau normalize",
+              "detail": "Kiểm tra hậu điều kiện của normalize: sku viết hoa, số lượng giữ nguyên."
+            },
+            {
+              "id": "c3",
+              "label": "C3 · sau subtotal",
+              "detail": "Kiểm tra hậu điều kiện của subtotal: tạm tính = Σ số lượng × đơn giá."
+            },
+            {
+              "id": "c4",
+              "label": "C4 · sau discount",
+              "detail": "Kiểm tra hậu điều kiện của discount: giảm 10% khi tạm tính ≥ 1.000.000 ₫."
+            },
+            {
+              "id": "c5",
+              "label": "C5 · sau format",
+              "detail": "Tổng tiền in ra sai: đã biết là lỗi."
+            }
+          ],
+          "firstBad": "c4"
+        },
+        {
+          "c": "Quiz",
+          "items": [
+            {
+              "q": "Vì sao fail fast giúp debug nhanh hơn?",
+              "choices": [
+                "Chương trình chạy nhanh hơn",
+                "Lỗi lộ ra gần chỗ phát sinh, thay vì ở cuối sau khi dữ liệu sai đã lan",
+                "Không cần viết test nữa"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "C2 qua, C3 hỏng. Bug nằm ở đâu?",
+              "choices": [
+                "Bước parse",
+                "Bước subtotal (giữa C2 và C3)",
+                "Bước format"
+              ],
+              "answer": 1,
+              "why": "Đầu vào của subtotal còn đúng (C2), đầu ra đã sai (C3)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "ghi-nho",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Hợp đồng ở ranh giới",
+              "text": "Tiền điều kiện ở đầu hàm, hậu điều kiện ở cuối hàm: biết lỗi trước hay sau."
+            },
+            {
+              "title": "Assertion là tài liệu chạy được",
+              "text": "Viết ra điều bạn tin là đúng; máy sẽ báo khi nó sai."
+            },
+            {
+              "title": "Fail fast",
+              "text": "Dừng ngay khi có bất thường để lỗi không lan xa."
+            },
+            {
+              "title": "Làm lỗi lộ rõ",
+              "text": "Tạm siết điều kiện hoặc tạo input cực đoan để lỗi hiện ra dễ thấy hơn."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Effective Debugging · Item 3, 17, 43, 55."
+        }
+      ]
+    }
+  ]
+}

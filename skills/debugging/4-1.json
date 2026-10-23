@@ -1,0 +1,323 @@
+{
+  "title": "Race condition: tìm thứ tự chạy gây lỗi",
+  "summary": "Test lúc pass lúc fail mà code không đổi: tách thao tác thành từng bước máy, tìm thứ tự chạy làm mất một lần ghi, ghi lại để phát lại, rồi sửa cho mọi thứ tự đều đúng.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng",
+      "text": [
+        "Test chạy lại thì pass, CI thỉnh thoảng đỏ, lỗi biến mất khi thêm log hay chạy debugger.",
+        "Có dữ liệu dùng chung giữa nhiều thread / process / request đồng thời."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Tách `balance += x` thành bước máy",
+              "text": "Một dòng code là 3 bước: đọc vào thanh ghi, cộng, ghi lại. Thread khác có thể chen vào giữa bất kỳ hai bước nào.",
+              "code": "load balance → r\nr += 50\nstore r → balance"
+            },
+            {
+              "title": "Tìm một thứ tự gây lỗi",
+              "text": "A đọc 100, B cũng đọc 100, A ghi 150, B ghi 130: lần ghi của A bị B ghi đè mà B chưa từng thấy nó."
+            },
+            {
+              "title": "Đếm mọi thứ tự",
+              "text": "Hai thread × 3 bước có **20** thứ tự chạy; **18** thứ tự (90%) cho kết quả sai. Nhưng hệ điều hành hiếm khi cắt thread đúng giữa ba bước này, nên trên máy thật test chỉ thỉnh thoảng đỏ."
+            },
+            {
+              "title": "Ghi lại và phát lại",
+              "text": "Khi gặp thứ tự gây lỗi, ghi lại lịch chạy (schedule) để phát lại y hệt và debug như lỗi tuần tự. Cố định seed / cấu hình để lần chạy tái hiện được."
+            },
+            {
+              "title": "Sửa và kiểm chứng trên mọi thứ tự",
+              "text": "Bọc 3 bước bằng một lock (hoặc dùng phép cộng atomic): còn **2** thứ tự hợp lệ và **0** thứ tự sai."
+            }
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Chương trình",
+            "Số thứ tự chạy",
+            "Thứ tự sai"
+          ],
+          "rows": [
+            [
+              "2 thread, không lock",
+              "20",
+              {
+                "t": "18 (90%)",
+                "tone": "danger"
+              }
+            ],
+            [
+              "2 thread, có lock",
+              "2",
+              {
+                "t": "0",
+                "tone": "success"
+              }
+            ],
+            [
+              "3 thread, không lock",
+              "1680",
+              {
+                "t": "1674 (100%)",
+                "tone": "danger"
+              }
+            ]
+          ]
+        },
+        {
+          "c": "Threads",
+          "title": "Thử: hai lần nạp tiền",
+          "task": "Số dư 100, A nạp 50, B nạp 30, đúng phải ra 180. Chọn thread chạy từng bước sao cho kết quả sai.",
+          "goal": "race",
+          "vars": {
+            "balance": 100
+          },
+          "threads": [
+            {
+              "name": "A",
+              "steps": [
+                {
+                  "op": "load",
+                  "var": "balance"
+                },
+                {
+                  "op": "add",
+                  "value": 50
+                },
+                {
+                  "op": "store",
+                  "var": "balance"
+                }
+              ]
+            },
+            {
+              "name": "B",
+              "steps": [
+                {
+                  "op": "load",
+                  "var": "balance"
+                },
+                {
+                  "op": "add",
+                  "value": 30
+                },
+                {
+                  "op": "store",
+                  "var": "balance"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "balance": 180
+          }
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "Threads",
+          "title": "Ba thread trên một tài khoản",
+          "task": "Số dư 100: A nạp 50, B rút 30, C nạp 20; đúng phải ra 140. Tạo một thứ tự chạy làm mất ít nhất một lần ghi, rồi bấm \"Phát lại\" để xem lại đúng thứ tự đó.",
+          "goal": "race",
+          "vars": {
+            "balance": 100
+          },
+          "threads": [
+            {
+              "name": "A",
+              "steps": [
+                {
+                  "op": "load",
+                  "var": "balance"
+                },
+                {
+                  "op": "add",
+                  "value": 50
+                },
+                {
+                  "op": "store",
+                  "var": "balance"
+                }
+              ]
+            },
+            {
+              "name": "B",
+              "steps": [
+                {
+                  "op": "load",
+                  "var": "balance"
+                },
+                {
+                  "op": "add",
+                  "value": -30
+                },
+                {
+                  "op": "store",
+                  "var": "balance"
+                }
+              ]
+            },
+            {
+              "name": "C",
+              "steps": [
+                {
+                  "op": "load",
+                  "var": "balance"
+                },
+                {
+                  "op": "add",
+                  "value": 20
+                },
+                {
+                  "op": "store",
+                  "var": "balance"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "balance": 140
+          }
+        },
+        {
+          "c": "Threads",
+          "title": "Kiểm chứng bản đã sửa",
+          "task": "Bản có lock M bao quanh 3 bước. Thử mọi cách: bạn sẽ không tạo được kết quả sai, và bộ đếm cho thấy 0 thứ tự sai.",
+          "goal": "race",
+          "vars": {
+            "balance": 100
+          },
+          "threads": [
+            {
+              "name": "A",
+              "steps": [
+                {
+                  "op": "lock",
+                  "var": "M"
+                },
+                {
+                  "op": "load",
+                  "var": "balance"
+                },
+                {
+                  "op": "add",
+                  "value": 50
+                },
+                {
+                  "op": "store",
+                  "var": "balance"
+                },
+                {
+                  "op": "unlock",
+                  "var": "M"
+                }
+              ]
+            },
+            {
+              "name": "B",
+              "steps": [
+                {
+                  "op": "lock",
+                  "var": "M"
+                },
+                {
+                  "op": "load",
+                  "var": "balance"
+                },
+                {
+                  "op": "add",
+                  "value": 30
+                },
+                {
+                  "op": "store",
+                  "var": "balance"
+                },
+                {
+                  "op": "unlock",
+                  "var": "M"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "balance": 180
+          }
+        },
+        {
+          "c": "Quiz",
+          "title": "Chọn cách sửa",
+          "items": [
+            {
+              "q": "Cách nào loại bỏ lỗi trên **mọi** thứ tự chạy?",
+              "choices": [
+                "Thêm `sleep(10)` trước khi ghi",
+                "Chạy lại test nếu fail (retry)",
+                "Bọc load–add–store bằng một lock, hoặc dùng phép cộng atomic",
+                "Đánh dấu biến là `volatile`"
+              ],
+              "answer": 2,
+              "why": "Sleep và retry chỉ đổi xác suất; volatile không làm 3 bước thành một. Lock / atomic làm cả cụm không thể bị chen ngang."
+            },
+            {
+              "q": "Muốn unit test phần tính toán mà không phụ thuộc thread, nên làm gì?",
+              "choices": [
+                "Tách phần tính (số dư mới) thành hàm thuần, để lớp mỏng bên ngoài lo phần đồng bộ",
+                "Chạy test 1000 lần",
+                "Tắt đa luồng khi chạy test"
+              ],
+              "answer": 0,
+              "why": "Phần bất định gói trong một lớp mỏng; phần còn lại test được như code tuần tự."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Pass / fail thất thường",
+              "text": "Code không đổi mà kết quả đổi: nghĩ ngay tới thứ tự chạy, không phải \"test chập chờn\"."
+            },
+            {
+              "title": "Ghi lại để phát lại",
+              "text": "Một thứ tự gây lỗi được ghi lại thì debug được như lỗi tuần tự."
+            },
+            {
+              "title": "Kiểm chứng bằng số",
+              "text": "Sửa xong phải đúng trên mọi thứ tự, không chỉ ở lần chạy vừa rồi."
+            },
+            {
+              "title": "Công cụ chuyên dụng",
+              "text": "Race detector (ThreadSanitizer, Helgrind…) tìm các truy cập đồng thời không được bảo vệ mà không cần may mắn."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Effective Debugging · Item 52, 61, 62, 63."
+        }
+      ]
+    }
+  ]
+}
