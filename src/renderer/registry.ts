@@ -15,6 +15,14 @@ import Gallery from '../blocks/Gallery.svelte';
 import Questions from '../blocks/Questions.svelte';
 import Diagram from '../blocks/Diagram.svelte';
 import Matrix from '../blocks/Matrix.svelte';
+import Steps from '../blocks/Steps.svelte';
+import Terminal from '../blocks/Terminal.svelte';
+import Quiz from '../blocks/Quiz.svelte';
+import Bisect from '../blocks/Bisect.svelte';
+import Reduce from '../blocks/Reduce.svelte';
+import Shell from '../blocks/Shell.svelte';
+import Threads from '../blocks/Threads.svelte';
+import DebugTrace from '../blocks/DebugTrace.svelte';
 import StatCards from '../blocks/StatCards.svelte';
 import FilterBar from '../blocks/FilterBar.svelte';
 import DataTable from '../blocks/DataTable.svelte';
@@ -25,5 +33,6 @@ import Form from '../blocks/Form.svelte';
 export const registry: Record<BlockName, Component<any>> = {
   Grid, Section, Ticket, Part,
   Prose, Callout, Cards, Table, Code, List, Gallery, Questions, Diagram, Matrix,
+  Steps, Terminal, Quiz, Bisect, Reduce, Shell, Threads, DebugTrace,
   StatCards, FilterBar, DataTable, DetailPanel, Form,
 };
