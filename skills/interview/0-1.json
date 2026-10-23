@@ -1,0 +1,317 @@
+{
+  "title": "Lộ trình & cách học",
+  "summary": "Cách dùng sách bài tập này theo lộ trình Coding Interview University: mỗi ngày một chủ đề, tự cài đặt lại, luyện bài ngay trong lúc học.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "Bạn muốn chuẩn bị phỏng vấn kỹ sư phần mềm (vòng thuật toán / cấu trúc dữ liệu) một cách có hệ thống thay vì giải bài ngẫu nhiên.",
+        "Bạn đã biết lập trình cơ bản (biến, vòng lặp, hàm) và có vài tháng để học đều."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải: một ngày học",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Chọn chủ đề tiếp theo trong lộ trình",
+              "text": "Đi theo thứ tự: chủ đề sau dùng kiến thức chủ đề trước (cây cần đệ quy và stack/queue, đồ thị cần cả hai)."
+            },
+            {
+              "title": "Hiểu ý tưởng",
+              "text": "Đọc / xem giải thích, rồi dùng block mô phỏng của bài để tự đi từng bước."
+            },
+            {
+              "title": "Tự cài đặt lại bằng ngôn ngữ của bạn",
+              "text": "Không cần thuộc lòng code; cần hiểu đủ để tự viết lại từ đầu, kèm vài test nhỏ."
+            },
+            {
+              "title": "Làm phần Tự làm và vài bài luyện cùng chủ đề",
+              "text": "Luyện bài ngay khi đang học, đừng đợi học xong hết mới luyện."
+            },
+            {
+              "title": "Ghi thẻ ôn (flashcard)",
+              "text": "Mỗi ý quan trọng một thẻ ngắn (ví dụ: \"tìm trong BST cân bằng: O(log n)\"); ôn lại thẻ hằng ngày."
+            }
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Bài",
+            "Phần",
+            "Chủ đề"
+          ],
+          "rows": [
+            [
+              {
+                "t": "[0.1](/skills/interview/0-1/)",
+                "mono": true
+              },
+              "0 · Bắt đầu",
+              "Lộ trình & cách học"
+            ],
+            [
+              {
+                "t": "[0.2](/skills/interview/0-2/)",
+                "mono": true
+              },
+              "0 · Bắt đầu",
+              "Big-O: đo độ phức tạp"
+            ],
+            [
+              {
+                "t": "[1.1](/skills/interview/1-1/)",
+                "mono": true
+              },
+              "1 · Cấu trúc dữ liệu",
+              "Array & mảng động"
+            ],
+            [
+              {
+                "t": "[1.2](/skills/interview/1-2/)",
+                "mono": true
+              },
+              "1 · Cấu trúc dữ liệu",
+              "Linked list"
+            ],
+            [
+              {
+                "t": "[1.3](/skills/interview/1-3/)",
+                "mono": true
+              },
+              "1 · Cấu trúc dữ liệu",
+              "Stack & queue"
+            ],
+            [
+              {
+                "t": "[1.4](/skills/interview/1-4/)",
+                "mono": true
+              },
+              "1 · Cấu trúc dữ liệu",
+              "Hash table"
+            ],
+            [
+              {
+                "t": "[2.1](/skills/interview/2-1/)",
+                "mono": true
+              },
+              "2 · Kiến thức thêm",
+              "Binary search"
+            ],
+            [
+              {
+                "t": "[2.2](/skills/interview/2-2/)",
+                "mono": true
+              },
+              "2 · Kiến thức thêm",
+              "Bitwise operations"
+            ],
+            [
+              {
+                "t": "[3.1](/skills/interview/3-1/)",
+                "mono": true
+              },
+              "3 · Cây",
+              "Cây & các cách duyệt"
+            ],
+            [
+              {
+                "t": "[3.2](/skills/interview/3-2/)",
+                "mono": true
+              },
+              "3 · Cây",
+              "Binary search tree"
+            ],
+            [
+              {
+                "t": "[3.3](/skills/interview/3-3/)",
+                "mono": true
+              },
+              "3 · Cây",
+              "Heap & priority queue"
+            ],
+            [
+              {
+                "t": "[4.1](/skills/interview/4-1/)",
+                "mono": true
+              },
+              "4 · Sắp xếp",
+              "Sắp xếp O(n²): selection & insertion"
+            ],
+            [
+              {
+                "t": "[4.2](/skills/interview/4-2/)",
+                "mono": true
+              },
+              "4 · Sắp xếp",
+              "Sắp xếp O(n log n): merge, quick, heap"
+            ],
+            [
+              {
+                "t": "[5.1](/skills/interview/5-1/)",
+                "mono": true
+              },
+              "5 · Đồ thị",
+              "Biểu diễn đồ thị"
+            ],
+            [
+              {
+                "t": "[5.2](/skills/interview/5-2/)",
+                "mono": true
+              },
+              "5 · Đồ thị",
+              "BFS & DFS"
+            ],
+            [
+              {
+                "t": "[6.1](/skills/interview/6-1/)",
+                "mono": true
+              },
+              "6 · Even More Knowledge",
+              "Đệ quy"
+            ],
+            [
+              {
+                "t": "[6.2](/skills/interview/6-2/)",
+                "mono": true
+              },
+              "6 · Even More Knowledge",
+              "Dynamic programming"
+            ],
+            [
+              {
+                "t": "[6.3](/skills/interview/6-3/)",
+                "mono": true
+              },
+              "6 · Even More Knowledge",
+              "Trie & tìm chuỗi"
+            ],
+            [
+              {
+                "t": "[6.4](/skills/interview/6-4/)",
+                "mono": true
+              },
+              "6 · Even More Knowledge",
+              "Cache, process & thread"
+            ],
+            [
+              {
+                "t": "[6.5](/skills/interview/6-5/)",
+                "mono": true
+              },
+              "6 · Even More Knowledge",
+              "Số & ký tự: floating point, Unicode, endianness"
+            ],
+            [
+              {
+                "t": "[7.1](/skills/interview/7-1/)",
+                "mono": true
+              },
+              "7 · Ôn tập & phỏng vấn",
+              "Quy trình giải bài khi phỏng vấn"
+            ],
+            [
+              {
+                "t": "[7.2](/skills/interview/7-2/)",
+                "mono": true
+              },
+              "7 · Ôn tập & phỏng vấn",
+              "Ôn tập cuối"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "Quiz",
+          "title": "Cách học",
+          "items": [
+            {
+              "q": "Học xong chủ đề \"linked list\", việc nên làm tiếp theo là gì?",
+              "choices": [
+                "Chuyển ngay sang chủ đề sau",
+                "Tự viết lại linked list và giải vài bài luyện dùng nó",
+                "Học thuộc code mẫu",
+                "Đợi học xong mọi chủ đề rồi mới luyện"
+              ],
+              "answer": 1,
+              "why": "Tự cài đặt + luyện ngay giúp nhớ lâu và biết khi nào dùng."
+            },
+            {
+              "q": "Vì sao nên luyện viết code trên giấy / bảng?",
+              "choices": [
+                "Để code đẹp hơn",
+                "Vì nhiều buổi phỏng vấn không có IDE, autocomplete hay chạy thử",
+                "Để viết nhanh hơn",
+                "Không cần thiết"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Một thẻ ôn tốt trông như thế nào?",
+              "choices": [
+                "Chép cả trang lý thuyết",
+                "Một câu hỏi ngắn và một câu trả lời ngắn, ví dụ \"heap: lấy min tốn bao lâu? → O(1), xoá min O(log n)\"",
+                "Chỉ có tên chủ đề",
+                "Code đầy đủ của thuật toán"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Chọn ngôn ngữ nào cho phỏng vấn?",
+              "choices": [
+                "Ngôn ngữ mới nhất",
+                "Một ngôn ngữ bạn thành thạo và quen thư viện chuẩn của nó",
+                "Đổi ngôn ngữ cho mỗi bài",
+                "Ngôn ngữ người phỏng vấn dùng, dù bạn chưa biết"
+              ],
+              "answer": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Một ngày một chủ đề",
+              "text": "Hiểu → tự cài đặt → luyện bài → ghi thẻ ôn."
+            },
+            {
+              "title": "Không học thuộc",
+              "text": "Cần hiểu đủ để tự viết lại; câu trả lời phỏng vấn đến từ hiểu, không từ trí nhớ."
+            },
+            {
+              "title": "Luyện trong lúc học",
+              "text": "Giải bài ngay sau mỗi chủ đề để biết cấu trúc nào hợp bài nào."
+            },
+            {
+              "title": "Ôn lặp lại",
+              "text": "Bạn sẽ quên; thẻ ôn và ôn tập cuối lộ trình kéo kiến thức quay lại."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: The Study Plan, The Daily Plan, Don’t Make My Mistakes. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}

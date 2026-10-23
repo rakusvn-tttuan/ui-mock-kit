@@ -1,0 +1,210 @@
+{
+  "title": "CS Interview: sách bài tập theo Coding Interview University",
+  "summary": "Luyện cấu trúc dữ liệu và thuật toán cho phỏng vấn kỹ sư phần mềm, theo thứ tự của lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0): Big-O, mảng, danh sách, hash, cây, heap, sắp xếp, đồ thị, đệ quy, DP… Mỗi bài có mô phỏng từng bước và bài tự làm được chấm ngay.",
+  "tracks": [
+    {
+      "title": "0 · Bắt đầu",
+      "goal": "Biết lộ trình, cách học mỗi ngày và cách đo độ phức tạp",
+      "lessons": [
+        {
+          "id": "0.1",
+          "title": "Lộ trình & cách học",
+          "deps": []
+        },
+        {
+          "id": "0.2",
+          "title": "Big-O: đo độ phức tạp",
+          "deps": [
+            "0.1"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "1 · Cấu trúc dữ liệu",
+      "goal": "Cài đặt và chọn đúng cấu trúc cơ bản",
+      "lessons": [
+        {
+          "id": "1.1",
+          "title": "Array & mảng động",
+          "deps": [
+            "0.2"
+          ]
+        },
+        {
+          "id": "1.2",
+          "title": "Linked list",
+          "deps": [
+            "1.1"
+          ]
+        },
+        {
+          "id": "1.3",
+          "title": "Stack & queue",
+          "deps": [
+            "1.1"
+          ]
+        },
+        {
+          "id": "1.4",
+          "title": "Hash table",
+          "deps": [
+            "1.1"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "2 · Kiến thức thêm",
+      "goal": "Hai kỹ thuật dùng khắp nơi",
+      "lessons": [
+        {
+          "id": "2.1",
+          "title": "Binary search",
+          "deps": [
+            "1.1"
+          ]
+        },
+        {
+          "id": "2.2",
+          "title": "Bitwise operations",
+          "deps": [
+            "0.2"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "3 · Cây",
+      "goal": "Duyệt cây, BST và heap",
+      "lessons": [
+        {
+          "id": "3.1",
+          "title": "Cây & các cách duyệt",
+          "deps": [
+            "1.3"
+          ]
+        },
+        {
+          "id": "3.2",
+          "title": "Binary search tree",
+          "deps": [
+            "3.1",
+            "2.1"
+          ]
+        },
+        {
+          "id": "3.3",
+          "title": "Heap & priority queue",
+          "deps": [
+            "3.1"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4 · Sắp xếp",
+      "goal": "Hiểu và so sánh các thuật toán sắp xếp",
+      "lessons": [
+        {
+          "id": "4.1",
+          "title": "Sắp xếp O(n²): selection & insertion",
+          "deps": [
+            "1.1"
+          ]
+        },
+        {
+          "id": "4.2",
+          "title": "Sắp xếp O(n log n): merge, quick, heap",
+          "deps": [
+            "4.1",
+            "3.3"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "5 · Đồ thị",
+      "goal": "Biểu diễn đồ thị và duyệt BFS / DFS",
+      "lessons": [
+        {
+          "id": "5.1",
+          "title": "Biểu diễn đồ thị",
+          "deps": [
+            "1.2"
+          ]
+        },
+        {
+          "id": "5.2",
+          "title": "BFS & DFS",
+          "deps": [
+            "5.1",
+            "1.3"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "6 · Even More Knowledge",
+      "goal": "Đệ quy, DP, chuỗi và kiến thức máy tính hay bị hỏi",
+      "lessons": [
+        {
+          "id": "6.1",
+          "title": "Đệ quy",
+          "deps": [
+            "3.1"
+          ]
+        },
+        {
+          "id": "6.2",
+          "title": "Dynamic programming",
+          "deps": [
+            "6.1"
+          ]
+        },
+        {
+          "id": "6.3",
+          "title": "Trie & tìm chuỗi",
+          "deps": [
+            "3.1"
+          ]
+        },
+        {
+          "id": "6.4",
+          "title": "Cache, process & thread",
+          "deps": [
+            "1.4"
+          ]
+        },
+        {
+          "id": "6.5",
+          "title": "Số & ký tự: floating point, Unicode, endianness",
+          "deps": [
+            "2.2"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "7 · Ôn tập & phỏng vấn",
+      "goal": "Quy trình giải bài khi phỏng vấn và ôn tập cuối",
+      "lessons": [
+        {
+          "id": "7.1",
+          "title": "Quy trình giải bài khi phỏng vấn",
+          "deps": [
+            "1.4",
+            "2.1"
+          ]
+        },
+        {
+          "id": "7.2",
+          "title": "Ôn tập cuối",
+          "deps": [
+            "7.1"
+          ]
+        }
+      ]
+    }
+  ]
+}

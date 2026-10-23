@@ -1,0 +1,599 @@
+{
+  "title": "Big-O: đo độ phức tạp",
+  "summary": "Đếm số bước theo n, bỏ hằng số và hạng nhỏ: O(1), O(log n), O(n), O(n log n), O(n²). Số trên biểu đồ được đếm bằng cách chạy thật.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "Khi so sánh hai cách giải, hay khi người phỏng vấn hỏi \"độ phức tạp thời gian / bộ nhớ là gì?\".",
+        "Khi cần đoán code có chạy kịp với n = 10⁶ hay không trước khi viết."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải: đếm bước khi n tăng",
+      "children": [
+        {
+          "c": "Code",
+          "code": "function sum(a) {        // O(n): một vòng lặp qua n phần tử\n  let s = 0;\n  for (const x of a) s += x;\n  return s;\n}\n\nfunction hasDup(a) {     // O(n²): hai vòng lặp lồng nhau\n  for (let i = 0; i < a.length; i++)\n    for (let j = i + 1; j < a.length; j++)\n      if (a[i] === a[j]) return true;\n  return false;\n}"
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "n",
+            "O(1)",
+            "O(log n)",
+            "O(n)",
+            "O(n log n) (merge sort)",
+            "O(n²)"
+          ],
+          "rows": [
+            [
+              {
+                "t": "8",
+                "mono": true
+              },
+              {
+                "t": "1",
+                "mono": true
+              },
+              {
+                "t": "3",
+                "mono": true
+              },
+              {
+                "t": "8",
+                "mono": true
+              },
+              {
+                "t": "17",
+                "mono": true
+              },
+              {
+                "t": "64",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "16",
+                "mono": true
+              },
+              {
+                "t": "1",
+                "mono": true
+              },
+              {
+                "t": "4",
+                "mono": true
+              },
+              {
+                "t": "16",
+                "mono": true
+              },
+              {
+                "t": "47",
+                "mono": true
+              },
+              {
+                "t": "256",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "32",
+                "mono": true
+              },
+              {
+                "t": "1",
+                "mono": true
+              },
+              {
+                "t": "5",
+                "mono": true
+              },
+              {
+                "t": "32",
+                "mono": true
+              },
+              {
+                "t": "123",
+                "mono": true
+              },
+              {
+                "t": "1.024",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "64",
+                "mono": true
+              },
+              {
+                "t": "1",
+                "mono": true
+              },
+              {
+                "t": "6",
+                "mono": true
+              },
+              {
+                "t": "64",
+                "mono": true
+              },
+              {
+                "t": "308",
+                "mono": true
+              },
+              {
+                "t": "4.096",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "128",
+                "mono": true
+              },
+              {
+                "t": "1",
+                "mono": true
+              },
+              {
+                "t": "7",
+                "mono": true
+              },
+              {
+                "t": "128",
+                "mono": true
+              },
+              {
+                "t": "744",
+                "mono": true
+              },
+              {
+                "t": "16.384",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "256",
+                "mono": true
+              },
+              {
+                "t": "1",
+                "mono": true
+              },
+              {
+                "t": "8",
+                "mono": true
+              },
+              {
+                "t": "256",
+                "mono": true
+              },
+              {
+                "t": "1.717",
+                "mono": true
+              },
+              {
+                "t": "65.536",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "512",
+                "mono": true
+              },
+              {
+                "t": "1",
+                "mono": true
+              },
+              {
+                "t": "9",
+                "mono": true
+              },
+              {
+                "t": "512",
+                "mono": true
+              },
+              {
+                "t": "3.932",
+                "mono": true
+              },
+              {
+                "t": "262.144",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "1.024",
+                "mono": true
+              },
+              {
+                "t": "1",
+                "mono": true
+              },
+              {
+                "t": "10",
+                "mono": true
+              },
+              {
+                "t": "1.024",
+                "mono": true
+              },
+              {
+                "t": "8.935",
+                "mono": true
+              },
+              {
+                "t": "1.048.576",
+                "mono": true
+              }
+            ]
+          ]
+        },
+        {
+          "c": "LineChart",
+          "title": "Số bước đếm được theo n",
+          "xLabel": "n",
+          "yLabel": "số bước",
+          "log": true,
+          "series": [
+            {
+              "label": "O(1)",
+              "points": [
+                [
+                  8,
+                  1
+                ],
+                [
+                  16,
+                  1
+                ],
+                [
+                  32,
+                  1
+                ],
+                [
+                  64,
+                  1
+                ],
+                [
+                  128,
+                  1
+                ],
+                [
+                  256,
+                  1
+                ],
+                [
+                  512,
+                  1
+                ],
+                [
+                  1024,
+                  1
+                ]
+              ]
+            },
+            {
+              "label": "O(log n)",
+              "points": [
+                [
+                  8,
+                  3
+                ],
+                [
+                  16,
+                  4
+                ],
+                [
+                  32,
+                  5
+                ],
+                [
+                  64,
+                  6
+                ],
+                [
+                  128,
+                  7
+                ],
+                [
+                  256,
+                  8
+                ],
+                [
+                  512,
+                  9
+                ],
+                [
+                  1024,
+                  10
+                ]
+              ]
+            },
+            {
+              "label": "O(n)",
+              "points": [
+                [
+                  8,
+                  8
+                ],
+                [
+                  16,
+                  16
+                ],
+                [
+                  32,
+                  32
+                ],
+                [
+                  64,
+                  64
+                ],
+                [
+                  128,
+                  128
+                ],
+                [
+                  256,
+                  256
+                ],
+                [
+                  512,
+                  512
+                ],
+                [
+                  1024,
+                  1024
+                ]
+              ]
+            },
+            {
+              "label": "O(n log n) (merge sort)",
+              "points": [
+                [
+                  8,
+                  17
+                ],
+                [
+                  16,
+                  47
+                ],
+                [
+                  32,
+                  123
+                ],
+                [
+                  64,
+                  308
+                ],
+                [
+                  128,
+                  744
+                ],
+                [
+                  256,
+                  1717
+                ],
+                [
+                  512,
+                  3932
+                ],
+                [
+                  1024,
+                  8935
+                ]
+              ]
+            },
+            {
+              "label": "O(n²)",
+              "points": [
+                [
+                  8,
+                  64
+                ],
+                [
+                  16,
+                  256
+                ],
+                [
+                  32,
+                  1024
+                ],
+                [
+                  64,
+                  4096
+                ],
+                [
+                  128,
+                  16384
+                ],
+                [
+                  256,
+                  65536
+                ],
+                [
+                  512,
+                  262144
+                ],
+                [
+                  1024,
+                  1048576
+                ]
+              ]
+            }
+          ],
+          "caption": "Trục y dạng log: mỗi vạch gấp 10 lần. O(n²) tách xa rất nhanh."
+        },
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Bỏ hằng số",
+              "text": "`3n + 5` và `n` cùng là O(n): khi n lớn, hệ số không đổi hình dạng tăng trưởng."
+            },
+            {
+              "title": "Giữ hạng lớn nhất",
+              "text": "`n² + n` là O(n²)."
+            },
+            {
+              "title": "Ước lượng thời gian",
+              "text": "Máy làm cỡ 10⁹ bước/giây. Với n = 10⁶: O(n log n) ≈ 19.931.569 bước ≈ 0.02 giây; O(n²) = 10¹² bước ≈ 17 phút."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "Quiz",
+          "title": "Độ phức tạp của đoạn code",
+          "items": [
+            {
+              "q": "`for (let i = 1; i < n; i *= 2) work();`",
+              "choices": [
+                "O(n)",
+                "O(log n)",
+                "O(n log n)",
+                "O(1)"
+              ],
+              "answer": 1,
+              "why": "i gấp đôi mỗi vòng: số vòng là log₂ n."
+            },
+            {
+              "q": "`for i in 0..n: for j in 0..10: work()`",
+              "choices": [
+                "O(n²)",
+                "O(10n) = O(n)",
+                "O(log n)",
+                "O(n log n)"
+              ],
+              "answer": 1,
+              "why": "Vòng trong có số lần cố định (10), là hằng số."
+            },
+            {
+              "q": "`for i in 0..n: for j in i..n: work()`",
+              "choices": [
+                "O(n)",
+                "O(n log n)",
+                "O(n²)",
+                "O(n³)"
+              ],
+              "answer": 2,
+              "why": "Tổng n + (n−1) + … + 1 = n(n+1)/2."
+            },
+            {
+              "q": "Tra phần tử theo chỉ số trong mảng",
+              "choices": [
+                "O(1)",
+                "O(log n)",
+                "O(n)",
+                "O(n²)"
+              ],
+              "answer": 0
+            },
+            {
+              "q": "Gọi đệ quy chia đôi bài toán và trộn lại trong O(n) mỗi tầng (như merge sort)",
+              "choices": [
+                "O(n)",
+                "O(n log n)",
+                "O(n²)",
+                "O(log n)"
+              ],
+              "answer": 1,
+              "why": "log n tầng × O(n) mỗi tầng."
+            },
+            {
+              "q": "Bộ nhớ phụ của `hasDup` ở trên",
+              "choices": [
+                "O(1)",
+                "O(n)",
+                "O(n²)",
+                "O(log n)"
+              ],
+              "answer": 0,
+              "why": "Chỉ dùng vài biến chỉ số."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Ký hiệu",
+            "Tên",
+            "Ví dụ"
+          ],
+          "rows": [
+            [
+              "O(1)",
+              "hằng số",
+              "truy cập mảng theo chỉ số, hash table (trung bình)"
+            ],
+            [
+              "O(log n)",
+              "logarit",
+              "binary search, thao tác trên cây cân bằng"
+            ],
+            [
+              "O(n)",
+              "tuyến tính",
+              "duyệt mảng, tìm tuần tự"
+            ],
+            [
+              "O(n log n)",
+              "",
+              "merge sort, heap sort, quick sort (trung bình)"
+            ],
+            [
+              "O(n²)",
+              "bậc hai",
+              "hai vòng lồng nhau, selection / insertion sort"
+            ],
+            [
+              "O(2ⁿ)",
+              "mũ",
+              "thử mọi tập con, Fibonacci đệ quy ngây thơ"
+            ]
+          ]
+        },
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Big-O = cận trên",
+              "text": "Nói về tăng trưởng khi n lớn, không phải thời gian chính xác."
+            },
+            {
+              "title": "Thời gian và bộ nhớ",
+              "text": "Luôn trả lời cả hai khi được hỏi độ phức tạp."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: Algorithmic complexity / Big-O / Asymptotic analysis. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}
