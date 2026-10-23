@@ -1,0 +1,67 @@
+---
+// /skills/<id>/: one skill's learning path — tracks with their goal and lessons in order.
+import SkillLayout from '../../../layouts/SkillLayout.astro';
+import { loadSkills, navOf, type Skill } from '../../../renderer/skills.ts';
+import { inline } from '../../../lib/inline.ts';
+
+export function getStaticPaths() {
+  const skills = loadSkills(import.meta.env.BASE_URL);
+  return skills.map((skill) => ({ params: { skill: skill.id }, props: { skill, nav: navOf(skills) } }));
+}
+
+const { skill, nav } = Astro.props as { skill: Skill; nav: ReturnType<typeof navOf> };
+const { spec } = skill;
+const byId = new Map(skill.lessons.map((l) => [l.id, l]));
+---
+<SkillLayout title={spec.title} nav={nav} skill={skill.id}>
+  <div class="page">
+    <header>
+      <div class="eyebrow"><a href={`${import.meta.env.BASE_URL}skills/`}>Skills</a></div>
+      <h1>{spec.title}</h1>
+      {spec.summary && <p class="lede" set:html={inline(spec.summary)} />}
+      <p class="muted">{skill.lessons.length} bài · học theo thứ tự từ trên xuống; mỗi bài ghi rõ bài cần học trước.</p>
+    </header>
+    {spec.tracks.map((t, i) => (
+      <section>
+        <h2>{t.title}</h2>
+        {t.goal && <p class="goal">Mục tiêu: {t.goal}</p>}
+        <ol>
+          {skill.lessons.filter((l) => l.track === i).map((l) => (
+            <li class:list={{ soon: !l.ready }}>
+              <a href={l.href}>
+                <span class="id">{l.id}</span>
+                <span class="title">{l.title}</span>
+                <span class="status">{l.ready ? 'Mở bài →' : 'Sắp có'}</span>
+              </a>
+              <span class="deps">
+                {l.deps.length
+                  ? <>Cần: {l.deps.map((d, j) => <>{j > 0 && ', '}<a href={byId.get(d)?.href}>{d}</a></>)}</>
+                  : 'Không cần bài trước'}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </div>
+</SkillLayout>
+
+<style>
+  .page { padding: var(--s-6) var(--s-5) 80px; max-width: 1100px; display: grid; gap: var(--s-5); }
+  header { display: grid; gap: 10px; }
+  .eyebrow { font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; }
+  .eyebrow a { color: var(--c-primary); text-decoration: none; }
+  h1 { font-size: var(--fs-2xl); line-height: 1.25; }
+  h2 { font-size: var(--fs-xl); margin-bottom: var(--s-2); }
+  .lede { max-width: 68ch; }
+  .muted, .goal { color: var(--c-text-muted); font-size: var(--fs-sm); }
+  .goal { margin-bottom: var(--s-3); }
+  ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s-3); }
+  li { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius); padding: var(--s-3) var(--s-4); display: grid; gap: var(--s-1); }
+  li:hover { border-color: var(--c-primary); }
+  li.soon { opacity: 0.6; }
+  li > a { display: grid; gap: 2px; text-decoration: none; color: var(--c-text); }
+  .id { font: 700 var(--fs-sm) var(--font-mono); color: var(--c-primary); }
+  .title { font-weight: 600; }
+  .status, .deps { font-size: 13px; color: var(--c-text-muted); }
+</style>

@@ -1,0 +1,196 @@
+{
+  "title": "ML Viz: LLM & model video từng khối",
+  "summary": "Đi từng khối trong LLM và model image/video: tokenization, attention, transformer block, sampling, VAE, diffusion, DiT, CFG… Mọi con số được tính thật bằng toy model chạy trong trình duyệt.",
+  "app": "app.html",
+  "source": "../ml-viz",
+  "importedAt": "2026-10-23",
+  "tracks": [
+    {
+      "title": "0 · Nền tảng",
+      "lessons": [
+        {
+          "id": "0.1",
+          "title": "Vector, nhân ma trận, softmax",
+          "deps": [],
+          "ready": true
+        },
+        {
+          "id": "0.2",
+          "title": "Loss & gradient descent",
+          "deps": [
+            "0.1"
+          ],
+          "ready": true
+        }
+      ]
+    },
+    {
+      "title": "A · LLM (text → text)",
+      "lessons": [
+        {
+          "id": "A1",
+          "title": "Tokenization (BPE)",
+          "deps": [],
+          "ready": true
+        },
+        {
+          "id": "A2",
+          "title": "Embedding & vị trí (RoPE)",
+          "deps": [
+            "A1",
+            "0.1"
+          ],
+          "ready": true
+        },
+        {
+          "id": "A3",
+          "title": "Self-attention (Q·K·V, causal mask)",
+          "deps": [
+            "A2"
+          ],
+          "ready": true
+        },
+        {
+          "id": "A4",
+          "title": "Transformer block (multi-head, MLP, residual, norm)",
+          "deps": [
+            "A3"
+          ],
+          "ready": true
+        },
+        {
+          "id": "A5",
+          "title": "Logits & sampling (temperature, top-k/p)",
+          "deps": [
+            "A4"
+          ],
+          "ready": true
+        },
+        {
+          "id": "A6",
+          "title": "Vòng lặp sinh chữ & KV cache",
+          "deps": [
+            "A5"
+          ],
+          "ready": true
+        },
+        {
+          "id": "A7",
+          "title": "Training next-token (cross-entropy)",
+          "deps": [
+            "A5",
+            "0.2"
+          ],
+          "ready": true
+        }
+      ]
+    },
+    {
+      "title": "B · Cầu nối",
+      "lessons": [
+        {
+          "id": "B1",
+          "title": "Ảnh thành token: patchify (ViT)",
+          "deps": [
+            "A4"
+          ],
+          "ready": true
+        },
+        {
+          "id": "B2",
+          "title": "Text encoder & cross-attention",
+          "deps": [
+            "A3"
+          ],
+          "ready": true
+        }
+      ]
+    },
+    {
+      "title": "C · Image / Video",
+      "lessons": [
+        {
+          "id": "C1",
+          "title": "Autoencoder / VAE: không gian latent",
+          "deps": [
+            "0.2"
+          ],
+          "ready": true
+        },
+        {
+          "id": "C2",
+          "title": "Diffusion thuận: thêm nhiễu",
+          "deps": [
+            "C1"
+          ],
+          "ready": true
+        },
+        {
+          "id": "C3",
+          "title": "Khử nhiễu ngược & flow matching",
+          "deps": [
+            "C2"
+          ],
+          "ready": true
+        },
+        {
+          "id": "C4",
+          "title": "DiT: Transformer khử nhiễu (adaLN)",
+          "deps": [
+            "B1",
+            "C3"
+          ],
+          "ready": true
+        },
+        {
+          "id": "C5",
+          "title": "Classifier-free guidance",
+          "deps": [
+            "B2",
+            "C4"
+          ],
+          "ready": true
+        },
+        {
+          "id": "C6",
+          "title": "Chiều thời gian: 3D VAE, attention không-thời gian",
+          "deps": [
+            "C4"
+          ],
+          "ready": true
+        },
+        {
+          "id": "C7",
+          "title": "Image-to-video: điều kiện frame đầu",
+          "deps": [
+            "C6"
+          ],
+          "ready": true
+        },
+        {
+          "id": "C8",
+          "title": "Toàn bộ pipeline",
+          "deps": [
+            "C1",
+            "C7"
+          ],
+          "ready": true
+        }
+      ]
+    },
+    {
+      "title": "D · So sánh",
+      "lessons": [
+        {
+          "id": "D1",
+          "title": "Hai hướng lai: video tự hồi quy & text diffusion",
+          "deps": [
+            "A6",
+            "C3"
+          ],
+          "ready": true
+        }
+      ]
+    }
+  ]
+}

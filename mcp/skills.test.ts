@@ -1,0 +1,47 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { readLessonProject } from './skills.ts';
+
+function project(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'lesson-project-'));
+  const file = (path: string, text: string) => {
+    mkdirSync(join(dir, path, '..'), { recursive: true });
+    writeFileSync(join(dir, path), text);
+  };
+  file('package.json', '{ "name": "demo-viz" }');
+  file('src/app/curriculum.ts', `export interface Track { title: string }
+export const CURRICULUM = [
+  { title: 'A', goal: 'g', lessons: [{ id: '0.1', title: 'one', deps: [] }, { id: 'A1', title: 'two', deps: ['0.1'] }] },
+];`);
+  file('src/lessons/registry.ts', `import { lesson as f01 } from './f01-one';
+import { lesson as a1 } from './a1-two';
+const ALL = {
+  '0.1': f01,
+  A1: a1,
+};`);
+  file('src/lessons/f01-one/index.ts', 'export const lesson: LessonModule = { id: "0.1" };');
+  file('src/lessons/a1-two/index.ts', 'export const lesson: LessonModule | null = null;');
+  return dir;
+}
+
+test('reads tracks from the curriculum and readiness from the registry', async () => {
+  const dir = project();
+  try {
+    const { name, html, tracks } = await readLessonProject(dir);
+    assert.equal(name, 'demo-viz');
+    assert.equal(html, join(dir, 'out', 'demo-viz.html'));
+    assert.deepEqual(tracks, [{
+      title: 'A',
+      goal: 'g',
+      lessons: [
+        { id: '0.1', title: 'one', deps: [], ready: true },
+        { id: 'A1', title: 'two', deps: ['0.1'], ready: false },
+      ],
+    }]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
