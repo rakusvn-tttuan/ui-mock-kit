@@ -1,0 +1,82 @@
+// File access for skills: manifests in skills/<id>.json, built apps in public/skills/<id>/,
+// and reading a lesson project (ml-viz / test-viz layout) to import it. Shared by the scripts.
+import { existsSync } from 'node:fs';
+import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { validateSkill, type SkillSpec, type SkillValidation } from '../src/catalog/index.ts';
+import { ROOT } from './repo.ts';
+
+export const SKILLS = join(ROOT, 'skills');
+const APPS = join(ROOT, 'public', 'skills');
+const ID = /^[a-z0-9][a-z0-9-]*$/;
+
+function checkId(id: string): string {
+  if (!ID.test(id)) throw new Error(`invalid skill id "${id}" (use lowercase letters, digits and -)`);
+  return id;
+}
+
+export async function listSkills(): Promise<string[]> {
+  const files = await readdir(SKILLS).catch(() => []);
+  return files.filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort();
+}
+
+export async function readSkill(id: string): Promise<unknown> {
+  return JSON.parse(await readFile(join(SKILLS, `${checkId(id)}.json`), 'utf8'));
+}
+
+/** Manifest validation + the app file it points at must exist. */
+export function checkSkill(spec: unknown, id: string): SkillValidation {
+  const result = validateSkill(spec);
+  if (!result.ok) return result;
+  const app = join(APPS, checkId(id), result.skill.app);
+  return existsSync(app) ? result : { ok: false, errors: [`app: "public/skills/${id}/${result.skill.app}" not found`] };
+}
+
+export async function writeSkill(id: string, spec: SkillSpec): Promise<void> {
+  await mkdir(SKILLS, { recursive: true });
+  await writeFile(join(SKILLS, `${checkId(id)}.json`), `${JSON.stringify(spec, null, 2)}\n`);
+}
+
+export async function copyApp(id: string, from: string, name = 'app.html'): Promise<string> {
+  const dir = join(APPS, checkId(id));
+  await mkdir(dir, { recursive: true });
+  await copyFile(from, join(dir, name));
+  return join(dir, name);
+}
+
+type Curriculum = { title: string; goal?: string; lessons: { id: string; title: string; deps?: string[] }[] }[];
+
+/**
+ * Reads a lesson project laid out like ml-viz / test-viz:
+ *   src/app/curriculum.ts   export const CURRICULUM: Track[]  (tracks → lessons, in learning order)
+ *   src/lessons/registry.ts '<id>': <name>, with `import { lesson as <name> } from './<folder>'`
+ *   src/lessons/<folder>/index.ts  `lesson = null` while the lesson is not built yet
+ *   out/<package name>.html  the single-file build (`npm run build`)
+ */
+export async function readLessonProject(dir: string): Promise<{ name: string; html: string; tracks: SkillSpec['tracks'] }> {
+  const pkg = JSON.parse(await readFile(join(dir, 'package.json'), 'utf8')) as { name: string };
+  const { CURRICULUM } = (await import(pathToFileURL(join(dir, 'src', 'app', 'curriculum.ts')).href)) as { CURRICULUM: Curriculum };
+  const ready = await readyLessons(dir);
+  const tracks = CURRICULUM.map((t) => ({
+    title: t.title,
+    ...(t.goal ? { goal: t.goal } : {}),
+    lessons: t.lessons.map((l) => ({ id: l.id, title: l.title, deps: l.deps ?? [], ready: ready ? ready.has(l.id) : true })),
+  }));
+  return { name: pkg.name, html: join(dir, 'out', `${pkg.name}.html`), tracks };
+}
+
+/** Lesson ids registered with a real lesson; `null` when the project has no registry to read. */
+async function readyLessons(dir: string): Promise<Set<string> | null> {
+  const registry = await readFile(join(dir, 'src', 'lessons', 'registry.ts'), 'utf8').catch(() => null);
+  if (registry === null) return null;
+  const folderOf = new Map([...registry.matchAll(/import\s*\{\s*lesson as (\w+)\s*\}\s*from\s*'\.\/([\w-]+)'/g)].map((m) => [m[1], m[2]]));
+  const ready = new Set<string>();
+  for (const [, , id, name] of registry.matchAll(/^\s*(['"]?)([\w.]+)\1:\s*(\w+),?\s*$/gm)) {
+    const folder = folderOf.get(name);
+    if (!folder) continue;
+    const index = await readFile(join(dir, 'src', 'lessons', folder, 'index.ts'), 'utf8').catch(() => '');
+    if (index && !/lesson\s*:\s*LessonModule\s*\|\s*null\s*=\s*null/.test(index)) ready.add(id);
+  }
+  return ready;
+}
