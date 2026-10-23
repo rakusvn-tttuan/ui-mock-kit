@@ -1,0 +1,589 @@
+{
+  "title": "Heap & priority queue",
+  "summary": "Binary heap là cây gần đầy đủ lưu trong mảng (con của i là 2i+1, 2i+2). Xem min O(1), chèn và lấy min O(log n); xây heap từ mảng O(n).",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "Priority queue: luôn lấy phần tử ưu tiên nhất (lịch việc, Dijkstra, trộn k danh sách).",
+        "\"k phần tử lớn nhất\", \"trung vị của dòng dữ liệu\" (hai heap)."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Chỉ số i",
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "rows": [
+            [
+              "giá trị",
+              "2",
+              "5",
+              "4",
+              "9",
+              "7",
+              "8",
+              "6"
+            ],
+            [
+              "con trái 2i+1",
+              "1",
+              "3",
+              "5",
+              "—",
+              "—",
+              "—",
+              "—"
+            ],
+            [
+              "con phải 2i+2",
+              "2",
+              "4",
+              "6",
+              "—",
+              "—",
+              "—",
+              "—"
+            ]
+          ]
+        },
+        {
+          "c": "AlgoTrace",
+          "title": "Chèn 3: sift up",
+          "view": "graph",
+          "nodes": [
+            {
+              "id": "h0",
+              "x": 300,
+              "y": 34
+            },
+            {
+              "id": "h1",
+              "x": 160,
+              "y": 104
+            },
+            {
+              "id": "h2",
+              "x": 440,
+              "y": 104
+            },
+            {
+              "id": "h3",
+              "x": 90,
+              "y": 174
+            },
+            {
+              "id": "h4",
+              "x": 230,
+              "y": 174
+            },
+            {
+              "id": "h5",
+              "x": 370,
+              "y": 174
+            },
+            {
+              "id": "h6",
+              "x": 510,
+              "y": 174
+            },
+            {
+              "id": "h7",
+              "x": 55,
+              "y": 244
+            }
+          ],
+          "edges": [
+            [
+              "h0",
+              "h1"
+            ],
+            [
+              "h0",
+              "h2"
+            ],
+            [
+              "h1",
+              "h3"
+            ],
+            [
+              "h1",
+              "h4"
+            ],
+            [
+              "h2",
+              "h5"
+            ],
+            [
+              "h2",
+              "h6"
+            ],
+            [
+              "h3",
+              "h7"
+            ]
+          ],
+          "width": 600,
+          "height": 290,
+          "frames": [
+            {
+              "note": "Min-heap: cha ≤ con. Chèn 3 vào cuối mảng (ô 7).",
+              "values": {
+                "h0": 2,
+                "h1": 5,
+                "h2": 4,
+                "h3": 9,
+                "h4": 7,
+                "h5": 8,
+                "h6": 6,
+                "h7": 3
+              },
+              "marks": {
+                "h7": "current"
+              }
+            },
+            {
+              "note": "3 < cha 9: đổi chỗ, 3 lên ô 3.",
+              "values": {
+                "h0": 2,
+                "h1": 5,
+                "h2": 4,
+                "h3": 3,
+                "h4": 7,
+                "h5": 8,
+                "h6": 6,
+                "h7": 9
+              },
+              "marks": {
+                "h3": "current",
+                "h7": "done"
+              }
+            },
+            {
+              "note": "3 < cha 5: đổi chỗ, 3 lên ô 1.",
+              "values": {
+                "h0": 2,
+                "h1": 3,
+                "h2": 4,
+                "h3": 5,
+                "h4": 7,
+                "h5": 8,
+                "h6": 6,
+                "h7": 9
+              },
+              "marks": {
+                "h1": "current",
+                "h3": "done"
+              }
+            },
+            {
+              "note": "Cha của 3 là 2 ≤ 3: dừng. Tốn O(log n) lần đổi.",
+              "values": {
+                "h0": 2,
+                "h1": 3,
+                "h2": 4,
+                "h3": 5,
+                "h4": 7,
+                "h5": 8,
+                "h6": 6,
+                "h7": 9
+              },
+              "marks": {
+                "h1": "found"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm: chèn 3 (sift up)",
+          "task": "Bấm nút mà 3 được đổi lên, tới khi dừng (bấm nút cha cuối cùng nó so sánh).",
+          "view": "graph",
+          "mode": "do",
+          "nodes": [
+            {
+              "id": "h0",
+              "x": 300,
+              "y": 34
+            },
+            {
+              "id": "h1",
+              "x": 160,
+              "y": 104
+            },
+            {
+              "id": "h2",
+              "x": 440,
+              "y": 104
+            },
+            {
+              "id": "h3",
+              "x": 90,
+              "y": 174
+            },
+            {
+              "id": "h4",
+              "x": 230,
+              "y": 174
+            },
+            {
+              "id": "h5",
+              "x": 370,
+              "y": 174
+            },
+            {
+              "id": "h6",
+              "x": 510,
+              "y": 174
+            },
+            {
+              "id": "h7",
+              "x": 55,
+              "y": 244
+            }
+          ],
+          "edges": [
+            [
+              "h0",
+              "h1"
+            ],
+            [
+              "h0",
+              "h2"
+            ],
+            [
+              "h1",
+              "h3"
+            ],
+            [
+              "h1",
+              "h4"
+            ],
+            [
+              "h2",
+              "h5"
+            ],
+            [
+              "h2",
+              "h6"
+            ],
+            [
+              "h3",
+              "h7"
+            ]
+          ],
+          "width": 600,
+          "height": 290,
+          "frames": [
+            {
+              "note": "Min-heap: cha ≤ con. Chèn 3 vào cuối mảng (ô 7).",
+              "values": {
+                "h0": 2,
+                "h1": 5,
+                "h2": 4,
+                "h3": 9,
+                "h4": 7,
+                "h5": 8,
+                "h6": 6,
+                "h7": 3
+              },
+              "marks": {
+                "h7": "current"
+              }
+            },
+            {
+              "note": "3 < cha 9: đổi chỗ, 3 lên ô 3.",
+              "values": {
+                "h0": 2,
+                "h1": 5,
+                "h2": 4,
+                "h3": 3,
+                "h4": 7,
+                "h5": 8,
+                "h6": 6,
+                "h7": 9
+              },
+              "pick": "h3",
+              "marks": {
+                "h3": "current",
+                "h7": "done"
+              },
+              "hint": "Cha của ô i là ô ⌊(i − 1) / 2⌋; đổi khi con nhỏ hơn cha."
+            },
+            {
+              "note": "3 < cha 5: đổi chỗ, 3 lên ô 1.",
+              "values": {
+                "h0": 2,
+                "h1": 3,
+                "h2": 4,
+                "h3": 5,
+                "h4": 7,
+                "h5": 8,
+                "h6": 6,
+                "h7": 9
+              },
+              "pick": "h1",
+              "marks": {
+                "h1": "current",
+                "h3": "done"
+              },
+              "hint": "Cha của ô i là ô ⌊(i − 1) / 2⌋; đổi khi con nhỏ hơn cha."
+            },
+            {
+              "note": "Cha của 3 là 2 ≤ 3: dừng. Tốn O(log n) lần đổi.",
+              "values": {
+                "h0": 2,
+                "h1": 3,
+                "h2": 4,
+                "h3": 5,
+                "h4": 7,
+                "h5": 8,
+                "h6": 6,
+                "h7": 9
+              },
+              "pick": "h0",
+              "marks": {
+                "h1": "found"
+              },
+              "hint": "So với cha: nếu cha nhỏ hơn thì dừng (bấm nút cha để xác nhận)."
+            }
+          ]
+        },
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm: extract-min (sift down)",
+          "task": "Bấm gốc, rồi bấm từng ô mà phần tử ở gốc bị đổi xuống.",
+          "view": "graph",
+          "mode": "do",
+          "nodes": [
+            {
+              "id": "h0",
+              "x": 300,
+              "y": 34
+            },
+            {
+              "id": "h1",
+              "x": 160,
+              "y": 104
+            },
+            {
+              "id": "h2",
+              "x": 440,
+              "y": 104
+            },
+            {
+              "id": "h3",
+              "x": 90,
+              "y": 174
+            },
+            {
+              "id": "h4",
+              "x": 230,
+              "y": 174
+            },
+            {
+              "id": "h5",
+              "x": 370,
+              "y": 174
+            },
+            {
+              "id": "h6",
+              "x": 510,
+              "y": 174
+            },
+            {
+              "id": "h7",
+              "x": 55,
+              "y": 244
+            }
+          ],
+          "edges": [
+            [
+              "h0",
+              "h1"
+            ],
+            [
+              "h0",
+              "h2"
+            ],
+            [
+              "h1",
+              "h3"
+            ],
+            [
+              "h1",
+              "h4"
+            ],
+            [
+              "h2",
+              "h5"
+            ],
+            [
+              "h2",
+              "h6"
+            ],
+            [
+              "h3",
+              "h7"
+            ]
+          ],
+          "width": 600,
+          "height": 290,
+          "frames": [
+            {
+              "note": "extract-min: lấy 2 ở gốc, đưa phần tử cuối (9) lên gốc.",
+              "values": {
+                "h0": 2,
+                "h1": 3,
+                "h2": 4,
+                "h3": 5,
+                "h4": 7,
+                "h5": 8,
+                "h6": 6,
+                "h7": 9
+              }
+            },
+            {
+              "note": "Gốc giờ là 9; ô 7 trống.",
+              "values": {
+                "h0": 9,
+                "h1": 3,
+                "h2": 4,
+                "h3": 5,
+                "h4": 7,
+                "h5": 8,
+                "h6": 6,
+                "h7": ""
+              },
+              "pick": "h0",
+              "marks": {
+                "h0": "current",
+                "h7": "removed"
+              },
+              "hint": "Bấm gốc, nơi phần tử cuối vừa được đưa lên."
+            },
+            {
+              "note": "Đổi với con nhỏ hơn (3): 9 xuống ô 1.",
+              "values": {
+                "h0": 3,
+                "h1": 9,
+                "h2": 4,
+                "h3": 5,
+                "h4": 7,
+                "h5": 8,
+                "h6": 6,
+                "h7": ""
+              },
+              "pick": "h1",
+              "marks": {
+                "h1": "current",
+                "h0": "done",
+                "h7": "removed"
+              },
+              "hint": "Chọn con NHỎ HƠN trong hai con rồi đổi chỗ."
+            },
+            {
+              "note": "Đổi với con nhỏ hơn (5): 9 xuống ô 3. Hai con đều lớn hơn: dừng.",
+              "values": {
+                "h0": 3,
+                "h1": 5,
+                "h2": 4,
+                "h3": 9,
+                "h4": 7,
+                "h5": 8,
+                "h6": 6,
+                "h7": ""
+              },
+              "pick": "h3",
+              "marks": {
+                "h3": "current",
+                "h1": "done",
+                "h7": "removed"
+              },
+              "hint": "Chọn con NHỎ HƠN trong hai con rồi đổi chỗ."
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Heap",
+          "items": [
+            {
+              "q": "Tìm phần tử lớn nhất trong min-heap",
+              "choices": [
+                "O(1)",
+                "O(log n)",
+                "O(n): nó nằm ở một lá bất kỳ"
+              ],
+              "answer": 2
+            },
+            {
+              "q": "Lấy k phần tử nhỏ nhất của n phần tử",
+              "choices": [
+                "Sắp xếp O(n log n)",
+                "Heap O(n + k log n) hoặc max-heap cỡ k O(n log k)",
+                "O(k)"
+              ],
+              "answer": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Thao tác",
+            "Binary heap"
+          ],
+          "rows": [
+            [
+              "xem min",
+              "O(1)"
+            ],
+            [
+              "chèn",
+              "O(log n)"
+            ],
+            [
+              "lấy min",
+              "O(log n)"
+            ],
+            [
+              "xây heap từ mảng",
+              "O(n)"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: Trees → Heap / Priority Queue / Binary Heap. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}
