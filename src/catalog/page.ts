@@ -89,7 +89,7 @@ function sourceRefs(value: unknown): string[] {
   return [];
 }
 
-function issues(error: z.ZodError, base: string): string[] {
+export function issues(error: z.ZodError, base: string): string[] {
   return error.issues.map((i) => {
     const path = i.path.reduce<string>((p, k) => (typeof k === 'number' ? `${p}[${k}]` : `${p}.${String(k)}`), base);
     return `${path.replace(/^\./, '') || '(root)'}: ${i.message}`;
