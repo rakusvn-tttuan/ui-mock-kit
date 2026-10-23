@@ -1,0 +1,136 @@
+{
+  "title": "Debug Viz: sách bài tập kỹ thuật debug",
+  "summary": "Luyện các kỹ thuật trong *Effective Debugging: 66 Specific Ways* (Spinellis), từ dễ đến khó qua 4 level: ghi nhận & tái hiện lỗi, khoanh vùng (assertion, so sánh hệ, git bisect), công cụ (pipeline log, debugger, strace), đa luồng & sửa tận gốc. Mỗi bài có bug thật để tự tìm và được chấm ngay.",
+  "app": "app.html",
+  "source": "../debug-viz",
+  "importedAt": "2026-10-23",
+  "tracks": [
+    {
+      "title": "0 · Bản đồ",
+      "goal": "Biết sách có 66 kỹ thuật gì và bài nào luyện kỹ thuật nào",
+      "lessons": [
+        {
+          "id": "0.1",
+          "title": "Bản đồ 66 kỹ thuật debug",
+          "deps": [],
+          "ready": true
+        }
+      ]
+    },
+    {
+      "title": "Level 1 · Nhập môn: ghi nhận, tìm kiếm, tái hiện",
+      "goal": "Trước khi sửa: biết lỗi nào đáng làm, tìm được người từng gặp, tái hiện được lỗi nhanh",
+      "lessons": [
+        {
+          "id": "1.1",
+          "title": "Ghi nhận & ưu tiên lỗi (triage)",
+          "deps": [],
+          "ready": true
+        },
+        {
+          "id": "1.2",
+          "title": "Tìm kiếm thông báo lỗi cho trúng",
+          "deps": [],
+          "ready": true
+        },
+        {
+          "id": "1.3",
+          "title": "Tái hiện tối thiểu (delta debugging)",
+          "deps": [],
+          "ready": true
+        }
+      ]
+    },
+    {
+      "title": "Level 2 · Khoanh vùng bằng suy luận",
+      "goal": "Thu hẹp chỗ có lỗi bằng điều kiện, so sánh và tìm nhị phân",
+      "lessons": [
+        {
+          "id": "2.1",
+          "title": "Tiền / hậu điều kiện, assertion & fail fast",
+          "deps": [
+            "1.3"
+          ],
+          "ready": true
+        },
+        {
+          "id": "2.2",
+          "title": "So sánh hệ chạy đúng với hệ bị lỗi",
+          "deps": [
+            "1.3"
+          ],
+          "ready": true
+        },
+        {
+          "id": "2.3",
+          "title": "git bisect: tìm commit gây lỗi",
+          "deps": [
+            "2.2"
+          ],
+          "ready": true
+        }
+      ]
+    },
+    {
+      "title": "Level 3 · Công cụ: log, debugger, trace",
+      "goal": "Dùng công cụ để nhìn vào bên trong chương trình đang chạy",
+      "lessons": [
+        {
+          "id": "3.1",
+          "title": "Phân tích log bằng pipeline Unix",
+          "deps": [
+            "1.2"
+          ],
+          "ready": true
+        },
+        {
+          "id": "3.2",
+          "title": "Debugger: breakpoint, step, watch, call stack",
+          "deps": [
+            "2.1"
+          ],
+          "ready": true
+        },
+        {
+          "id": "3.3",
+          "title": "Logging & trace system call",
+          "deps": [
+            "3.1"
+          ],
+          "ready": true
+        }
+      ]
+    },
+    {
+      "title": "Level 4 · Nâng cao: đa luồng & sửa tận gốc",
+      "goal": "Lỗi không tái hiện ổn định, và sửa sao cho không quay lại",
+      "lessons": [
+        {
+          "id": "4.1",
+          "title": "Race condition: tìm thứ tự chạy gây lỗi",
+          "deps": [
+            "3.2"
+          ],
+          "ready": true
+        },
+        {
+          "id": "4.2",
+          "title": "Deadlock: đọc thread dump, tìm vòng chờ",
+          "deps": [
+            "4.1"
+          ],
+          "ready": true
+        },
+        {
+          "id": "4.3",
+          "title": "Sửa gốc chứ không vá triệu chứng, sửa mọi chỗ cùng kiểu",
+          "deps": [
+            "2.3",
+            "3.1"
+          ],
+          "ready": true
+        }
+      ]
+    }
+  ]
+}
