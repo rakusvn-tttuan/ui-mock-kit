@@ -1,0 +1,1229 @@
+{
+  "title": "Dynamic programming",
+  "summary": "Bài toán có bài con lặp lại và lời giải tối ưu ghép từ lời giải tối ưu của bài con: lưu kết quả bài con vào bảng, điền theo thứ tự để mỗi ô chỉ tính một lần.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "\"Số cách\", \"ít nhất / nhiều nhất\", \"có thể hay không\" trên dãy, xâu, lưới: đổi tiền, leo cầu thang, LCS, edit distance, knapsack.",
+        "Thấy đệ quy gọi lặp cùng tham số (bài 6.1)."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Định nghĩa trạng thái",
+              "text": "`dp[i]` = số đồng ít nhất để đổi số tiền i."
+            },
+            {
+              "title": "Công thức chuyển",
+              "text": "`dp[i] = min(dp[i − c] + 1)` với mọi đồng c ≤ i."
+            },
+            {
+              "title": "Thứ tự điền",
+              "text": "Từ nhỏ tới lớn, để `dp[i − c]` luôn có trước."
+            }
+          ]
+        },
+        {
+          "c": "AlgoTrace",
+          "title": "Bảng LCS(\"ABCBD\", \"BDCB\")",
+          "view": "array",
+          "cols": 5,
+          "rowLabels": [
+            "∅",
+            "A",
+            "B",
+            "C",
+            "B",
+            "D"
+          ],
+          "colLabels": [
+            "∅",
+            "B",
+            "D",
+            "C",
+            "B"
+          ],
+          "frames": [
+            {
+              "note": "Độ dài xâu con chung dài nhất (LCS) của \"ABCBD\" và \"BDCB\". Hàng 0 / cột 0 = 0.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·"
+              ]
+            },
+            {
+              "note": "\"A\" ≠ \"B\": max(trên, trái) = 0.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "1": "compare",
+                "6": "current"
+              }
+            },
+            {
+              "note": "\"A\" ≠ \"D\": max(trên, trái) = 0.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "2": "compare",
+                "7": "current"
+              }
+            },
+            {
+              "note": "\"A\" ≠ \"C\": max(trên, trái) = 0.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "3": "compare",
+                "8": "current"
+              }
+            },
+            {
+              "note": "\"A\" ≠ \"B\": max(trên, trái) = 0.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "4": "compare",
+                "9": "current"
+              }
+            },
+            {
+              "note": "\"B\" = \"B\": chéo trên-trái + 1 = 1.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "5": "compare",
+                "11": "current"
+              }
+            },
+            {
+              "note": "\"B\" ≠ \"D\": max(trên, trái) = 1.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "11": "compare",
+                "12": "current"
+              }
+            },
+            {
+              "note": "\"B\" ≠ \"C\": max(trên, trái) = 1.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "12": "compare",
+                "13": "current"
+              }
+            },
+            {
+              "note": "\"B\" = \"B\": chéo trên-trái + 1 = 1.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1,
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "8": "compare",
+                "14": "current"
+              }
+            },
+            {
+              "note": "\"C\" ≠ \"B\": max(trên, trái) = 1.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1,
+                0,
+                1,
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "11": "compare",
+                "16": "current"
+              }
+            },
+            {
+              "note": "\"C\" ≠ \"D\": max(trên, trái) = 1.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "12": "compare",
+                "17": "current"
+              }
+            },
+            {
+              "note": "\"C\" = \"C\": chéo trên-trái + 1 = 2.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                2,
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "12": "compare",
+                "18": "current"
+              }
+            },
+            {
+              "note": "\"C\" ≠ \"B\": max(trên, trái) = 2.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                2,
+                2,
+                0,
+                "·",
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "18": "compare",
+                "19": "current"
+              }
+            },
+            {
+              "note": "\"B\" = \"B\": chéo trên-trái + 1 = 1.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                2,
+                2,
+                0,
+                1,
+                "·",
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "15": "compare",
+                "21": "current"
+              }
+            },
+            {
+              "note": "\"B\" ≠ \"D\": max(trên, trái) = 1.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                2,
+                2,
+                0,
+                1,
+                1,
+                "·",
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "17": "compare",
+                "22": "current"
+              }
+            },
+            {
+              "note": "\"B\" ≠ \"C\": max(trên, trái) = 2.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                2,
+                2,
+                0,
+                1,
+                1,
+                2,
+                "·",
+                0,
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "18": "compare",
+                "23": "current"
+              }
+            },
+            {
+              "note": "\"B\" = \"B\": chéo trên-trái + 1 = 3.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                2,
+                2,
+                0,
+                1,
+                1,
+                2,
+                3,
+                0,
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "18": "compare",
+                "24": "current"
+              }
+            },
+            {
+              "note": "\"D\" ≠ \"B\": max(trên, trái) = 1.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                2,
+                2,
+                0,
+                1,
+                1,
+                2,
+                3,
+                0,
+                1,
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "21": "compare",
+                "26": "current"
+              }
+            },
+            {
+              "note": "\"D\" = \"D\": chéo trên-trái + 1 = 2.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                2,
+                2,
+                0,
+                1,
+                1,
+                2,
+                3,
+                0,
+                1,
+                2,
+                "·",
+                "·"
+              ],
+              "marks": {
+                "21": "compare",
+                "27": "current"
+              }
+            },
+            {
+              "note": "\"D\" ≠ \"C\": max(trên, trái) = 2.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                2,
+                2,
+                0,
+                1,
+                1,
+                2,
+                3,
+                0,
+                1,
+                2,
+                2,
+                "·"
+              ],
+              "marks": {
+                "23": "compare",
+                "28": "current"
+              }
+            },
+            {
+              "note": "\"D\" ≠ \"B\": max(trên, trái) = 3.",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                2,
+                2,
+                0,
+                1,
+                1,
+                2,
+                3,
+                0,
+                1,
+                2,
+                2,
+                3
+              ],
+              "marks": {
+                "24": "compare",
+                "29": "current"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm: đổi 10 với đồng 1, 3, 4",
+          "task": "Với mỗi ô dp[i] (i = 1 … 10), bấm ô dp[i − c] cho kết quả nhỏ nhất. Hoà thì chọn đồng lớn hơn.",
+          "view": "array",
+          "mode": "do",
+          "frames": [
+            {
+              "note": "Đổi 10 bằng ít đồng nhất, mệnh giá 1, 3, 4. dp[0] = 0.",
+              "values": [
+                0,
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞"
+              ]
+            },
+            {
+              "note": "dp[1] = dp[0] + 1 = 1 (dùng đồng 1).",
+              "values": [
+                0,
+                1,
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞"
+              ],
+              "pick": 0,
+              "marks": {
+                "0": "compare",
+                "1": "current"
+              },
+              "vars": {
+                "i": 1,
+                "xét": "dp[0]+1"
+              },
+              "hint": "Xét dp[1 − c] + 1 với mọi đồng c ≤ 1; chọn ô cho giá trị nhỏ nhất (hoà thì chọn đồng lớn hơn)."
+            },
+            {
+              "note": "dp[2] = dp[1] + 1 = 2 (dùng đồng 1).",
+              "values": [
+                0,
+                1,
+                2,
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞"
+              ],
+              "pick": 1,
+              "marks": {
+                "1": "compare",
+                "2": "current"
+              },
+              "vars": {
+                "i": 2,
+                "xét": "dp[1]+1"
+              },
+              "hint": "Xét dp[2 − c] + 1 với mọi đồng c ≤ 2; chọn ô cho giá trị nhỏ nhất (hoà thì chọn đồng lớn hơn)."
+            },
+            {
+              "note": "dp[3] = dp[0] + 1 = 1 (dùng đồng 3).",
+              "values": [
+                0,
+                1,
+                2,
+                1,
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞"
+              ],
+              "pick": 0,
+              "marks": {
+                "0": "compare",
+                "3": "current"
+              },
+              "vars": {
+                "i": 3,
+                "xét": "dp[2]+1, dp[0]+1"
+              },
+              "hint": "Xét dp[3 − c] + 1 với mọi đồng c ≤ 3; chọn ô cho giá trị nhỏ nhất (hoà thì chọn đồng lớn hơn)."
+            },
+            {
+              "note": "dp[4] = dp[0] + 1 = 1 (dùng đồng 4).",
+              "values": [
+                0,
+                1,
+                2,
+                1,
+                1,
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞"
+              ],
+              "pick": 0,
+              "marks": {
+                "0": "compare",
+                "4": "current"
+              },
+              "vars": {
+                "i": 4,
+                "xét": "dp[3]+1, dp[1]+1, dp[0]+1"
+              },
+              "hint": "Xét dp[4 − c] + 1 với mọi đồng c ≤ 4; chọn ô cho giá trị nhỏ nhất (hoà thì chọn đồng lớn hơn)."
+            },
+            {
+              "note": "dp[5] = dp[1] + 1 = 2 (dùng đồng 4).",
+              "values": [
+                0,
+                1,
+                2,
+                1,
+                1,
+                2,
+                "∞",
+                "∞",
+                "∞",
+                "∞",
+                "∞"
+              ],
+              "pick": 1,
+              "marks": {
+                "1": "compare",
+                "5": "current"
+              },
+              "vars": {
+                "i": 5,
+                "xét": "dp[4]+1, dp[2]+1, dp[1]+1"
+              },
+              "hint": "Xét dp[5 − c] + 1 với mọi đồng c ≤ 5; chọn ô cho giá trị nhỏ nhất (hoà thì chọn đồng lớn hơn)."
+            },
+            {
+              "note": "dp[6] = dp[3] + 1 = 2 (dùng đồng 3).",
+              "values": [
+                0,
+                1,
+                2,
+                1,
+                1,
+                2,
+                2,
+                "∞",
+                "∞",
+                "∞",
+                "∞"
+              ],
+              "pick": 3,
+              "marks": {
+                "3": "compare",
+                "6": "current"
+              },
+              "vars": {
+                "i": 6,
+                "xét": "dp[5]+1, dp[3]+1, dp[2]+1"
+              },
+              "hint": "Xét dp[6 − c] + 1 với mọi đồng c ≤ 6; chọn ô cho giá trị nhỏ nhất (hoà thì chọn đồng lớn hơn)."
+            },
+            {
+              "note": "dp[7] = dp[3] + 1 = 2 (dùng đồng 4).",
+              "values": [
+                0,
+                1,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                "∞",
+                "∞",
+                "∞"
+              ],
+              "pick": 3,
+              "marks": {
+                "3": "compare",
+                "7": "current"
+              },
+              "vars": {
+                "i": 7,
+                "xét": "dp[6]+1, dp[4]+1, dp[3]+1"
+              },
+              "hint": "Xét dp[7 − c] + 1 với mọi đồng c ≤ 7; chọn ô cho giá trị nhỏ nhất (hoà thì chọn đồng lớn hơn)."
+            },
+            {
+              "note": "dp[8] = dp[4] + 1 = 2 (dùng đồng 4).",
+              "values": [
+                0,
+                1,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                "∞",
+                "∞"
+              ],
+              "pick": 4,
+              "marks": {
+                "4": "compare",
+                "8": "current"
+              },
+              "vars": {
+                "i": 8,
+                "xét": "dp[7]+1, dp[5]+1, dp[4]+1"
+              },
+              "hint": "Xét dp[8 − c] + 1 với mọi đồng c ≤ 8; chọn ô cho giá trị nhỏ nhất (hoà thì chọn đồng lớn hơn)."
+            },
+            {
+              "note": "dp[9] = dp[5] + 1 = 3 (dùng đồng 4).",
+              "values": [
+                0,
+                1,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                3,
+                "∞"
+              ],
+              "pick": 5,
+              "marks": {
+                "5": "compare",
+                "9": "current"
+              },
+              "vars": {
+                "i": 9,
+                "xét": "dp[8]+1, dp[6]+1, dp[5]+1"
+              },
+              "hint": "Xét dp[9 − c] + 1 với mọi đồng c ≤ 9; chọn ô cho giá trị nhỏ nhất (hoà thì chọn đồng lớn hơn)."
+            },
+            {
+              "note": "dp[10] = dp[6] + 1 = 3 (dùng đồng 4).",
+              "values": [
+                0,
+                1,
+                2,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3
+              ],
+              "pick": 6,
+              "marks": {
+                "6": "compare",
+                "10": "current"
+              },
+              "vars": {
+                "i": 10,
+                "xét": "dp[9]+1, dp[7]+1, dp[6]+1"
+              },
+              "hint": "Xét dp[10 − c] + 1 với mọi đồng c ≤ 10; chọn ô cho giá trị nhỏ nhất (hoà thì chọn đồng lớn hơn)."
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Dynamic programming",
+          "items": [
+            {
+              "q": "Đổi 10 cần ít nhất bao nhiêu đồng?",
+              "choices": [
+                "3",
+                "4",
+                "4"
+              ],
+              "answer": 0,
+              "why": "Ví dụ: 4 + 3 + 3."
+            },
+            {
+              "q": "Tham lam \"lấy đồng lớn nhất trước\" với đồng 1, 3, 4 và số tiền 6 cho",
+              "choices": [
+                "2 đồng (3 + 3)",
+                "3 đồng (4 + 1 + 1)"
+              ],
+              "answer": 1,
+              "why": "Tham lam sai ở đây; DP cho 2 đồng."
+            },
+            {
+              "q": "Độ dài LCS của \"ABCBD\" và \"BDCB\"",
+              "choices": [
+                "3",
+                "4",
+                "2"
+              ],
+              "answer": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "4 bước",
+              "text": "Trạng thái → công thức → base case → thứ tự điền (hoặc đệ quy + memo)."
+            },
+            {
+              "title": "Độ phức tạp",
+              "text": "Số trạng thái × chi phí mỗi chuyển: đổi tiền O(amount × số đồng)."
+            },
+            {
+              "title": "Tiết kiệm bộ nhớ",
+              "text": "Nếu chỉ dùng hàng trước, giữ hai hàng thay vì cả bảng."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: Even More Knowledge → Dynamic Programming. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}

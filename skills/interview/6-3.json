@@ -1,0 +1,746 @@
+{
+  "title": "Trie & tìm chuỗi",
+  "summary": "Trie lưu từ theo tiền tố chung: tìm một từ dài m tốn O(m), không phụ thuộc số từ. Tìm chuỗi con ngây thơ O(n·m); KMP / Rabin-Karp đưa về O(n + m).",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "Gợi ý tự hoàn thành (autocomplete), kiểm tra chính tả, \"có từ nào bắt đầu bằng …\", tìm nhiều từ trong lưới chữ.",
+        "Bài tìm chuỗi con, so khớp mẫu."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "view": "graph",
+          "directed": true,
+          "nodes": [
+            {
+              "id": "inn",
+              "x": 30,
+              "y": 216,
+              "label": "n"
+            },
+            {
+              "id": "in",
+              "x": 30,
+              "y": 154,
+              "label": "n"
+            },
+            {
+              "id": "i",
+              "x": 30,
+              "y": 92,
+              "label": "i"
+            },
+            {
+              "id": "tea",
+              "x": 165,
+              "y": 216,
+              "label": "a"
+            },
+            {
+              "id": "ted",
+              "x": 300,
+              "y": 216,
+              "label": "d"
+            },
+            {
+              "id": "ten",
+              "x": 435,
+              "y": 216,
+              "label": "n"
+            },
+            {
+              "id": "te",
+              "x": 300,
+              "y": 154,
+              "label": "e"
+            },
+            {
+              "id": "to",
+              "x": 570,
+              "y": 154,
+              "label": "o"
+            },
+            {
+              "id": "t",
+              "x": 435,
+              "y": 92,
+              "label": "t"
+            },
+            {
+              "id": "root",
+              "x": 233,
+              "y": 30,
+              "label": "·"
+            }
+          ],
+          "edges": [
+            [
+              "in",
+              "inn"
+            ],
+            [
+              "i",
+              "in"
+            ],
+            [
+              "te",
+              "tea"
+            ],
+            [
+              "te",
+              "ted"
+            ],
+            [
+              "te",
+              "ten"
+            ],
+            [
+              "t",
+              "te"
+            ],
+            [
+              "t",
+              "to"
+            ],
+            [
+              "root",
+              "i"
+            ],
+            [
+              "root",
+              "t"
+            ]
+          ],
+          "width": 600,
+          "height": 256,
+          "title": "Xây trie cho \"to\", \"tea\", \"ted\", \"ten\", \"i\", \"in\", \"inn\"",
+          "frames": [
+            {
+              "note": "Trie rỗng (chỉ có gốc).",
+              "marks": {
+                "t": "removed",
+                "to": "removed",
+                "te": "removed",
+                "tea": "removed",
+                "ted": "removed",
+                "ten": "removed",
+                "i": "removed",
+                "in": "removed",
+                "inn": "removed"
+              },
+              "edges": []
+            },
+            {
+              "note": "Chèn \"to\": đi theo từng ký tự, tạo nút còn thiếu, đánh dấu nút cuối là hết từ (✓).",
+              "edges": [
+                [
+                  "t",
+                  "to"
+                ],
+                [
+                  "root",
+                  "t"
+                ]
+              ],
+              "values": {
+                "to": "✓"
+              },
+              "marks": {
+                "te": "removed",
+                "tea": "removed",
+                "ted": "removed",
+                "ten": "removed",
+                "i": "removed",
+                "in": "removed",
+                "inn": "removed",
+                "t": "current",
+                "to": "current"
+              }
+            },
+            {
+              "note": "Chèn \"tea\": đi theo từng ký tự, tạo nút còn thiếu, đánh dấu nút cuối là hết từ (✓).",
+              "edges": [
+                [
+                  "te",
+                  "tea"
+                ],
+                [
+                  "t",
+                  "te"
+                ],
+                [
+                  "t",
+                  "to"
+                ],
+                [
+                  "root",
+                  "t"
+                ]
+              ],
+              "values": {
+                "to": "✓",
+                "tea": "✓"
+              },
+              "marks": {
+                "ted": "removed",
+                "ten": "removed",
+                "i": "removed",
+                "in": "removed",
+                "inn": "removed",
+                "t": "current",
+                "te": "current",
+                "tea": "current"
+              }
+            },
+            {
+              "note": "Chèn \"ted\": đi theo từng ký tự, tạo nút còn thiếu, đánh dấu nút cuối là hết từ (✓).",
+              "edges": [
+                [
+                  "te",
+                  "tea"
+                ],
+                [
+                  "te",
+                  "ted"
+                ],
+                [
+                  "t",
+                  "te"
+                ],
+                [
+                  "t",
+                  "to"
+                ],
+                [
+                  "root",
+                  "t"
+                ]
+              ],
+              "values": {
+                "to": "✓",
+                "tea": "✓",
+                "ted": "✓"
+              },
+              "marks": {
+                "ten": "removed",
+                "i": "removed",
+                "in": "removed",
+                "inn": "removed",
+                "t": "current",
+                "te": "current",
+                "ted": "current"
+              }
+            },
+            {
+              "note": "Chèn \"ten\": đi theo từng ký tự, tạo nút còn thiếu, đánh dấu nút cuối là hết từ (✓).",
+              "edges": [
+                [
+                  "te",
+                  "tea"
+                ],
+                [
+                  "te",
+                  "ted"
+                ],
+                [
+                  "te",
+                  "ten"
+                ],
+                [
+                  "t",
+                  "te"
+                ],
+                [
+                  "t",
+                  "to"
+                ],
+                [
+                  "root",
+                  "t"
+                ]
+              ],
+              "values": {
+                "to": "✓",
+                "tea": "✓",
+                "ted": "✓",
+                "ten": "✓"
+              },
+              "marks": {
+                "i": "removed",
+                "in": "removed",
+                "inn": "removed",
+                "t": "current",
+                "te": "current",
+                "ten": "current"
+              }
+            },
+            {
+              "note": "Chèn \"i\": đi theo từng ký tự, tạo nút còn thiếu, đánh dấu nút cuối là hết từ (✓).",
+              "edges": [
+                [
+                  "te",
+                  "tea"
+                ],
+                [
+                  "te",
+                  "ted"
+                ],
+                [
+                  "te",
+                  "ten"
+                ],
+                [
+                  "t",
+                  "te"
+                ],
+                [
+                  "t",
+                  "to"
+                ],
+                [
+                  "root",
+                  "i"
+                ],
+                [
+                  "root",
+                  "t"
+                ]
+              ],
+              "values": {
+                "to": "✓",
+                "tea": "✓",
+                "ted": "✓",
+                "ten": "✓",
+                "i": "✓"
+              },
+              "marks": {
+                "in": "removed",
+                "inn": "removed",
+                "i": "current"
+              }
+            },
+            {
+              "note": "Chèn \"in\": đi theo từng ký tự, tạo nút còn thiếu, đánh dấu nút cuối là hết từ (✓).",
+              "edges": [
+                [
+                  "i",
+                  "in"
+                ],
+                [
+                  "te",
+                  "tea"
+                ],
+                [
+                  "te",
+                  "ted"
+                ],
+                [
+                  "te",
+                  "ten"
+                ],
+                [
+                  "t",
+                  "te"
+                ],
+                [
+                  "t",
+                  "to"
+                ],
+                [
+                  "root",
+                  "i"
+                ],
+                [
+                  "root",
+                  "t"
+                ]
+              ],
+              "values": {
+                "to": "✓",
+                "tea": "✓",
+                "ted": "✓",
+                "ten": "✓",
+                "i": "✓",
+                "in": "✓"
+              },
+              "marks": {
+                "inn": "removed",
+                "i": "current",
+                "in": "current"
+              }
+            },
+            {
+              "note": "Chèn \"inn\": đi theo từng ký tự, tạo nút còn thiếu, đánh dấu nút cuối là hết từ (✓).",
+              "edges": [
+                [
+                  "in",
+                  "inn"
+                ],
+                [
+                  "i",
+                  "in"
+                ],
+                [
+                  "te",
+                  "tea"
+                ],
+                [
+                  "te",
+                  "ted"
+                ],
+                [
+                  "te",
+                  "ten"
+                ],
+                [
+                  "t",
+                  "te"
+                ],
+                [
+                  "t",
+                  "to"
+                ],
+                [
+                  "root",
+                  "i"
+                ],
+                [
+                  "root",
+                  "t"
+                ]
+              ],
+              "values": {
+                "to": "✓",
+                "tea": "✓",
+                "ted": "✓",
+                "ten": "✓",
+                "i": "✓",
+                "in": "✓",
+                "inn": "✓"
+              },
+              "marks": {
+                "i": "current",
+                "in": "current",
+                "inn": "current"
+              }
+            }
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Văn bản (n)",
+            "Mẫu (m)",
+            "So sánh ký tự (ngây thơ)"
+          ],
+          "rows": [
+            [
+              {
+                "t": "aaaaaaaaaaaaaaaaaaab",
+                "mono": true
+              },
+              {
+                "t": "aaab",
+                "mono": true
+              },
+              {
+                "t": "68",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "hello world, hello trie",
+                "mono": true
+              },
+              {
+                "t": "trie",
+                "mono": true
+              },
+              {
+                "t": "23",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "aaaaaaaaaaaa… (201)",
+                "mono": true
+              },
+              {
+                "t": "aaaaaaaa… (21)",
+                "mono": true
+              },
+              {
+                "t": "3.801",
+                "mono": true
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "view": "graph",
+          "directed": true,
+          "nodes": [
+            {
+              "id": "inn",
+              "x": 30,
+              "y": 216,
+              "label": "n"
+            },
+            {
+              "id": "in",
+              "x": 30,
+              "y": 154,
+              "label": "n"
+            },
+            {
+              "id": "i",
+              "x": 30,
+              "y": 92,
+              "label": "i"
+            },
+            {
+              "id": "tea",
+              "x": 165,
+              "y": 216,
+              "label": "a"
+            },
+            {
+              "id": "ted",
+              "x": 300,
+              "y": 216,
+              "label": "d"
+            },
+            {
+              "id": "ten",
+              "x": 435,
+              "y": 216,
+              "label": "n"
+            },
+            {
+              "id": "te",
+              "x": 300,
+              "y": 154,
+              "label": "e"
+            },
+            {
+              "id": "to",
+              "x": 570,
+              "y": 154,
+              "label": "o"
+            },
+            {
+              "id": "t",
+              "x": 435,
+              "y": 92,
+              "label": "t"
+            },
+            {
+              "id": "root",
+              "x": 233,
+              "y": 30,
+              "label": "·"
+            }
+          ],
+          "edges": [
+            [
+              "in",
+              "inn"
+            ],
+            [
+              "i",
+              "in"
+            ],
+            [
+              "te",
+              "tea"
+            ],
+            [
+              "te",
+              "ted"
+            ],
+            [
+              "te",
+              "ten"
+            ],
+            [
+              "t",
+              "te"
+            ],
+            [
+              "t",
+              "to"
+            ],
+            [
+              "root",
+              "i"
+            ],
+            [
+              "root",
+              "t"
+            ]
+          ],
+          "width": 600,
+          "height": 256,
+          "mode": "do",
+          "title": "Tự làm: tìm \"ten\"",
+          "task": "Bấm các nút trên đường đi khi tìm \"ten\".",
+          "frames": [
+            {
+              "note": "Tìm \"ten\" từ gốc.",
+              "values": {
+                "to": "✓",
+                "tea": "✓",
+                "ted": "✓",
+                "ten": "✓",
+                "i": "✓",
+                "in": "✓",
+                "inn": "✓"
+              }
+            },
+            {
+              "note": "Ký tự \"t\": đi xuống nút \"t\".",
+              "values": {
+                "to": "✓",
+                "tea": "✓",
+                "ted": "✓",
+                "ten": "✓",
+                "i": "✓",
+                "in": "✓",
+                "inn": "✓"
+              },
+              "pick": "t",
+              "marks": {
+                "t": "current"
+              },
+              "hint": "Từ nút hiện tại, đi theo cạnh mang ký tự tiếp theo."
+            },
+            {
+              "note": "Ký tự \"e\": đi xuống nút \"te\".",
+              "values": {
+                "to": "✓",
+                "tea": "✓",
+                "ted": "✓",
+                "ten": "✓",
+                "i": "✓",
+                "in": "✓",
+                "inn": "✓"
+              },
+              "pick": "te",
+              "marks": {
+                "t": "visited",
+                "te": "current"
+              },
+              "hint": "Từ nút hiện tại, đi theo cạnh mang ký tự tiếp theo."
+            },
+            {
+              "note": "Ký tự \"n\": đi xuống nút \"ten\". Nút có ✓: \"ten\" có trong từ điển.",
+              "values": {
+                "to": "✓",
+                "tea": "✓",
+                "ted": "✓",
+                "ten": "✓",
+                "i": "✓",
+                "in": "✓",
+                "inn": "✓"
+              },
+              "pick": "ten",
+              "marks": {
+                "t": "visited",
+                "te": "visited",
+                "ten": "current"
+              },
+              "hint": "Từ nút hiện tại, đi theo cạnh mang ký tự tiếp theo."
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Trie & chuỗi",
+          "items": [
+            {
+              "q": "Liệt kê mọi từ bắt đầu bằng \"te\"",
+              "choices": [
+                "Duyệt cả từ điển",
+                "Đi tới nút \"te\" rồi duyệt cây con của nó",
+                "Không làm được với trie"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Vì sao cần đánh dấu \"hết từ\" (✓)?",
+              "choices": [
+                "Để in đẹp",
+                "Để phân biệt từ \"in\" với tiền tố \"in\" của \"inn\"",
+                "Không cần"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Tìm mẫu dài m trong văn bản dài n, ngây thơ, xấu nhất",
+              "choices": [
+                "O(n + m)",
+                "O(n·m)",
+                "O(n log m)"
+              ],
+              "answer": 1,
+              "why": "Ví dụ dòng cuối bảng: 3.801 so sánh."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "",
+            "Trie",
+            "Hash set"
+          ],
+          "rows": [
+            [
+              "tìm từ dài m",
+              "O(m)",
+              "O(m) trung bình (băm cả từ)"
+            ],
+            [
+              "tìm theo tiền tố",
+              "O(độ dài tiền tố) + kết quả",
+              "không hỗ trợ"
+            ],
+            [
+              "bộ nhớ",
+              "nhiều nút",
+              "gọn hơn"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: Even More Knowledge → Tries, String searching & manipulations. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}

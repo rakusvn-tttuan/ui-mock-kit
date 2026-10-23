@@ -1,0 +1,1240 @@
+{
+  "title": "Đệ quy",
+  "summary": "Hàm gọi lại chính nó trên bài toán nhỏ hơn, có điểm dừng (base case). Mỗi lời gọi chiếm một khung trên call stack; gọi lặp lại cùng bài toán con thì bùng nổ số lời gọi.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "Cây, đồ thị (DFS), chia để trị (merge sort), backtracking (sinh hoán vị, tổ hợp).",
+        "Là bước đầu để nghĩ ra lời giải dynamic programming."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "Cây lời gọi của fib(5)",
+          "view": "graph",
+          "nodes": [
+            {
+              "id": "c0",
+              "x": 365,
+              "y": 30,
+              "label": "f5"
+            },
+            {
+              "id": "c1",
+              "x": 210,
+              "y": 92,
+              "label": "f4"
+            },
+            {
+              "id": "c2",
+              "x": 120,
+              "y": 154,
+              "label": "f3"
+            },
+            {
+              "id": "c3",
+              "x": 60,
+              "y": 216,
+              "label": "f2"
+            },
+            {
+              "id": "c4",
+              "x": 20,
+              "y": 278,
+              "label": "f1"
+            },
+            {
+              "id": "c5",
+              "x": 100,
+              "y": 278,
+              "label": "f0"
+            },
+            {
+              "id": "c6",
+              "x": 180,
+              "y": 216,
+              "label": "f1"
+            },
+            {
+              "id": "c7",
+              "x": 300,
+              "y": 154,
+              "label": "f2"
+            },
+            {
+              "id": "c8",
+              "x": 260,
+              "y": 216,
+              "label": "f1"
+            },
+            {
+              "id": "c9",
+              "x": 340,
+              "y": 216,
+              "label": "f0"
+            },
+            {
+              "id": "c10",
+              "x": 520,
+              "y": 92,
+              "label": "f3"
+            },
+            {
+              "id": "c11",
+              "x": 460,
+              "y": 154,
+              "label": "f2"
+            },
+            {
+              "id": "c12",
+              "x": 420,
+              "y": 216,
+              "label": "f1"
+            },
+            {
+              "id": "c13",
+              "x": 500,
+              "y": 216,
+              "label": "f0"
+            },
+            {
+              "id": "c14",
+              "x": 580,
+              "y": 154,
+              "label": "f1"
+            }
+          ],
+          "edges": [
+            [
+              "c0",
+              "c1"
+            ],
+            [
+              "c0",
+              "c10"
+            ],
+            [
+              "c1",
+              "c2"
+            ],
+            [
+              "c1",
+              "c7"
+            ],
+            [
+              "c2",
+              "c3"
+            ],
+            [
+              "c2",
+              "c6"
+            ],
+            [
+              "c3",
+              "c4"
+            ],
+            [
+              "c3",
+              "c5"
+            ],
+            [
+              "c7",
+              "c8"
+            ],
+            [
+              "c7",
+              "c9"
+            ],
+            [
+              "c10",
+              "c11"
+            ],
+            [
+              "c10",
+              "c14"
+            ],
+            [
+              "c11",
+              "c12"
+            ],
+            [
+              "c11",
+              "c13"
+            ]
+          ],
+          "width": 600,
+          "height": 308,
+          "frames": [
+            {
+              "note": "fib(5) = fib(4) + fib(3): mỗi lời gọi tách thành hai lời gọi nhỏ hơn."
+            },
+            {
+              "note": "Gọi fib(5).",
+              "values": {},
+              "marks": {
+                "c0": "current"
+              }
+            },
+            {
+              "note": "Gọi fib(4).",
+              "values": {},
+              "marks": {
+                "c0": "frontier",
+                "c1": "current"
+              }
+            },
+            {
+              "note": "Gọi fib(3).",
+              "values": {},
+              "marks": {
+                "c0": "frontier",
+                "c1": "frontier",
+                "c2": "current"
+              }
+            },
+            {
+              "note": "Gọi fib(2).",
+              "values": {},
+              "marks": {
+                "c0": "frontier",
+                "c1": "frontier",
+                "c2": "frontier",
+                "c3": "current"
+              }
+            },
+            {
+              "note": "Gọi fib(1).",
+              "values": {},
+              "marks": {
+                "c0": "frontier",
+                "c1": "frontier",
+                "c2": "frontier",
+                "c3": "frontier",
+                "c4": "current"
+              }
+            },
+            {
+              "note": "fib(1) trả về 1.",
+              "values": {
+                "c4": 1
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "frontier",
+                "c2": "frontier",
+                "c3": "frontier",
+                "c4": "found"
+              }
+            },
+            {
+              "note": "Gọi fib(0).",
+              "values": {
+                "c4": 1
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "frontier",
+                "c2": "frontier",
+                "c3": "frontier",
+                "c4": "done",
+                "c5": "current"
+              }
+            },
+            {
+              "note": "fib(0) trả về 0.",
+              "values": {
+                "c4": 1,
+                "c5": 0
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "frontier",
+                "c2": "frontier",
+                "c3": "frontier",
+                "c4": "done",
+                "c5": "found"
+              }
+            },
+            {
+              "note": "fib(2) trả về 1.",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "frontier",
+                "c2": "frontier",
+                "c3": "found",
+                "c4": "done",
+                "c5": "done"
+              }
+            },
+            {
+              "note": "Gọi fib(1).",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "frontier",
+                "c2": "frontier",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "current"
+              }
+            },
+            {
+              "note": "fib(1) trả về 1.",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1,
+                "c6": 1
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "frontier",
+                "c2": "frontier",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "found"
+              }
+            },
+            {
+              "note": "fib(3) trả về 2.",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1,
+                "c6": 1,
+                "c2": 2
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "frontier",
+                "c2": "found",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "done"
+              }
+            },
+            {
+              "note": "Gọi fib(2).",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1,
+                "c6": 1,
+                "c2": 2
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "frontier",
+                "c2": "done",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "done",
+                "c7": "current"
+              }
+            },
+            {
+              "note": "Gọi fib(1).",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1,
+                "c6": 1,
+                "c2": 2
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "frontier",
+                "c2": "done",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "done",
+                "c7": "frontier",
+                "c8": "current"
+              }
+            },
+            {
+              "note": "fib(1) trả về 1.",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1,
+                "c6": 1,
+                "c2": 2,
+                "c8": 1
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "frontier",
+                "c2": "done",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "done",
+                "c7": "frontier",
+                "c8": "found"
+              }
+            },
+            {
+              "note": "Gọi fib(0).",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1,
+                "c6": 1,
+                "c2": 2,
+                "c8": 1
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "frontier",
+                "c2": "done",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "done",
+                "c7": "frontier",
+                "c8": "done",
+                "c9": "current"
+              }
+            },
+            {
+              "note": "fib(0) trả về 0.",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1,
+                "c6": 1,
+                "c2": 2,
+                "c8": 1,
+                "c9": 0
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "frontier",
+                "c2": "done",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "done",
+                "c7": "frontier",
+                "c8": "done",
+                "c9": "found"
+              }
+            },
+            {
+              "note": "fib(2) trả về 1.",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1,
+                "c6": 1,
+                "c2": 2,
+                "c8": 1,
+                "c9": 0,
+                "c7": 1
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "frontier",
+                "c2": "done",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "done",
+                "c7": "found",
+                "c8": "done",
+                "c9": "done"
+              }
+            },
+            {
+              "note": "fib(4) trả về 3.",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1,
+                "c6": 1,
+                "c2": 2,
+                "c8": 1,
+                "c9": 0,
+                "c7": 1,
+                "c1": 3
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "found",
+                "c2": "done",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "done",
+                "c7": "done",
+                "c8": "done",
+                "c9": "done"
+              }
+            },
+            {
+              "note": "Gọi fib(3).",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1,
+                "c6": 1,
+                "c2": 2,
+                "c8": 1,
+                "c9": 0,
+                "c7": 1,
+                "c1": 3
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "done",
+                "c2": "done",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "done",
+                "c7": "done",
+                "c8": "done",
+                "c9": "done",
+                "c10": "current"
+              }
+            },
+            {
+              "note": "Gọi fib(2).",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1,
+                "c6": 1,
+                "c2": 2,
+                "c8": 1,
+                "c9": 0,
+                "c7": 1,
+                "c1": 3
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "done",
+                "c2": "done",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "done",
+                "c7": "done",
+                "c8": "done",
+                "c9": "done",
+                "c10": "frontier",
+                "c11": "current"
+              }
+            },
+            {
+              "note": "Gọi fib(1).",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1,
+                "c6": 1,
+                "c2": 2,
+                "c8": 1,
+                "c9": 0,
+                "c7": 1,
+                "c1": 3
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "done",
+                "c2": "done",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "done",
+                "c7": "done",
+                "c8": "done",
+                "c9": "done",
+                "c10": "frontier",
+                "c11": "frontier",
+                "c12": "current"
+              }
+            },
+            {
+              "note": "fib(1) trả về 1.",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1,
+                "c6": 1,
+                "c2": 2,
+                "c8": 1,
+                "c9": 0,
+                "c7": 1,
+                "c1": 3,
+                "c12": 1
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "done",
+                "c2": "done",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "done",
+                "c7": "done",
+                "c8": "done",
+                "c9": "done",
+                "c10": "frontier",
+                "c11": "frontier",
+                "c12": "found"
+              }
+            },
+            {
+              "note": "Gọi fib(0).",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1,
+                "c6": 1,
+                "c2": 2,
+                "c8": 1,
+                "c9": 0,
+                "c7": 1,
+                "c1": 3,
+                "c12": 1
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "done",
+                "c2": "done",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "done",
+                "c7": "done",
+                "c8": "done",
+                "c9": "done",
+                "c10": "frontier",
+                "c11": "frontier",
+                "c12": "done",
+                "c13": "current"
+              }
+            },
+            {
+              "note": "fib(0) trả về 0.",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1,
+                "c6": 1,
+                "c2": 2,
+                "c8": 1,
+                "c9": 0,
+                "c7": 1,
+                "c1": 3,
+                "c12": 1,
+                "c13": 0
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "done",
+                "c2": "done",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "done",
+                "c7": "done",
+                "c8": "done",
+                "c9": "done",
+                "c10": "frontier",
+                "c11": "frontier",
+                "c12": "done",
+                "c13": "found"
+              }
+            },
+            {
+              "note": "fib(2) trả về 1.",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1,
+                "c6": 1,
+                "c2": 2,
+                "c8": 1,
+                "c9": 0,
+                "c7": 1,
+                "c1": 3,
+                "c12": 1,
+                "c13": 0,
+                "c11": 1
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "done",
+                "c2": "done",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "done",
+                "c7": "done",
+                "c8": "done",
+                "c9": "done",
+                "c10": "frontier",
+                "c11": "found",
+                "c12": "done",
+                "c13": "done"
+              }
+            },
+            {
+              "note": "Gọi fib(1).",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1,
+                "c6": 1,
+                "c2": 2,
+                "c8": 1,
+                "c9": 0,
+                "c7": 1,
+                "c1": 3,
+                "c12": 1,
+                "c13": 0,
+                "c11": 1
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "done",
+                "c2": "done",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "done",
+                "c7": "done",
+                "c8": "done",
+                "c9": "done",
+                "c10": "frontier",
+                "c11": "done",
+                "c12": "done",
+                "c13": "done",
+                "c14": "current"
+              }
+            },
+            {
+              "note": "fib(1) trả về 1.",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1,
+                "c6": 1,
+                "c2": 2,
+                "c8": 1,
+                "c9": 0,
+                "c7": 1,
+                "c1": 3,
+                "c12": 1,
+                "c13": 0,
+                "c11": 1,
+                "c14": 1
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "done",
+                "c2": "done",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "done",
+                "c7": "done",
+                "c8": "done",
+                "c9": "done",
+                "c10": "frontier",
+                "c11": "done",
+                "c12": "done",
+                "c13": "done",
+                "c14": "found"
+              }
+            },
+            {
+              "note": "fib(3) trả về 2.",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1,
+                "c6": 1,
+                "c2": 2,
+                "c8": 1,
+                "c9": 0,
+                "c7": 1,
+                "c1": 3,
+                "c12": 1,
+                "c13": 0,
+                "c11": 1,
+                "c14": 1,
+                "c10": 2
+              },
+              "marks": {
+                "c0": "frontier",
+                "c1": "done",
+                "c2": "done",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "done",
+                "c7": "done",
+                "c8": "done",
+                "c9": "done",
+                "c10": "found",
+                "c11": "done",
+                "c12": "done",
+                "c13": "done",
+                "c14": "done"
+              }
+            },
+            {
+              "note": "fib(5) trả về 5.",
+              "values": {
+                "c4": 1,
+                "c5": 0,
+                "c3": 1,
+                "c6": 1,
+                "c2": 2,
+                "c8": 1,
+                "c9": 0,
+                "c7": 1,
+                "c1": 3,
+                "c12": 1,
+                "c13": 0,
+                "c11": 1,
+                "c14": 1,
+                "c10": 2,
+                "c0": 5
+              },
+              "marks": {
+                "c0": "found",
+                "c1": "done",
+                "c2": "done",
+                "c3": "done",
+                "c4": "done",
+                "c5": "done",
+                "c6": "done",
+                "c7": "done",
+                "c8": "done",
+                "c9": "done",
+                "c10": "done",
+                "c11": "done",
+                "c12": "done",
+                "c13": "done",
+                "c14": "done"
+              }
+            }
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "n",
+            "số lời gọi (đệ quy ngây thơ)",
+            "số lời gọi (có memo)"
+          ],
+          "rows": [
+            [
+              {
+                "t": "5",
+                "mono": true
+              },
+              {
+                "t": "15",
+                "mono": true
+              },
+              {
+                "t": "9",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "10",
+                "mono": true
+              },
+              {
+                "t": "177",
+                "mono": true
+              },
+              {
+                "t": "19",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "15",
+                "mono": true
+              },
+              {
+                "t": "1.973",
+                "mono": true
+              },
+              {
+                "t": "29",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "20",
+                "mono": true
+              },
+              {
+                "t": "21.891",
+                "mono": true
+              },
+              {
+                "t": "39",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "25",
+                "mono": true
+              },
+              {
+                "t": "242.785",
+                "mono": true
+              },
+              {
+                "t": "49",
+                "mono": true
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm: thứ tự lời gọi của fib(4)",
+          "task": "Bấm các lời gọi theo đúng thứ tự chúng được gọi (gọi nhánh fib(k−1) trước fib(k−2)).",
+          "view": "graph",
+          "mode": "do",
+          "nodes": [
+            {
+              "id": "c0",
+              "x": 353,
+              "y": 30,
+              "label": "f4"
+            },
+            {
+              "id": "c1",
+              "x": 195,
+              "y": 92,
+              "label": "f3"
+            },
+            {
+              "id": "c2",
+              "x": 90,
+              "y": 154,
+              "label": "f2"
+            },
+            {
+              "id": "c3",
+              "x": 20,
+              "y": 216,
+              "label": "f1"
+            },
+            {
+              "id": "c4",
+              "x": 160,
+              "y": 216,
+              "label": "f0"
+            },
+            {
+              "id": "c5",
+              "x": 300,
+              "y": 154,
+              "label": "f1"
+            },
+            {
+              "id": "c6",
+              "x": 510,
+              "y": 92,
+              "label": "f2"
+            },
+            {
+              "id": "c7",
+              "x": 440,
+              "y": 154,
+              "label": "f1"
+            },
+            {
+              "id": "c8",
+              "x": 580,
+              "y": 154,
+              "label": "f0"
+            }
+          ],
+          "edges": [
+            [
+              "c0",
+              "c1"
+            ],
+            [
+              "c0",
+              "c6"
+            ],
+            [
+              "c1",
+              "c2"
+            ],
+            [
+              "c1",
+              "c5"
+            ],
+            [
+              "c2",
+              "c3"
+            ],
+            [
+              "c2",
+              "c4"
+            ],
+            [
+              "c6",
+              "c7"
+            ],
+            [
+              "c6",
+              "c8"
+            ]
+          ],
+          "width": 600,
+          "height": 246,
+          "frames": [
+            {
+              "note": "fib(4) gọi fib(3) trước, rồi fib(2)."
+            },
+            {
+              "note": "Gọi f4.",
+              "pick": "c0",
+              "marks": {
+                "c0": "current"
+              },
+              "vars": {
+                "thứ tự": "c0"
+              },
+              "hint": "Đi sâu nhánh trái hết rồi mới sang nhánh phải (preorder)."
+            },
+            {
+              "note": "Gọi f3.",
+              "pick": "c1",
+              "marks": {
+                "c0": "visited",
+                "c1": "current"
+              },
+              "vars": {
+                "thứ tự": "c0 → c1"
+              },
+              "hint": "Đi sâu nhánh trái hết rồi mới sang nhánh phải (preorder)."
+            },
+            {
+              "note": "Gọi f2.",
+              "pick": "c2",
+              "marks": {
+                "c0": "visited",
+                "c1": "visited",
+                "c2": "current"
+              },
+              "vars": {
+                "thứ tự": "c0 → c1 → c2"
+              },
+              "hint": "Đi sâu nhánh trái hết rồi mới sang nhánh phải (preorder)."
+            },
+            {
+              "note": "Gọi f1.",
+              "pick": "c3",
+              "marks": {
+                "c0": "visited",
+                "c1": "visited",
+                "c2": "visited",
+                "c3": "current"
+              },
+              "vars": {
+                "thứ tự": "c0 → c1 → c2 → c3"
+              },
+              "hint": "Đi sâu nhánh trái hết rồi mới sang nhánh phải (preorder)."
+            },
+            {
+              "note": "Gọi f0.",
+              "pick": "c4",
+              "marks": {
+                "c0": "visited",
+                "c1": "visited",
+                "c2": "visited",
+                "c3": "visited",
+                "c4": "current"
+              },
+              "vars": {
+                "thứ tự": "c0 → c1 → c2 → c3 → c4"
+              },
+              "hint": "Đi sâu nhánh trái hết rồi mới sang nhánh phải (preorder)."
+            },
+            {
+              "note": "Gọi f1.",
+              "pick": "c5",
+              "marks": {
+                "c0": "visited",
+                "c1": "visited",
+                "c2": "visited",
+                "c3": "visited",
+                "c4": "visited",
+                "c5": "current"
+              },
+              "vars": {
+                "thứ tự": "c0 → c1 → c2 → c3 → c4 → c5"
+              },
+              "hint": "Đi sâu nhánh trái hết rồi mới sang nhánh phải (preorder)."
+            },
+            {
+              "note": "Gọi f2.",
+              "pick": "c6",
+              "marks": {
+                "c0": "visited",
+                "c1": "visited",
+                "c2": "visited",
+                "c3": "visited",
+                "c4": "visited",
+                "c5": "visited",
+                "c6": "current"
+              },
+              "vars": {
+                "thứ tự": "c0 → c1 → c2 → c3 → c4 → c5 → c6"
+              },
+              "hint": "Đi sâu nhánh trái hết rồi mới sang nhánh phải (preorder)."
+            },
+            {
+              "note": "Gọi f1.",
+              "pick": "c7",
+              "marks": {
+                "c0": "visited",
+                "c1": "visited",
+                "c2": "visited",
+                "c3": "visited",
+                "c4": "visited",
+                "c5": "visited",
+                "c6": "visited",
+                "c7": "current"
+              },
+              "vars": {
+                "thứ tự": "c0 → c1 → c2 → c3 → c4 → c5 → c6 → c7"
+              },
+              "hint": "Đi sâu nhánh trái hết rồi mới sang nhánh phải (preorder)."
+            },
+            {
+              "note": "Gọi f0.",
+              "pick": "c8",
+              "marks": {
+                "c0": "visited",
+                "c1": "visited",
+                "c2": "visited",
+                "c3": "visited",
+                "c4": "visited",
+                "c5": "visited",
+                "c6": "visited",
+                "c7": "visited",
+                "c8": "current"
+              },
+              "vars": {
+                "thứ tự": "c0 → c1 → c2 → c3 → c4 → c5 → c6 → c7 → c8"
+              },
+              "hint": "Đi sâu nhánh trái hết rồi mới sang nhánh phải (preorder)."
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Đệ quy",
+          "items": [
+            {
+              "q": "Quên base case thì sao?",
+              "choices": [
+                "Trả về 0",
+                "Gọi mãi tới tràn stack (stack overflow)",
+                "Chạy chậm hơn"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "fib(25) đệ quy ngây thơ gọi bao nhiêu lần?",
+              "choices": [
+                "49",
+                "242.785",
+                "25"
+              ],
+              "answer": 1,
+              "why": "Mỗi lời gọi sinh hai lời gọi: tăng theo hàm mũ."
+            },
+            {
+              "q": "Bộ nhớ stack của đệ quy fib(n) ngây thơ",
+              "choices": [
+                "O(2ⁿ)",
+                "O(n): độ sâu lớn nhất của cây lời gọi",
+                "O(1)"
+              ],
+              "answer": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Base case trước",
+              "text": "Viết điểm dừng trước, rồi mới gọi đệ quy trên bài toán nhỏ hơn."
+            },
+            {
+              "title": "Tin vào lời gọi con",
+              "text": "Giả sử hàm đã đúng với bài nhỏ hơn, chỉ lo ghép kết quả."
+            },
+            {
+              "title": "Lặp bài con → memo",
+              "text": "Thấy cùng tham số bị gọi nhiều lần: lưu kết quả (memoization)."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: Even More Knowledge → Recursion. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}
