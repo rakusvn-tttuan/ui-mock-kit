@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { catalogText, signature, tocOf, validatePage } from './index.ts';
+import { catalogText, signature, tocOf, usesInteractive, validatePage } from './index.ts';
 
 const page = (body: unknown[], data: Record<string, unknown> = { orders: [] }) => ({ title: 'T', data, body });
 
@@ -72,4 +72,22 @@ test('toc: header entry + grouped by block type', () => {
   });
   assert.ok(r.ok);
   assert.deepEqual(r.ok && tocOf(r.page).map((e) => `${e.group}:${e.tag}:${e.href}`), ['0:—:#top', '0:—:#list', '1:BUG-01:#bug-01', '2:—:#q']);
+});
+
+test('practice blocks: cross checks and hydration flag', () => {
+  const doc = (body: unknown[]) => ({ title: 'T', body });
+  const quiz = validatePage(doc([{ c: 'Quiz', items: [{ q: 'q', choices: ['a', 'b'], answer: 2 }] }]));
+  assert.ok(!quiz.ok && quiz.errors[0].startsWith('body[0].items[0].answer'), JSON.stringify(quiz));
+  const items = [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }];
+  const bisect = validatePage(doc([{ c: 'Bisect', task: 't', items, firstBad: 'a', skip: ['z'] }]));
+  assert.ok(!bisect.ok && bisect.errors.length === 2, JSON.stringify(bisect));
+  const threads = validatePage(doc([{
+    c: 'Threads', task: 't', goal: 'race', vars: { x: 0 },
+    threads: [{ name: 'A', steps: [{ op: 'load', var: 'y' }] }, { name: 'B', steps: [{ op: 'add' }] }],
+  }]));
+  assert.ok(!threads.ok && threads.errors.length === 2, JSON.stringify(threads));
+  const ok = validatePage(doc([{ c: 'Section', title: 'S', children: [{ c: 'Bisect', task: 't', items, firstBad: 'b' }] }]));
+  assert.ok(ok.ok && usesInteractive(ok.page.body));
+  const plain = validatePage(doc([{ c: 'Steps', items: [{ title: 'x' }] }, { c: 'Terminal', text: '$ ls' }]));
+  assert.ok(plain.ok && !usesInteractive(plain.page.body));
 });

@@ -14,7 +14,7 @@ const { page } = task;
 const persist = task.kind === 'tasks' ? page.persist : undefined;
 ---
 <TaskLayout id={task.id} title={page.title} summary={page.summary} eyebrow={page.eyebrow} meta={page.meta} toc={task.toc}>
-  {task.isApp
+  {task.hydrate
     ? <Render client:load body={page.body} data={task.data} task={task.id} {persist} />
     : <Render body={page.body} data={task.data} />}
 </TaskLayout>

@@ -117,6 +117,102 @@ export const blocks = {
     props: z.object({ items: z.array(z.object({ id: z.string(), q: z.string(), why: z.string().optional() })).min(1) }),
   },
 
+  // ── learning: walkthroughs (static) and practice (interactive) ───────────
+  // Blocks with `interactive: true` make their page hydrate even without data sources.
+  Steps: {
+    doc: 'Numbered walkthrough; each step has a title, text and optional code / terminal output',
+    props: z.object({
+      items: z.array(z.object({ title: z.string(), text: text.optional(), code: z.string().optional() })).min(1),
+    }),
+  },
+  Terminal: {
+    doc: 'Terminal transcript: lines starting "$ " are commands, "! " errors, the rest output',
+    props: z.object({ title: z.string().optional(), text: z.string() }),
+  },
+  Quiz: {
+    interactive: true,
+    doc: 'Multiple-choice questions graded on click; answer = index of the right choice',
+    props: z.object({
+      title: z.string().optional(),
+      items: z.array(z.object({
+        q: z.string(), choices: z.array(z.string()).min(2), answer: z.number().int().min(0), why: z.string().optional(),
+      })).min(1),
+    }),
+  },
+  Bisect: {
+    interactive: true,
+    doc: 'Practice: find the first failing item of an ordered list by testing items (git bisect, pipeline stages). First item is known good, last known bad',
+    props: z.object({
+      title: z.string().optional(),
+      task: z.string(),
+      items: z.array(z.object({ id: z.string(), label: z.string(), detail: z.string().optional() })).min(3),
+      firstBad: z.string().describe('id of the first failing item'),
+      skip: z.array(z.string()).optional().describe('ids that cannot be tested (e.g. broken build)'),
+      verb: z.string().optional().describe('test button label, e.g. "Chạy test"'),
+    }),
+  },
+  Reduce: {
+    interactive: true,
+    doc: 'Practice (delta debugging): find a minimal set of items that still fails. remove = start from the full failing input and drop items; apply = start from the good system and apply differences',
+    props: z.object({
+      title: z.string().optional(),
+      task: z.string(),
+      mode: z.enum(['remove', 'apply']),
+      items: z.array(z.object({
+        id: z.string(), label: z.string(),
+        good: z.string().optional().describe('apply mode: value on the good system'),
+        bad: z.string().optional().describe('apply mode: value on the failing system'),
+      })).min(2),
+      culprits: z.array(z.array(z.string()).min(1)).min(1).describe('[id[]]: fails when every id of any set is present'),
+    }),
+  },
+  Shell: {
+    interactive: true,
+    doc: 'Practice: mini shell over files (cat grep cut awk sort uniq head tail wc, piped with |); each task is graded by comparing the output',
+    props: z.object({
+      title: z.string().optional(),
+      files: z.record(z.string(), z.string()).describe('{name: content}'),
+      start: z.string().optional().describe('command prefilled in the prompt'),
+      tasks: z.array(z.object({
+        q: z.string(), answer: z.string().describe('expected output (trimmed)'),
+        hint: z.string().optional(), solution: z.string().optional(),
+      })).min(1),
+    }),
+  },
+  Threads: {
+    interactive: true,
+    doc: 'Practice: run threads one step at a time in any order to expose a race (final vars ≠ expect) or a deadlock. Ops: load var→reg, add value to reg, store reg→var, lock/unlock a mutex',
+    props: z.object({
+      title: z.string().optional(),
+      task: z.string(),
+      goal: z.enum(['race', 'deadlock']),
+      vars: z.record(z.string(), z.number()).describe('{name: initial value}'),
+      expect: z.record(z.string(), z.number()).optional().describe('race: correct final values'),
+      threads: z.array(z.object({
+        name: z.string(),
+        steps: z.array(z.object({
+          op: z.enum(['load', 'add', 'store', 'lock', 'unlock']),
+          var: z.string().optional().describe('load/store: shared var; lock/unlock: mutex name'),
+          value: z.number().optional().describe('add: amount'),
+        })).min(1),
+      })).min(2).max(4),
+    }),
+  },
+  DebugTrace: {
+    interactive: true,
+    doc: 'Practice: debugger over a recorded run — step into/over/out, breakpoints, watch a variable, call stack; learner names the first wrong line',
+    props: z.object({
+      title: z.string().optional(),
+      task: z.string(),
+      code: z.string(),
+      trace: z.array(z.object({
+        line: z.number().int().min(1),
+        stack: z.array(z.object({ fn: z.string(), vars: z.record(z.string(), z.string()) })).min(1).describe('innermost frame last'),
+      })).min(1),
+      answer: z.number().int().min(1).describe('first wrong line'),
+    }),
+  },
+
   // ── data-bound (source = key of page.data) ──────────────────────────────
   StatCards: {
     doc: 'KPI cards; value is static, or computed live from a source (count | sum of field)',
@@ -169,6 +265,9 @@ export type Col = z.infer<typeof col>;
 export type Cell = z.infer<typeof cell>;
 
 export const blockNames = Object.keys(blocks) as BlockName[];
+
+/** Blocks that need JS in the browser: a page using one hydrates even without data sources. */
+export const interactiveBlocks = new Set(blockNames.filter((n) => 'interactive' in blocks[n]));
 
 /** Anchor id of a node, used by the block itself and by the table of contents. */
 export function anchorOf(node: { c: string; id?: unknown; ref?: unknown }): string | undefined {
