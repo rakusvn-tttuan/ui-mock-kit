@@ -134,26 +134,42 @@ Khai báo `toc` trên page và trên Section/Ticket thì kit tự sinh mục l�
 
 ## Skills (bài học tương tác)
 
-Các bộ bài học dạng `ml-viz` / `test-viz` (React + Remotion, build ra một file HTML) được gom vào `/skills/`:
+`/skills/` gom các bộ bài học theo lộ trình:
 
 - `/skills/`: trang tổng, liệt kê mọi skill kèm số nhóm, số bài và nút bắt đầu.
 - `/skills/<skill>/`: lộ trình của skill (nhóm → bài, mục tiêu từng nhóm, bài cần học trước).
-- `/skills/<skill>/<bài>/`: app mở đúng bài trong khung, kèm bài trước / sau và link "Mở riêng". Sidebar bên trái liệt kê skill → nhóm → bài, mỗi cấp đóng / mở được (`<details>`, không cần JS); skill và nhóm đang xem tự mở.
-
-Mỗi skill gồm hai thứ, đều commit:
+- `/skills/<skill>/<bài>/`: một bài, kèm bài trước / sau. Sidebar bên trái liệt kê skill → nhóm → bài, mỗi cấp đóng / mở được (`<details>`, không cần JS); skill và nhóm đang xem tự mở.
 
 | File | Nội dung |
 |---|---|
 | `skills/<skill>.json` | manifest: tiêu đề, mô tả, nhóm → bài (`id`, `title`, `deps`, `ready`). Validate bằng `src/catalog/skill.ts` lúc build, `npm run check` và test |
-| `public/skills/<skill>/app.html` | app một file; bài được mở bằng `app.html?embed#/<id bài>` (`embed` ẩn link menu của chính app) |
+| `skills/<skill>/<slug bài>.json` | **cách chính**: mỗi bài là một page spec giống task (slug `1.3` → `1-3`), dựng từ catalog. `npm run check` validate từng bài |
+| `public/skills/<skill>/app.html` | cách cũ (ML Viz, Test Viz): app một file build sẵn, bài mở bằng `app.html?embed#/<id bài>` trong khung |
 
-Thêm hoặc cập nhật một skill từ project có cùng khuôn (`src/app/curriculum.ts`, `src/lessons/registry.ts`, `npm run build` → `out/<tên package>.html`):
+### Block cho bài học
+
+| Block | Loại | Dùng để |
+|---|---|---|
+| `Steps` | tĩnh | các bước có đánh số, kèm code / output |
+| `Terminal` | tĩnh | transcript dòng lệnh: `$ ` = lệnh, `! ` = lỗi |
+| `Quiz` | tương tác | câu hỏi trắc nghiệm, chấm ngay, có giải thích |
+| `Bisect` | tương tác | tìm phần tử lỗi đầu tiên trong một dãy có thứ tự (git bisect, các bước xử lý) |
+| `Reduce` | tương tác | delta debugging: rút gọn input / tập khác biệt về tập nhỏ nhất vẫn lỗi |
+| `Shell` | tương tác | mini shell (`grep`, `cut`, `awk`, `sort`, `uniq`… nối bằng `\|`) trên file, có câu hỏi chấm điểm |
+| `Threads` | tương tác | chạy từng bước các thread theo thứ tự tự chọn để lộ race condition / deadlock |
+| `DebugTrace` | tương tác | debugger trên một lần chạy đã ghi: step, breakpoint, watch, call stack |
+
+Trang nào dùng block tương tác thì tự hydrate (kể cả khi không có `data`); còn lại vẫn là HTML tĩnh.
+
+### Skill dạng app build sẵn (cách cũ)
+
+Project cùng khuôn ml-viz / test-viz (`src/app/curriculum.ts`, `src/lessons/registry.ts`, `npm run build` → `out/<tên package>.html`) nhập bằng:
 
 ```bash
 node scripts/import-skill.ts ../test-viz --id testing --title "Test Viz: …" --summary "…" --build
 ```
 
-Script đọc curriculum (thứ tự, nhóm, bài cần học trước), đánh dấu bài chưa làm (`lesson = null` trong registry) là "Sắp có", copy file build vào `public/skills/<skill>/app.html` rồi ghi manifest. Import lại thì giữ tiêu đề / mô tả cũ nếu không truyền mới. Video mp4 của Remotion không copy vào đây (vài chục MB mỗi skill), vẫn nằm ở `out/videos/` của project gốc.
+Script đọc curriculum, đánh dấu bài chưa làm là "Sắp có", copy file build vào `public/skills/<skill>/app.html` rồi ghi manifest. Skill mới nên viết bằng page spec thay vì cách này.
 
 ## Kiến trúc
 
