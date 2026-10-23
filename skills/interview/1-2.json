@@ -1,0 +1,454 @@
+{
+  "title": "Linked list",
+  "summary": "Các nút rời rạc nối bằng con trỏ: chèn / xoá O(1) khi đã đứng ở đúng chỗ, nhưng tìm phần tử phải đi tuần tự O(n).",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "Bài về con trỏ: đảo danh sách, tìm nút giữa, phát hiện vòng, trộn hai danh sách đã sắp xếp.",
+        "Khi cần chèn / xoá nhiều ở đầu hoặc giữa mà không muốn dời phần tử như mảng."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "Xoá một nút",
+          "view": "graph",
+          "directed": true,
+          "nodes": [
+            {
+              "id": "A",
+              "x": 60,
+              "y": 90,
+              "label": "3"
+            },
+            {
+              "id": "B",
+              "x": 180,
+              "y": 90,
+              "label": "8"
+            },
+            {
+              "id": "C",
+              "x": 300,
+              "y": 90,
+              "label": "5"
+            },
+            {
+              "id": "D",
+              "x": 420,
+              "y": 90,
+              "label": "1"
+            },
+            {
+              "id": "E",
+              "x": 540,
+              "y": 90,
+              "label": "9"
+            }
+          ],
+          "edges": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "B",
+              "C"
+            ],
+            [
+              "C",
+              "D"
+            ],
+            [
+              "D",
+              "E"
+            ]
+          ],
+          "width": 620,
+          "height": 170,
+          "frames": [
+            {
+              "note": "Danh sách 3 → 8 → 5 → 1 → 9. Xoá nút chứa 5.",
+              "pointers": {
+                "head": "A"
+              }
+            },
+            {
+              "note": "Đi từ head tới nút đứng trước (8): O(n) bước.",
+              "pointers": {
+                "head": "A",
+                "prev": "B"
+              },
+              "marks": {
+                "A": "visited",
+                "B": "current"
+              }
+            },
+            {
+              "note": "Nối 8 thẳng tới 1: `prev.next = prev.next.next`. Nút 5 không còn ai trỏ tới.",
+              "edges": [
+                [
+                  "A",
+                  "B"
+                ],
+                [
+                  "B",
+                  "D"
+                ],
+                [
+                  "D",
+                  "E"
+                ]
+              ],
+              "pointers": {
+                "head": "A",
+                "prev": "B"
+              },
+              "marks": {
+                "C": "removed",
+                "B": "current"
+              },
+              "path": [
+                [
+                  "B",
+                  "D"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm: đảo ngược danh sách",
+          "task": "Bấm các nút theo thứ tự con trỏ `curr` xử lý; mỗi bước lật mũi tên `next` của nút đó.",
+          "view": "graph",
+          "mode": "do",
+          "directed": true,
+          "nodes": [
+            {
+              "id": "A",
+              "x": 60,
+              "y": 90,
+              "label": "3"
+            },
+            {
+              "id": "B",
+              "x": 180,
+              "y": 90,
+              "label": "8"
+            },
+            {
+              "id": "C",
+              "x": 300,
+              "y": 90,
+              "label": "5"
+            },
+            {
+              "id": "D",
+              "x": 420,
+              "y": 90,
+              "label": "1"
+            },
+            {
+              "id": "E",
+              "x": 540,
+              "y": 90,
+              "label": "9"
+            }
+          ],
+          "edges": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "B",
+              "C"
+            ],
+            [
+              "C",
+              "D"
+            ],
+            [
+              "D",
+              "E"
+            ]
+          ],
+          "width": 620,
+          "height": 170,
+          "frames": [
+            {
+              "note": "Đảo ngược danh sách: prev = null, curr = head.",
+              "edges": [
+                [
+                  "A",
+                  "B"
+                ],
+                [
+                  "B",
+                  "C"
+                ],
+                [
+                  "C",
+                  "D"
+                ],
+                [
+                  "D",
+                  "E"
+                ]
+              ],
+              "pointers": {
+                "curr": "A"
+              }
+            },
+            {
+              "note": "Nút 3: next = null (nó sẽ là nút cuối).",
+              "edges": [
+                [
+                  "B",
+                  "C"
+                ],
+                [
+                  "C",
+                  "D"
+                ],
+                [
+                  "D",
+                  "E"
+                ]
+              ],
+              "pick": "A",
+              "marks": {
+                "A": "current"
+              },
+              "pointers": {
+                "prev": "A",
+                "curr": "B"
+              },
+              "hint": "Con trỏ curr đi từ đầu danh sách sang phải, mỗi bước lật đúng một mũi tên."
+            },
+            {
+              "note": "Nút 8: next trỏ ngược về 3.",
+              "edges": [
+                [
+                  "C",
+                  "D"
+                ],
+                [
+                  "D",
+                  "E"
+                ],
+                [
+                  "B",
+                  "A"
+                ]
+              ],
+              "pick": "B",
+              "marks": {
+                "A": "done",
+                "B": "current"
+              },
+              "pointers": {
+                "prev": "B",
+                "curr": "C"
+              },
+              "hint": "Con trỏ curr đi từ đầu danh sách sang phải, mỗi bước lật đúng một mũi tên."
+            },
+            {
+              "note": "Nút 5: next trỏ ngược về 8.",
+              "edges": [
+                [
+                  "D",
+                  "E"
+                ],
+                [
+                  "B",
+                  "A"
+                ],
+                [
+                  "C",
+                  "B"
+                ]
+              ],
+              "pick": "C",
+              "marks": {
+                "A": "done",
+                "B": "done",
+                "C": "current"
+              },
+              "pointers": {
+                "prev": "C",
+                "curr": "D"
+              },
+              "hint": "Con trỏ curr đi từ đầu danh sách sang phải, mỗi bước lật đúng một mũi tên."
+            },
+            {
+              "note": "Nút 1: next trỏ ngược về 5.",
+              "edges": [
+                [
+                  "B",
+                  "A"
+                ],
+                [
+                  "C",
+                  "B"
+                ],
+                [
+                  "D",
+                  "C"
+                ]
+              ],
+              "pick": "D",
+              "marks": {
+                "A": "done",
+                "B": "done",
+                "C": "done",
+                "D": "current"
+              },
+              "pointers": {
+                "prev": "D",
+                "curr": "E"
+              },
+              "hint": "Con trỏ curr đi từ đầu danh sách sang phải, mỗi bước lật đúng một mũi tên."
+            },
+            {
+              "note": "Nút 9: next trỏ ngược về 1.",
+              "edges": [
+                [
+                  "B",
+                  "A"
+                ],
+                [
+                  "C",
+                  "B"
+                ],
+                [
+                  "D",
+                  "C"
+                ],
+                [
+                  "E",
+                  "D"
+                ]
+              ],
+              "pick": "E",
+              "marks": {
+                "A": "done",
+                "B": "done",
+                "C": "done",
+                "D": "done",
+                "E": "current"
+              },
+              "pointers": {
+                "prev": "E",
+                "head": "E"
+              },
+              "hint": "Con trỏ curr đi từ đầu danh sách sang phải, mỗi bước lật đúng một mũi tên."
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Array hay linked list?",
+          "items": [
+            {
+              "q": "Lấy phần tử thứ k",
+              "choices": [
+                "Linked list O(1)",
+                "Array O(1), linked list O(k)",
+                "Cả hai O(log n)"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Chèn vào đầu",
+              "choices": [
+                "Array O(1)",
+                "Linked list O(1), array O(n)",
+                "Cả hai O(n)"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Tìm nút giữa trong một lần duyệt",
+              "choices": [
+                "Không làm được",
+                "Hai con trỏ: một đi 1 bước, một đi 2 bước",
+                "Đếm trước rồi đi lại",
+                "Dùng hash"
+              ],
+              "answer": 1,
+              "why": "Khi con trỏ nhanh tới cuối, con trỏ chậm đứng ở giữa."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Thao tác",
+            "Singly linked list",
+            "Array"
+          ],
+          "rows": [
+            [
+              "truy cập phần tử k",
+              "O(k)",
+              "O(1)"
+            ],
+            [
+              "chèn / xoá đầu",
+              "O(1)",
+              "O(n)"
+            ],
+            [
+              "chèn / xoá sau một nút đã có",
+              "O(1)",
+              "O(n)"
+            ],
+            [
+              "thêm cuối (có con trỏ tail)",
+              "O(1)",
+              "O(1) amortized"
+            ]
+          ]
+        },
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Nút giả (dummy head)",
+              "text": "Thêm một nút đứng trước head để không phải xử lý riêng trường hợp xoá nút đầu."
+            },
+            {
+              "title": "Vẽ ra giấy",
+              "text": "Bài con trỏ: vẽ từng mũi tên trước khi code, kiểm tra danh sách rỗng và một phần tử."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: Data Structures → Linked Lists. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}

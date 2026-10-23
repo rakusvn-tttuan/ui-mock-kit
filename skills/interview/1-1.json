@@ -1,0 +1,558 @@
+{
+  "title": "Array & mảng động",
+  "summary": "Mảng liên tục trong bộ nhớ: truy cập O(1), chèn giữa O(n). Mảng động gấp đôi capacity khi đầy nên push trung bình vẫn O(1).",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "Gần như mọi bài phỏng vấn đều có mảng; cần biết thao tác nào rẻ, thao tác nào đắt.",
+        "Khi tự cài đặt `vector` / `ArrayList` / list của Python và giải thích \"amortized O(1)\"."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "push 9 phần tử vào mảng động",
+          "view": "array",
+          "frames": [
+            {
+              "note": "Mảng động rỗng, capacity = 1.",
+              "values": [
+                "·"
+              ],
+              "vars": {
+                "size": 0,
+                "capacity": 1,
+                "tổng copy": 0
+              }
+            },
+            {
+              "note": "push(10) vào ô 0.",
+              "values": [
+                10
+              ],
+              "marks": {
+                "0": "current"
+              },
+              "vars": {
+                "size": 1,
+                "capacity": 1,
+                "tổng copy": 0
+              }
+            },
+            {
+              "note": "Đầy: cấp vùng nhớ mới gấp đôi (capacity 2) và copy 1 phần tử sang.",
+              "values": [
+                10,
+                "·"
+              ],
+              "marks": {
+                "0": "compare"
+              },
+              "vars": {
+                "size": 1,
+                "capacity": 2,
+                "tổng copy": 1
+              }
+            },
+            {
+              "note": "push(20) vào ô 1.",
+              "values": [
+                10,
+                20
+              ],
+              "marks": {
+                "1": "current"
+              },
+              "vars": {
+                "size": 2,
+                "capacity": 2,
+                "tổng copy": 1
+              }
+            },
+            {
+              "note": "Đầy: cấp vùng nhớ mới gấp đôi (capacity 4) và copy 2 phần tử sang.",
+              "values": [
+                10,
+                20,
+                "·",
+                "·"
+              ],
+              "marks": {
+                "0": "compare",
+                "1": "compare"
+              },
+              "vars": {
+                "size": 2,
+                "capacity": 4,
+                "tổng copy": 3
+              }
+            },
+            {
+              "note": "push(30) vào ô 2.",
+              "values": [
+                10,
+                20,
+                30,
+                "·"
+              ],
+              "marks": {
+                "2": "current"
+              },
+              "vars": {
+                "size": 3,
+                "capacity": 4,
+                "tổng copy": 3
+              }
+            },
+            {
+              "note": "push(40) vào ô 3.",
+              "values": [
+                10,
+                20,
+                30,
+                40
+              ],
+              "marks": {
+                "3": "current"
+              },
+              "vars": {
+                "size": 4,
+                "capacity": 4,
+                "tổng copy": 3
+              }
+            },
+            {
+              "note": "Đầy: cấp vùng nhớ mới gấp đôi (capacity 8) và copy 4 phần tử sang.",
+              "values": [
+                10,
+                20,
+                30,
+                40,
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "0": "compare",
+                "1": "compare",
+                "2": "compare",
+                "3": "compare"
+              },
+              "vars": {
+                "size": 4,
+                "capacity": 8,
+                "tổng copy": 7
+              }
+            },
+            {
+              "note": "push(50) vào ô 4.",
+              "values": [
+                10,
+                20,
+                30,
+                40,
+                50,
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "4": "current"
+              },
+              "vars": {
+                "size": 5,
+                "capacity": 8,
+                "tổng copy": 7
+              }
+            },
+            {
+              "note": "push(60) vào ô 5.",
+              "values": [
+                10,
+                20,
+                30,
+                40,
+                50,
+                60,
+                "·",
+                "·"
+              ],
+              "marks": {
+                "5": "current"
+              },
+              "vars": {
+                "size": 6,
+                "capacity": 8,
+                "tổng copy": 7
+              }
+            },
+            {
+              "note": "push(70) vào ô 6.",
+              "values": [
+                10,
+                20,
+                30,
+                40,
+                50,
+                60,
+                70,
+                "·"
+              ],
+              "marks": {
+                "6": "current"
+              },
+              "vars": {
+                "size": 7,
+                "capacity": 8,
+                "tổng copy": 7
+              }
+            },
+            {
+              "note": "push(80) vào ô 7.",
+              "values": [
+                10,
+                20,
+                30,
+                40,
+                50,
+                60,
+                70,
+                80
+              ],
+              "marks": {
+                "7": "current"
+              },
+              "vars": {
+                "size": 8,
+                "capacity": 8,
+                "tổng copy": 7
+              }
+            },
+            {
+              "note": "Đầy: cấp vùng nhớ mới gấp đôi (capacity 16) và copy 8 phần tử sang.",
+              "values": [
+                10,
+                20,
+                30,
+                40,
+                50,
+                60,
+                70,
+                80,
+                "·",
+                "·",
+                "·",
+                "·",
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "0": "compare",
+                "1": "compare",
+                "2": "compare",
+                "3": "compare",
+                "4": "compare",
+                "5": "compare",
+                "6": "compare",
+                "7": "compare"
+              },
+              "vars": {
+                "size": 8,
+                "capacity": 16,
+                "tổng copy": 15
+              }
+            },
+            {
+              "note": "push(90) vào ô 8.",
+              "values": [
+                10,
+                20,
+                30,
+                40,
+                50,
+                60,
+                70,
+                80,
+                90,
+                "·",
+                "·",
+                "·",
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "8": "current"
+              },
+              "vars": {
+                "size": 9,
+                "capacity": 16,
+                "tổng copy": 15
+              }
+            }
+          ]
+        },
+        {
+          "c": "LineChart",
+          "title": "Tổng số lần copy khi push n phần tử",
+          "xLabel": "n",
+          "yLabel": "số copy",
+          "series": [
+            {
+              "label": "copy khi gấp đôi",
+              "points": [
+                [
+                  8,
+                  7
+                ],
+                [
+                  16,
+                  15
+                ],
+                [
+                  32,
+                  31
+                ],
+                [
+                  64,
+                  63
+                ],
+                [
+                  128,
+                  127
+                ],
+                [
+                  256,
+                  255
+                ],
+                [
+                  512,
+                  511
+                ],
+                [
+                  1024,
+                  1023
+                ]
+              ]
+            },
+            {
+              "label": "n",
+              "points": [
+                [
+                  8,
+                  8
+                ],
+                [
+                  16,
+                  16
+                ],
+                [
+                  32,
+                  32
+                ],
+                [
+                  64,
+                  64
+                ],
+                [
+                  128,
+                  128
+                ],
+                [
+                  256,
+                  256
+                ],
+                [
+                  512,
+                  512
+                ],
+                [
+                  1024,
+                  1024
+                ]
+              ]
+            }
+          ],
+          "caption": "Tổng copy luôn < n, nên trung bình mỗi push tốn O(1) (amortized)."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm: chèn vào giữa mảng",
+          "task": "Bấm lần lượt các ô được ghi khi chèn 25 vào chỉ số 2.",
+          "view": "array",
+          "mode": "do",
+          "frames": [
+            {
+              "note": "Chèn 25 vào chỉ số 2 của mảng [10, 20, 30, 40, 50] (còn chỗ trống ở cuối).",
+              "values": [
+                10,
+                20,
+                30,
+                40,
+                50,
+                "·"
+              ]
+            },
+            {
+              "note": "Dời 50 từ ô 4 sang ô 5.",
+              "values": [
+                10,
+                20,
+                30,
+                40,
+                50,
+                50
+              ],
+              "pick": 5,
+              "marks": {
+                "5": "current"
+              },
+              "hint": "Dời từ cuối mảng về, phần tử cuối cùng được dời trước để không ghi đè."
+            },
+            {
+              "note": "Dời 40 từ ô 3 sang ô 4.",
+              "values": [
+                10,
+                20,
+                30,
+                40,
+                40,
+                50
+              ],
+              "pick": 4,
+              "marks": {
+                "4": "current"
+              },
+              "hint": "Dời từ cuối mảng về, phần tử cuối cùng được dời trước để không ghi đè."
+            },
+            {
+              "note": "Dời 30 từ ô 2 sang ô 3.",
+              "values": [
+                10,
+                20,
+                30,
+                30,
+                40,
+                50
+              ],
+              "pick": 3,
+              "marks": {
+                "3": "current"
+              },
+              "hint": "Dời từ cuối mảng về, phần tử cuối cùng được dời trước để không ghi đè."
+            },
+            {
+              "note": "Ghi 25 vào ô 2. Chèn ở giữa tốn O(n) vì phải dời mọi phần tử phía sau.",
+              "values": [
+                10,
+                20,
+                25,
+                30,
+                40,
+                50
+              ],
+              "pick": 2,
+              "marks": {
+                "2": "found"
+              },
+              "hint": "Đã dời xong, giờ ghi giá trị mới vào chỗ trống."
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Thao tác trên mảng",
+          "items": [
+            {
+              "q": "Truy cập `a[i]`",
+              "choices": [
+                "O(1)",
+                "O(log n)",
+                "O(n)"
+              ],
+              "answer": 0,
+              "why": "Địa chỉ = gốc + i × kích thước phần tử."
+            },
+            {
+              "q": "Xoá phần tử đầu mảng (giữ thứ tự)",
+              "choices": [
+                "O(1)",
+                "O(n)",
+                "O(log n)"
+              ],
+              "answer": 1,
+              "why": "Phải dời n − 1 phần tử về trước."
+            },
+            {
+              "q": "Vì sao mảng động gấp đôi chứ không cộng thêm 10 ô mỗi lần?",
+              "choices": [
+                "Đỡ tốn bộ nhớ",
+                "Gấp đôi làm tổng số copy tuyến tính, cộng hằng số làm tổng copy bậc hai",
+                "Không có lý do",
+                "Để dễ code"
+              ],
+              "answer": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Thao tác",
+            "Mảng",
+            "Mảng động"
+          ],
+          "rows": [
+            [
+              "truy cập theo chỉ số",
+              "O(1)",
+              "O(1)"
+            ],
+            [
+              "thêm cuối",
+              "— (cố định)",
+              "O(1) amortized"
+            ],
+            [
+              "chèn / xoá giữa",
+              "O(n)",
+              "O(n)"
+            ],
+            [
+              "tìm theo giá trị",
+              "O(n)",
+              "O(n)"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: Data Structures → Arrays. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}
