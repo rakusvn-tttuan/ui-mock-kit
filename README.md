@@ -32,6 +32,10 @@ dist/
   login/index.html                 form đăng nhập (dùng trên Vercel)
   tasks/<id>/index.html            trang task (+ ảnh copy từ public/tasks/<id>/)
   templates/<name>/index.html      preview spec khung trong templates/
+  skills/index.html                trang tổng các skill (bài học tương tác)
+  skills/<skill>/index.html        lộ trình của một skill
+  skills/<skill>/<bài>/index.html  một bài: app của skill mở đúng bài, sidebar skill → nhóm → bài
+  skills/<skill>/app.html          app đã build (copy từ public/skills/<skill>/)
   _astro/*.js                      JS dùng chung, chỉ trang app mock tải
   placeholder.svg                  ảnh minh hoạ cho template
 ```
@@ -128,6 +132,29 @@ Trang không có `data` sẽ được hiển thị như một tài liệu và bu
 
 Khai báo `toc` trên page và trên Section/Ticket thì kit tự sinh mục lục bên trái. Text hỗ trợ `` `code` ``, `**đậm**`, `[link](#anchor)`. Ví dụ đầy đủ: [`tasks/F00297.json`](tasks/F00297.json), dựng lại từ một artifact báo cáo bug. Spec khung tương ứng: [`templates/bug-report.json`](templates/bug-report.json).
 
+## Skills (bài học tương tác)
+
+Các bộ bài học dạng `ml-viz` / `test-viz` (React + Remotion, build ra một file HTML) được gom vào `/skills/`:
+
+- `/skills/`: trang tổng, liệt kê mọi skill kèm số nhóm, số bài và nút bắt đầu.
+- `/skills/<skill>/`: lộ trình của skill (nhóm → bài, mục tiêu từng nhóm, bài cần học trước).
+- `/skills/<skill>/<bài>/`: app mở đúng bài trong khung, kèm bài trước / sau và link "Mở riêng". Sidebar bên trái liệt kê skill → nhóm → bài, mỗi cấp đóng / mở được (`<details>`, không cần JS); skill và nhóm đang xem tự mở.
+
+Mỗi skill gồm hai thứ, đều commit:
+
+| File | Nội dung |
+|---|---|
+| `skills/<skill>.json` | manifest: tiêu đề, mô tả, nhóm → bài (`id`, `title`, `deps`, `ready`). Validate bằng `src/catalog/skill.ts` lúc build, `npm run check` và test |
+| `public/skills/<skill>/app.html` | app một file; bài được mở bằng `app.html?embed#/<id bài>` (`embed` ẩn link menu của chính app) |
+
+Thêm hoặc cập nhật một skill từ project có cùng khuôn (`src/app/curriculum.ts`, `src/lessons/registry.ts`, `npm run build` → `out/<tên package>.html`):
+
+```bash
+node scripts/import-skill.ts ../test-viz --id testing --title "Test Viz: …" --summary "…" --build
+```
+
+Script đọc curriculum (thứ tự, nhóm, bài cần học trước), đánh dấu bài chưa làm (`lesson = null` trong registry) là "Sắp có", copy file build vào `public/skills/<skill>/app.html` rồi ghi manifest. Import lại thì giữ tiêu đề / mô tả cũ nếu không truyền mới. Video mp4 của Remotion không copy vào đây (vài chục MB mỗi skill), vẫn nằm ở `out/videos/` của project gốc.
+
 ## Kiến trúc
 
 Xem bảng layer trong [CLAUDE.md](CLAUDE.md). Bảng này được kiểm tra tự động bởi `scripts/check-boundaries.ts`.
@@ -146,8 +173,9 @@ src/
 tasks/       spec từng task + mock/  (tasks/_import/ = outline tạm, không commit)
 public/tasks/<id>/   ảnh của từng task
 templates/   spec khung theo loại trang
-mcp/         MCP server, JSON Patch, truy cập file, inspect/import HTML
-scripts/     check-boundaries, validate-tasks, import-html
+skills/      manifest từng skill (bài học tương tác); app ở public/skills/<skill>/app.html
+mcp/         MCP server, JSON Patch, truy cập file, inspect/import HTML, đọc project bài học
+scripts/     check-boundaries, validate-tasks (cả skills), import-html, import-skill
 .claude/skills/rebuild-page/   playbook cho agent khi dựng lại trang có sẵn
 middleware.js                  cổng mật khẩu khi deploy Vercel
 api/rows.js                    Vercel Function lưu dòng vào Postgres

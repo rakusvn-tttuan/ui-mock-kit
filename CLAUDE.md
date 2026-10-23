@@ -20,6 +20,13 @@ Images: `public/tasks/<id>/<file>`, referenced by file name (`Gallery.src`).
 **Rebuilding an existing HTML page / artifact → follow `.claude/skills/rebuild-page/SKILL.md`.**
 Never read raw HTML with base64 into context: use `inspect_html` + `import_assets` (or `scripts/import-html.ts`).
 
+## Skills (interactive lesson series)
+
+`/skills/` hosts prebuilt lesson apps (ml-viz / test-viz layout). Add or update one with
+`node scripts/import-skill.ts <project dir> --id <skill> [--title …] [--summary …] [--build]` — it writes
+`skills/<skill>.json` (schema `src/catalog/skill.ts`) and copies the app to `public/skills/<skill>/app.html`.
+Don't hand-edit lesson lists: change the project's `src/app/curriculum.ts` and re-import.
+
 ## Changing the kit itself
 
 Layers, imports allowed only downward (enforced by `npm run check`):
@@ -33,7 +40,7 @@ Layers, imports allowed only downward (enforced by `npm run check`):
 | `src/stores` | lib | nanostores state + actions, no UI |
 | `src/blocks` | ui, stores, catalog, lib | catalog blocks; props `PropsOf<'Name'>`, containers `ContainerProps<'Name'>` |
 | `src/renderer` | blocks, stores, catalog, lib | spec → components, page state, build-time loader |
-| `src/layouts` / `src/pages` | tokens, lib / layouts, renderer, lib | static Astro shell (header, TOC) + routes (home, login, `[kind]/[id]`) |
+| `src/layouts` / `src/pages` | tokens, lib / layouts, renderer, lib | static Astro shell (header, TOC, skills sidebar) + routes (home, login, `[kind]/[id]`, `skills/…`) |
 | `mcp`, `scripts` | catalog / mcp, api, middleware.js | tools for Claude, CI checks, db:migrate, local server |
 | `api/*.js`, root `middleware.js` | – (npm packages only) | **deploy entrypoints**: plain JS + JSDoc, self-contained (Vercel compiles them one by one; relative `.ts` imports break at runtime). Tests in `test/` |
 
