@@ -1,44 +1,133 @@
 ---
-// Home: menu of every built page, grouped (tasks, template previews), with build info.
+// Home: every built page in tabs (Template / Task / Remotion), with build info. The tab is in the URL hash
+// (#template, #task, #remotion) so it can be linked; without JS all panels show one under another.
 import TaskLayout from '../layouts/TaskLayout.astro';
 import { loadPages } from '../renderer/load.ts';
+import { loadSkills } from '../renderer/skills.ts';
 import { inline } from '../lib/inline.ts';
 
-const groups = [
-  { title: 'Tasks', unit: 'task', note: '', items: loadPages('tasks') },
-  { title: 'Templates', unit: 'template', note: 'Spec khung để bắt đầu trang mới (MCP get_template)', items: loadPages('templates') },
+const base = import.meta.env.BASE_URL;
+const pageItems = (kind: 'tasks' | 'templates') =>
+  loadPages(kind).map((p) => ({
+    id: p.id,
+    href: `${base}${p.kind}/${p.id}/`,
+    title: p.page.title,
+    summary: p.page.summary,
+    badge: p.isApp ? 'App mock' : 'Tài liệu',
+    tone: p.isApp ? 'app' : '',
+  }));
+const skillItems = loadSkills(base).map((s) => ({
+  id: s.id,
+  href: s.href,
+  title: s.spec.title,
+  summary: s.spec.summary,
+  badge: `${s.lessons.length} bài`,
+  tone: 'skill',
+}));
+
+const tabs = [
+  { id: 'template', label: 'Template', unit: 'template', note: 'Spec khung để bắt đầu trang mới (MCP get_template)', items: pageItems('templates') },
+  { id: 'task', label: 'Task', unit: 'task', note: 'Trang mock / tài liệu của từng task (tasks/*.json)', items: pageItems('tasks') },
+  {
+    id: 'remotion',
+    label: 'Remotion',
+    unit: 'skill',
+    note: 'Bộ bài học tương tác + video Remotion (skills/*.json, nhập bằng scripts/import-skill.ts)',
+    more: { href: `${base}skills/`, label: 'Mở trang Skills →' },
+    items: skillItems,
+  },
 ];
+/** Opened when the URL has no tab hash: the everyday list. */
+const defaultTab = 'task';
+
 const env = process.env;
 const build = [env.VERCEL_GIT_COMMIT_REF, env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7)].filter(Boolean).join(' @ ') || 'local';
 const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'short' });
-const base = import.meta.env.BASE_URL;
 ---
-<TaskLayout title="Mock previews" eyebrow={`Build ${build} · ${builtAt}`} summary={groups.map((g) => `${g.items.length} ${g.unit}`).join(' · ')}>
+<TaskLayout title="Mock previews" eyebrow={`Build ${build} · ${builtAt}`} summary={tabs.map((t) => `${t.items.length} ${t.unit}`).join(' · ')}>
   <a slot="actions" href="/logout">Đăng xuất</a>
-  {groups.map((g) => (
-    <section>
-      <h2>{g.title} <span class="count">{g.items.length}</span></h2>
-      {g.note && <p class="muted note">{g.note}</p>}
-      <ul>
-        {g.items.map((p) => (
-          <li>
-            <a href={`${base}${p.kind}/${p.id}/`}>
-              <span class="id">{p.id}</span>
-              <span class="title">{p.page.title}</span>
-              <span class:list={['kind', { app: p.isApp }]}>{p.isApp ? 'App mock' : 'Tài liệu'}</span>
-            </a>
-            {p.page.summary && <p class="muted" set:html={inline(p.page.summary)} />}
-          </li>
-        ))}
-      </ul>
-    </section>
-  ))}
+  <div class="tabs" data-tabs data-default={defaultTab}>
+    <div class="tablist" role="tablist" aria-label="Loại trang">
+      {tabs.map((t) => (
+        <a role="tab" id={`tab-${t.id}`} href={`#${t.id}`} aria-controls={`panel-${t.id}`} aria-selected={t.id === defaultTab ? 'true' : 'false'}>
+          {t.label} <span class="count">{t.items.length}</span>
+        </a>
+      ))}
+    </div>
+    {tabs.map((t) => (
+      <section role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} data-tab={t.id}>
+        <div class="panel-head">
+          <p class="muted note">{t.note}</p>
+          {t.more && <a class="more" href={t.more.href}>{t.more.label}</a>}
+        </div>
+        {t.items.length === 0 && <p class="muted">Chưa có {t.unit} nào.</p>}
+        <ul>
+          {t.items.map((p) => (
+            <li>
+              <a href={p.href}>
+                <span class="id">{p.id}</span>
+                <span class="title">{p.title}</span>
+                <span class:list={['kind', p.tone]}>{p.badge}</span>
+              </a>
+              {p.summary && <p class="muted" set:html={inline(p.summary)} />}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+  <script is:inline>
+    (() => {
+      const root = document.querySelector('[data-tabs]');
+      const tabs = [...root.querySelectorAll('[role=tab]')];
+      const ids = tabs.map((t) => t.hash.slice(1));
+      const show = (id, focus) => {
+        if (!ids.includes(id)) id = root.dataset.default;
+        tabs.forEach((t) => {
+          const on = t.hash === `#${id}`;
+          t.setAttribute('aria-selected', String(on));
+          t.tabIndex = on ? 0 : -1;
+          if (on && focus) t.focus();
+        });
+        root.querySelectorAll('[role=tabpanel]').forEach((p) => (p.hidden = p.dataset.tab !== id));
+      };
+      root.classList.add('js');
+      tabs.forEach((t, i) => {
+        t.addEventListener('click', (e) => {
+          e.preventDefault();
+          history.replaceState(null, '', t.hash);
+          show(ids[i]);
+        });
+        t.addEventListener('keydown', (e) => {
+          const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+          if (!step) return;
+          const next = ids[(i + step + ids.length) % ids.length];
+          history.replaceState(null, '', `#${next}`);
+          show(next, true);
+        });
+      });
+      addEventListener('hashchange', () => show(location.hash.slice(1)));
+      show(location.hash.slice(1));
+    })();
+  </script>
 </TaskLayout>
 
 <style>
-  h2 { font-size: var(--fs-xl); margin-bottom: var(--s-3); display: flex; gap: var(--s-2); align-items: baseline; }
+  .tabs { display: grid; gap: var(--s-4); }
+  .tablist { display: flex; flex-wrap: wrap; gap: var(--s-1); border-bottom: 1px solid var(--c-border); }
+  [role='tab'] {
+    display: flex; gap: var(--s-2); align-items: baseline; padding: 10px 18px; margin-bottom: -1px;
+    border: 1px solid transparent; border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    color: var(--c-text-muted); text-decoration: none; font-weight: 600; white-space: nowrap;
+  }
+  [role='tab']:hover { color: var(--c-text); background: var(--c-surface-2); }
+  .js [role='tab'][aria-selected='true'] { color: var(--c-primary); background: var(--c-surface); border-color: var(--c-border); border-bottom-color: var(--c-surface); }
+  /* Without JS every panel shows, each under its own heading-like tab link. */
+  .tabs:not(.js) [role='tabpanel'] { padding-top: var(--s-2); }
   .count { font: 600 var(--fs-sm) var(--font-mono); color: var(--c-text-muted); }
-  .note { font-size: var(--fs-sm); margin-bottom: var(--s-3); }
+  .panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s-3); margin-bottom: var(--s-3); }
+  .note { font-size: var(--fs-sm); }
+  .more { font-size: var(--fs-sm); text-decoration: none; font-weight: 600; }
   ul { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-3); }
   li { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius); padding: var(--s-4); display: grid; gap: var(--s-1); }
   li:hover { border-color: var(--c-primary); }
@@ -47,5 +136,6 @@ const base = import.meta.env.BASE_URL;
   .title { font-weight: 600; flex: 1; min-width: 12rem; }
   .kind { font-size: 13px; padding: 1px 10px; border-radius: 999px; background: var(--c-neutral-bg); color: var(--c-neutral); }
   .kind.app { background: var(--c-info-bg); color: var(--c-info); }
+  .kind.skill { background: var(--c-success-bg); color: var(--c-success); }
   li p { font-size: var(--fs-sm); max-width: var(--measure); }
 </style>
