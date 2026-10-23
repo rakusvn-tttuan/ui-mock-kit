@@ -1,1 +1,3 @@
 * text=auto eol=lf
+# Prebuilt single-file apps: keep byte-for-byte (minified JS, no line-ending normalisation)
+public/skills/**/*.html -text -diff

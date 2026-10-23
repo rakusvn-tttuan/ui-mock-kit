@@ -1,0 +1,124 @@
+{
+  "title": "Test Viz: băm case & viết test case",
+  "summary": "Học test từ đầu bằng hình (ISTQB CTFL v4.0 chương 4 + lộ trình tester cơ bản): băm case, ước lượng số case, edge case, abnormal case, viết test case. Test case bạn băm ra được chạy thật trên các bản code cài bug sẵn.",
+  "app": "app.html",
+  "source": "../test-viz",
+  "importedAt": "2026-10-23",
+  "tracks": [
+    {
+      "title": "0 · Nền tảng",
+      "goal": "Hiểu vì sao phải băm case và băm từ đâu",
+      "lessons": [
+        {
+          "id": "N1",
+          "title": "Từ yêu cầu đến test case (test basis → condition → case)",
+          "deps": [],
+          "ready": true
+        },
+        {
+          "id": "N2",
+          "title": "Băm cây chức năng & ước lượng số case",
+          "deps": [
+            "N1"
+          ],
+          "ready": true
+        }
+      ]
+    },
+    {
+      "title": "A · Kỹ thuật băm case (black-box)",
+      "goal": "Ước lượng case cơ bản bằng kỹ thuật, không đoán mò",
+      "lessons": [
+        {
+          "id": "A1",
+          "title": "Phân vùng tương đương (EP)",
+          "deps": [
+            "N1"
+          ],
+          "ready": true
+        },
+        {
+          "id": "A2",
+          "title": "Phân tích giá trị biên (BVA 2 & 3 giá trị)",
+          "deps": [
+            "A1"
+          ],
+          "ready": true
+        },
+        {
+          "id": "A3",
+          "title": "Bảng quyết định (decision table)",
+          "deps": [
+            "A1"
+          ],
+          "ready": true
+        },
+        {
+          "id": "A4",
+          "title": "Chuyển trạng thái (state transition)",
+          "deps": [
+            "A1"
+          ],
+          "ready": true
+        },
+        {
+          "id": "A5",
+          "title": "Nhiều tham số: tổ hợp đầy đủ vs pairwise",
+          "deps": [
+            "A1",
+            "N2"
+          ],
+          "ready": true
+        }
+      ]
+    },
+    {
+      "title": "B · Edge case & abnormal case",
+      "goal": "Tìm chỗ hay vỡ mà spec không viết ra",
+      "lessons": [
+        {
+          "id": "B1",
+          "title": "Edge case theo kiểu dữ liệu (checklist + error guessing)",
+          "deps": [
+            "A2"
+          ],
+          "ready": true
+        },
+        {
+          "id": "B2",
+          "title": "Abnormal case: luồng lỗi & ngoại lệ",
+          "deps": [
+            "A4"
+          ],
+          "ready": true
+        }
+      ]
+    },
+    {
+      "title": "C · Viết test case",
+      "goal": "Viết case người khác đọc là chạy được, kết quả đo được",
+      "lessons": [
+        {
+          "id": "C1",
+          "title": "Giải phẫu một test case tốt (template + tự chấm)",
+          "deps": [
+            "N1"
+          ],
+          "ready": true
+        },
+        {
+          "id": "C2",
+          "title": "Thực hành: từ spec ra bảng test case hoàn chỉnh",
+          "deps": [
+            "N2",
+            "A2",
+            "A3",
+            "B1",
+            "C1"
+          ],
+          "ready": true
+        }
+      ]
+    }
+  ]
+}
