@@ -1,0 +1,69 @@
+---
+// /skills/: every imported skill (skills/*.json) with its tracks and lesson counts.
+import SkillLayout from '../../layouts/SkillLayout.astro';
+import { loadSkills, navOf } from '../../renderer/skills.ts';
+import { inline } from '../../lib/inline.ts';
+
+const skills = loadSkills(import.meta.env.BASE_URL);
+const lessons = skills.reduce((n, s) => n + s.lessons.length, 0);
+---
+<SkillLayout title="Skills" nav={navOf(skills)}>
+  <div class="page">
+    <header>
+      <div class="eyebrow">Skills</div>
+      <h1>Các skill đã làm</h1>
+      <p class="lede">{skills.length} skill · {lessons} bài. Mỗi bài là một trang tương tác: đi từng bước, đổi input, bấm vào một chỗ để xem giải thích.</p>
+    </header>
+    <ul class="cards">
+      {skills.map((s) => {
+        const ready = s.lessons.filter((l) => l.ready).length;
+        const first = s.lessons.find((l) => l.ready) ?? s.lessons[0];
+        return (
+          <li>
+            <a class="title" href={s.href}>{s.spec.title}</a>
+            {s.spec.summary && <p class="muted" set:html={inline(s.spec.summary)} />}
+            <div class="stats">
+              <span>{s.spec.tracks.length} nhóm</span>
+              <span>{s.lessons.length} bài</span>
+              {ready < s.lessons.length && <span>{s.lessons.length - ready} sắp có</span>}
+              {s.spec.importedAt && <span>cập nhật {s.spec.importedAt}</span>}
+            </div>
+            <ol class="tracks">
+              {s.spec.tracks.map((t, i) => (
+                <li>
+                  <span class="track">{t.title}</span>
+                  <span class="n">{s.lessons.filter((l) => l.track === i).length} bài</span>
+                </li>
+              ))}
+            </ol>
+            <div class="actions">
+              <a class="btn primary" href={first.href}>Bắt đầu: {first.id} →</a>
+              <a class="btn" href={s.href}>Xem lộ trình</a>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  </div>
+</SkillLayout>
+
+<style>
+  .page { padding: var(--s-6) var(--s-5) 80px; max-width: 1200px; display: grid; gap: var(--s-5); }
+  header { display: grid; gap: 10px; }
+  .eyebrow { font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-primary); font-weight: 600; }
+  h1 { font-size: var(--fs-2xl); line-height: 1.25; }
+  .lede { max-width: 68ch; color: var(--c-text-muted); }
+  .cards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--s-4); }
+  .cards > li { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius); padding: var(--s-4); display: grid; gap: var(--s-3); align-content: start; }
+  .cards > li:hover { border-color: var(--c-primary); }
+  .title { font-size: var(--fs-xl); font-weight: 700; color: var(--c-text); text-decoration: none; }
+  .muted { color: var(--c-text-muted); font-size: var(--fs-sm); }
+  .stats { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+  .stats span { font-size: 13px; padding: 1px 10px; border-radius: 999px; background: var(--c-neutral-bg); color: var(--c-neutral); }
+  .tracks { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: var(--fs-sm); }
+  .tracks li { display: flex; justify-content: space-between; gap: var(--s-3); border-bottom: 1px dashed var(--c-border); padding-bottom: 4px; }
+  .n { font-family: var(--font-mono); font-size: 13px; color: var(--c-text-muted); white-space: nowrap; }
+  .actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+  .btn { padding: 6px 14px; border: 1px solid var(--c-border); border-radius: var(--radius-sm); text-decoration: none; color: var(--c-text); font-size: var(--fs-sm); }
+  .btn.primary { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-primary-text); }
+</style>

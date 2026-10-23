@@ -1,0 +1,117 @@
+---
+// Shell of the /skills/ pages: full-width, with a sidebar of every skill → track → lesson as
+// nested <details> (open/close without JS). The current skill and the current lesson's track start open.
+import '../tokens/tokens.css';
+import '../tokens/base.css';
+
+type NavLesson = { id: string; title: string; href: string; ready: boolean };
+type NavSkill = { id: string; title: string; href: string; tracks: { title: string; lessons: NavLesson[] }[] };
+interface Props {
+  title: string;
+  nav: NavSkill[];
+  /** Current skill id (open in the sidebar) and lesson id (highlighted, its track open). */
+  skill?: string;
+  lesson?: string;
+}
+const { title, nav, skill, lesson } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const total = nav.reduce((n, s) => n + s.tracks.reduce((m, t) => m + t.lessons.length, 0), 0);
+---
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Noto+Sans+JP:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside aria-label="Danh sách skill">
+        <a class="home" href={base}>← Trang chủ</a>
+        <a class:list={['hub', { current: !skill }]} href={`${base}skills/`}>
+          Tất cả skill <span class="count">{nav.length} skill · {total} bài</span>
+        </a>
+        {nav.map((s) => (
+          <details class="skill" open={s.id === skill || !skill}>
+            <summary>
+              <span class="name">{s.title}</span>
+              <span class="count">{s.tracks.reduce((m, t) => m + t.lessons.length, 0)}</span>
+            </summary>
+            <a class:list={['overview', { current: s.id === skill && !lesson }]} href={s.href}>Tổng quan skill</a>
+            {s.tracks.map((t) => (
+              <details class="track" open={s.id === skill && (!lesson || t.lessons.some((l) => l.id === lesson))}>
+                <summary>
+                  <span class="name">{t.title}</span>
+                  <span class="count">{t.lessons.length}</span>
+                </summary>
+                <ul>
+                  {t.lessons.map((l) => (
+                    <li>
+                      <a
+                        href={l.href}
+                        class:list={{ soon: !l.ready }}
+                        aria-current={s.id === skill && l.id === lesson ? 'page' : undefined}
+                      >
+                        <span class="id">{l.id}</span>
+                        <span>{l.title}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))}
+          </details>
+        ))}
+      </aside>
+      <main>
+        <slot />
+      </main>
+    </div>
+    <script is:inline>
+      // Keep the current lesson in view in a long sidebar.
+      document.querySelector('aside [aria-current="page"]')?.scrollIntoView({ block: 'center' });
+    </script>
+  </body>
+</html>
+
+<style>
+  .shell { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100vh; }
+  main { min-width: 0; display: flex; flex-direction: column; }
+
+  aside {
+    position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+    padding: var(--s-4) var(--s-3); border-right: 1px solid var(--c-border); background: var(--c-surface);
+    display: grid; gap: var(--s-1); align-content: start; font-size: var(--fs-sm);
+  }
+  aside a { color: var(--c-text); text-decoration: none; border-radius: var(--radius-sm); }
+  aside a:hover { background: var(--c-surface-2); }
+  .home { color: var(--c-text-muted); padding: 4px 8px; }
+  .hub { display: flex; justify-content: space-between; gap: var(--s-2); padding: 6px 8px; font-weight: 600; }
+  .current, [aria-current='page'] { background: var(--c-info-bg); color: var(--c-info); }
+  .count { font: 600 12px var(--font-mono); color: var(--c-text-muted); }
+
+  summary { display: flex; align-items: baseline; gap: var(--s-2); padding: 6px 8px; cursor: pointer; border-radius: var(--radius-sm); list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: '▸'; color: var(--c-text-muted); transition: transform 0.15s; }
+  details[open] > summary::before { transform: rotate(90deg); }
+  summary:hover { background: var(--c-surface-2); }
+  summary .name { flex: 1; }
+  .skill { border-top: 1px solid var(--c-border); padding-top: var(--s-1); margin-top: var(--s-1); }
+  .skill > summary { font-weight: 700; font-size: var(--fs-md); }
+  .overview { display: block; padding: 4px 8px 4px 26px; color: var(--c-text-muted); }
+  .track { margin-left: var(--s-3); }
+  .track > summary { font-weight: 600; color: var(--c-text-muted); }
+  ul { list-style: none; margin: 0 0 var(--s-1); padding: 0 0 0 var(--s-4); display: grid; gap: 1px; }
+  li a { display: grid; grid-template-columns: 3.2em 1fr; gap: var(--s-2); padding: 4px 8px; line-height: 1.35; }
+  li a.soon { opacity: 0.55; }
+  .id { font: 600 12px var(--font-mono); color: var(--c-text-muted); padding-top: 2px; }
+  [aria-current='page'] .id { color: inherit; }
+
+  @media (max-width: 960px) {
+    .shell { grid-template-columns: minmax(0, 1fr); }
+    aside { position: static; height: auto; max-height: 50vh; border-right: 0; border-bottom: 1px solid var(--c-border); }
+  }
+</style>
