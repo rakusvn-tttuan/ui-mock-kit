@@ -110,6 +110,36 @@ const crossChecks: Partial<Record<BlockName, (props: any) => string[]>> = {
       ...p.trace.flatMap((e, i) => (e.line > lines ? [`trace[${i}].line: ${e.line} > ${lines}`] : [])),
     ];
   },
+  AlgoTrace: (p: PropsOf<'AlgoTrace'>) => {
+    const errors: string[] = [];
+    const graph = p.view === 'graph';
+    const ids = new Set((p.nodes ?? []).map((n) => n.id));
+    if (graph && ids.size === 0) errors.push('nodes: graph view needs nodes');
+    const edgeErrors = (edges: [string, string][] | undefined, path: string) =>
+      (edges ?? []).flatMap(([a, b], i) => [a, b].filter((id) => !ids.has(id)).map((id) => `${path}[${i}]: unknown node "${id}"`));
+    if (graph) errors.push(...edgeErrors(p.edges, 'edges'));
+    // Cells carry over between frames, so a key is valid against the latest values.
+    let size = 0;
+    p.frames.forEach((f, i) => {
+      const at = `frames[${i}]`;
+      if (!graph && Array.isArray(f.values)) size = f.values.length;
+      if (!graph && f.values && !Array.isArray(f.values)) errors.push(`${at}.values: array view needs an array`);
+      if (graph && Array.isArray(f.values)) errors.push(`${at}.values: graph view needs {node id: value}`);
+      const valid = (k: string | number) => (graph ? ids.has(String(k)) : Number.isInteger(Number(k)) && Number(k) >= 0 && Number(k) < size);
+      if (graph) {
+        errors.push(...edgeErrors(f.edges, `${at}.edges`), ...edgeErrors(f.path, `${at}.path`));
+        Object.keys(f.values ?? {}).filter((k) => !ids.has(k)).forEach((k) => errors.push(`${at}.values: unknown node "${k}"`));
+      }
+      Object.keys(f.marks ?? {}).filter((k) => !valid(k)).forEach((k) => errors.push(`${at}.marks: "${k}" is not a ${graph ? 'node' : 'cell'}`));
+      Object.entries(f.pointers ?? {}).filter(([, v]) => !valid(v)).forEach(([k, v]) => errors.push(`${at}.pointers.${k}: "${v}" is not a ${graph ? 'node' : 'cell'}`));
+      if (f.pick !== undefined && !valid(f.pick)) errors.push(`${at}.pick: "${f.pick}" is not a ${graph ? 'node' : 'cell'}`);
+      if (p.mode === 'do' && i > 0 && f.pick === undefined) errors.push(`${at}.pick: do mode needs a pick on every frame after the first`);
+    });
+    if (!graph && size === 0) errors.push('frames[0].values: array view needs cell values');
+    return errors;
+  },
+  LineChart: (p: PropsOf<'LineChart'>) =>
+    p.log ? p.series.flatMap((s, i) => (s.points.some(([, y]) => y <= 0) ? [`series[${i}]: log scale needs y > 0`] : [])) : [],
 };
 
 /** Items are keyed by id in practice blocks, so ids must be unique. */

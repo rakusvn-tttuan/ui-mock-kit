@@ -158,6 +158,8 @@ Khai báo `toc` trên page và trên Section/Ticket thì kit tự sinh mục l�
 | `Shell` | tương tác | mini shell (`grep`, `cut`, `awk`, `sort`, `uniq`… nối bằng `\|`) trên file, có câu hỏi chấm điểm |
 | `Threads` | tương tác | chạy từng bước các thread theo thứ tự tự chọn để lộ race condition / deadlock |
 | `DebugTrace` | tương tác | debugger trên một lần chạy đã ghi: step, breakpoint, watch, call stack |
+| `AlgoTrace` | tương tác | các trạng thái đã ghi của một thuật toán trên mảng / bảng 2D hoặc đồ thị / cây; `watch` = xem từng bước, `do` = người học tự bấm ô / nút thuật toán xử lý tiếp theo, có gợi ý khi sai |
+| `LineChart` | tĩnh | biểu đồ đường SVG nhiều series, trục y tuyến tính hoặc log (tăng trưởng Big-O, số phép so sánh đếm được) |
 
 Trang nào dùng block tương tác thì tự hydrate (kể cả khi không có `data`); còn lại vẫn là HTML tĩnh.
 

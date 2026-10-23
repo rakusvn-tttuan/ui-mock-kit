@@ -212,6 +212,46 @@ export const blocks = {
       answer: z.number().int().min(1).describe('first wrong line'),
     }),
   },
+  AlgoTrace: {
+    interactive: true,
+    doc: 'Recorded states of an algorithm. view array = cells (cols > 1 → 2D grid), graph = nodes at x/y + edges (trees, linked lists). mode watch = step / play; do = learner clicks the cell (index) or node (id) each next frame names in `pick`. values / edges carry over from the previous frame when omitted',
+    props: z.object({
+      title: z.string().optional(),
+      task: z.string().optional(),
+      view: z.enum(['array', 'graph']),
+      mode: z.enum(['watch', 'do']).optional().describe('default watch'),
+      cols: z.number().int().min(1).optional().describe('array: cells per row (2D table)'),
+      rowLabels: z.array(z.string()).optional(),
+      colLabels: z.array(z.string()).optional().describe('array: header per column (default: index)'),
+      nodes: z.array(z.object({ id: z.string(), x: z.number(), y: z.number(), label: z.string().optional() })).optional(),
+      edges: z.array(z.tuple([z.string(), z.string()])).optional().describe('[from, to][]'),
+      directed: z.boolean().optional(),
+      width: z.number().int().min(100).optional(), height: z.number().int().min(60).optional(),
+      frames: z.array(z.object({
+        note: z.string(),
+        values: z.union([z.array(z.union([z.string(), z.number()])), z.record(z.string(), z.union([z.string(), z.number()]))]).optional()
+          .describe('array: cell values; graph: {node id: value}'),
+        edges: z.array(z.tuple([z.string(), z.string()])).optional().describe('graph: replaces the edges from here on'),
+        marks: z.record(z.string(), z.enum(['current', 'compare', 'done', 'found', 'visited', 'frontier', 'removed'])).optional()
+          .describe('{cell index | node id: state}'),
+        path: z.array(z.tuple([z.string(), z.string()])).optional().describe('graph: edges to highlight'),
+        pointers: z.record(z.string(), z.union([z.number(), z.string()])).optional().describe('{name: cell index | node id}'),
+        vars: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+        pick: z.union([z.number().int(), z.string()]).optional().describe('do: what the learner clicks to reach this frame'),
+        hint: z.string().optional().describe('do: shown after a wrong click'),
+      })).min(1),
+    }),
+  },
+  LineChart: {
+    doc: 'Line chart (static SVG): one or more series of [x, y] points; log = logarithmic y axis',
+    props: z.object({
+      title: z.string().optional(),
+      xLabel: z.string().optional(), yLabel: z.string().optional(),
+      log: z.boolean().optional(),
+      series: z.array(z.object({ label: z.string(), points: z.array(z.tuple([z.number(), z.number()])).min(2) })).min(1).max(6),
+      caption: z.string().optional(),
+    }),
+  },
 
   // ── data-bound (source = key of page.data) ──────────────────────────────
   StatCards: {

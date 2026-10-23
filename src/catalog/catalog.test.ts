@@ -91,3 +91,21 @@ test('practice blocks: cross checks and hydration flag', () => {
   const plain = validatePage(doc([{ c: 'Steps', items: [{ title: 'x' }] }, { c: 'Terminal', text: '$ ls' }]));
   assert.ok(plain.ok && !usesInteractive(plain.page.body));
 });
+
+test('AlgoTrace / LineChart cross checks', () => {
+  const doc = (body: unknown[]) => ({ title: 'T', body });
+  const arr = validatePage(doc([{
+    c: 'AlgoTrace', view: 'array', mode: 'do',
+    frames: [{ note: 'a', values: [1, 2, 3] }, { note: 'b', pick: 5 }, { note: 'c', marks: { 7: 'done' } }],
+  }]));
+  assert.ok(!arr.ok && arr.errors.length === 3, JSON.stringify(arr)); // pick out of range, missing pick, bad mark
+  const graph = validatePage(doc([{
+    c: 'AlgoTrace', view: 'graph', nodes: [{ id: 'a', x: 0, y: 0 }], edges: [['a', 'z']],
+    frames: [{ note: 'a', values: { a: 1 }, pointers: { cur: 'a' } }],
+  }]));
+  assert.ok(!graph.ok && graph.errors[0].includes('unknown node "z"'), JSON.stringify(graph));
+  const chart = validatePage(doc([{ c: 'LineChart', log: true, series: [{ label: 's', points: [[1, 0], [2, 4]] }] }]));
+  assert.ok(!chart.ok && chart.errors[0].includes('log scale'), JSON.stringify(chart));
+  const ok = validatePage(doc([{ c: 'AlgoTrace', view: 'array', frames: [{ note: 'a', values: [1, 2], pointers: { lo: 0, hi: 1 } }] }]));
+  assert.ok(ok.ok && usesInteractive(ok.page.body));
+});

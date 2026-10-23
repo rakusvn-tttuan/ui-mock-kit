@@ -25,7 +25,8 @@ Never read raw HTML with base64 into context: use `inspect_html` + `import_asset
 `/skills/<skill>/` = manifest `skills/<skill>.json` (schema `src/catalog/skill.ts`: tracks → lessons) + one lesson per page.
 **New skills: write each lesson as a page spec `skills/<skill>/<lesson slug>.json`** (same format as a task; slug `1.3` → `1-3`),
 built from the catalog like any task — walkthrough blocks (Steps, Terminal, Code, Table, Cards) and practice blocks
-(Quiz, Bisect, Reduce, Shell, Threads, DebugTrace; pages using them hydrate). Missing interaction → add a generic block, not a page-specific app.
+(Quiz, Bisect, Reduce, Shell, Threads, DebugTrace, AlgoTrace; pages using them hydrate) and LineChart for charts.
+Missing interaction → add a generic block, not a page-specific app.
 Legacy: ML Viz / Test Viz are prebuilt apps imported with `node scripts/import-skill.ts <project dir> --id <skill> [--build]`
 (manifest `app` + `public/skills/<skill>/app.html`, lessons shown in a frame); re-import instead of hand-editing their lists.
 
