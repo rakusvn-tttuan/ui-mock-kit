@@ -1,0 +1,605 @@
+{
+  "title": "Sắp xếp O(n log n): merge, quick, heap",
+  "summary": "Chia để trị (merge, quick) hoặc dùng heap: O(n log n) so sánh. Merge sort ổn định nhưng tốn O(n) bộ nhớ; quick sort nhanh trong thực tế nhưng xấu nhất O(n²).",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "Bất cứ khi nào cần sắp xếp dữ liệu lớn; phỏng vấn hay hỏi cài đặt merge sort / partition, và so sánh ưu nhược.",
+        "Partition còn dùng cho quickselect (phần tử thứ k trung bình O(n))."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "Merge sort",
+          "view": "array",
+          "frames": [
+            {
+              "note": "Merge sort trên [37, 27, 52, 41, 11, 32, 17, 38]: chia đôi tới khi còn một phần tử, rồi trộn hai nửa đã sắp xếp.",
+              "values": [
+                37,
+                27,
+                52,
+                41,
+                11,
+                32,
+                17,
+                38
+              ]
+            },
+            {
+              "note": "Trộn ô 0…0 với ô 1…1.",
+              "values": [
+                27,
+                37,
+                52,
+                41,
+                11,
+                32,
+                17,
+                38
+              ],
+              "marks": {
+                "0": "current",
+                "1": "current"
+              },
+              "pointers": {
+                "lo": 0,
+                "mid": 0,
+                "hi": 1
+              }
+            },
+            {
+              "note": "Trộn ô 2…2 với ô 3…3.",
+              "values": [
+                27,
+                37,
+                41,
+                52,
+                11,
+                32,
+                17,
+                38
+              ],
+              "marks": {
+                "2": "current",
+                "3": "current"
+              },
+              "pointers": {
+                "lo": 2,
+                "mid": 2,
+                "hi": 3
+              }
+            },
+            {
+              "note": "Trộn ô 0…1 với ô 2…3.",
+              "values": [
+                27,
+                37,
+                41,
+                52,
+                11,
+                32,
+                17,
+                38
+              ],
+              "marks": {
+                "0": "current",
+                "1": "current",
+                "2": "current",
+                "3": "current"
+              },
+              "pointers": {
+                "lo": 0,
+                "mid": 1,
+                "hi": 3
+              }
+            },
+            {
+              "note": "Trộn ô 4…4 với ô 5…5.",
+              "values": [
+                27,
+                37,
+                41,
+                52,
+                11,
+                32,
+                17,
+                38
+              ],
+              "marks": {
+                "4": "current",
+                "5": "current"
+              },
+              "pointers": {
+                "lo": 4,
+                "mid": 4,
+                "hi": 5
+              }
+            },
+            {
+              "note": "Trộn ô 6…6 với ô 7…7.",
+              "values": [
+                27,
+                37,
+                41,
+                52,
+                11,
+                32,
+                17,
+                38
+              ],
+              "marks": {
+                "6": "current",
+                "7": "current"
+              },
+              "pointers": {
+                "lo": 6,
+                "mid": 6,
+                "hi": 7
+              }
+            },
+            {
+              "note": "Trộn ô 4…5 với ô 6…7.",
+              "values": [
+                27,
+                37,
+                41,
+                52,
+                11,
+                17,
+                32,
+                38
+              ],
+              "marks": {
+                "4": "current",
+                "5": "current",
+                "6": "current",
+                "7": "current"
+              },
+              "pointers": {
+                "lo": 4,
+                "mid": 5,
+                "hi": 7
+              }
+            },
+            {
+              "note": "Trộn ô 0…3 với ô 4…7.",
+              "values": [
+                11,
+                17,
+                27,
+                32,
+                37,
+                38,
+                41,
+                52
+              ],
+              "marks": {
+                "0": "current",
+                "1": "current",
+                "2": "current",
+                "3": "current",
+                "4": "current",
+                "5": "current",
+                "6": "current",
+                "7": "current"
+              },
+              "pointers": {
+                "lo": 0,
+                "mid": 3,
+                "hi": 7
+              }
+            }
+          ]
+        },
+        {
+          "c": "LineChart",
+          "title": "Số phép so sánh đếm được",
+          "xLabel": "n",
+          "yLabel": "so sánh",
+          "log": true,
+          "series": [
+            {
+              "label": "merge sort",
+              "points": [
+                [
+                  16,
+                  47
+                ],
+                [
+                  64,
+                  308
+                ],
+                [
+                  256,
+                  1717
+                ],
+                [
+                  1024,
+                  8935
+                ],
+                [
+                  4096,
+                  43904
+                ]
+              ]
+            },
+            {
+              "label": "quick sort (ngẫu nhiên)",
+              "points": [
+                [
+                  16,
+                  51
+                ],
+                [
+                  64,
+                  341
+                ],
+                [
+                  256,
+                  2009
+                ],
+                [
+                  1024,
+                  13926
+                ],
+                [
+                  4096,
+                  120391
+                ]
+              ]
+            },
+            {
+              "label": "heap sort",
+              "points": [
+                [
+                  16,
+                  81
+                ],
+                [
+                  64,
+                  573
+                ],
+                [
+                  256,
+                  3301
+                ],
+                [
+                  1024,
+                  17317
+                ],
+                [
+                  4096,
+                  85366
+                ]
+              ]
+            },
+            {
+              "label": "insertion sort",
+              "points": [
+                [
+                  16,
+                  68
+                ],
+                [
+                  64,
+                  1250
+                ],
+                [
+                  256,
+                  16791
+                ],
+                [
+                  1024,
+                  258464
+                ],
+                [
+                  4096,
+                  4206410
+                ]
+              ]
+            }
+          ],
+          "caption": "Quick sort với pivot = phần tử cuối trên mảng đã sắp xếp (n = 256) tốn 32.640 so sánh: trường hợp xấu nhất O(n²). Chọn pivot ngẫu nhiên để tránh."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm: partition của quick sort",
+          "task": "Bấm lần lượt các phần tử nhỏ hơn pivot (theo thứ tự từ trái sang), rồi bấm pivot để đặt nó vào chỗ.",
+          "view": "array",
+          "mode": "do",
+          "frames": [
+            {
+              "note": "Partition (Lomuto): pivot = 28 (ô cuối). Phần tử < pivot được đổi về vùng bên trái (trước i).",
+              "values": [
+                1,
+                4,
+                49,
+                35,
+                27,
+                21,
+                24,
+                12,
+                28
+              ],
+              "pointers": {
+                "i": 0
+              },
+              "marks": {
+                "8": "compare"
+              }
+            },
+            {
+              "note": "1 < 28: đổi ô 0 với ô 0, i tăng lên 1.",
+              "values": [
+                1,
+                4,
+                49,
+                35,
+                27,
+                21,
+                24,
+                12,
+                28
+              ],
+              "pick": 0,
+              "pointers": {
+                "i": 1,
+                "j": 0
+              },
+              "marks": {
+                "0": "done",
+                "8": "compare"
+              },
+              "hint": "Từ trái sang phải, bấm phần tử tiếp theo nhỏ hơn pivot 28 (bỏ qua các phần tử ≥ 28)."
+            },
+            {
+              "note": "4 < 28: đổi ô 1 với ô 1, i tăng lên 2.",
+              "values": [
+                1,
+                4,
+                49,
+                35,
+                27,
+                21,
+                24,
+                12,
+                28
+              ],
+              "pick": 1,
+              "pointers": {
+                "i": 2,
+                "j": 1
+              },
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "8": "compare"
+              },
+              "hint": "Từ trái sang phải, bấm phần tử tiếp theo nhỏ hơn pivot 28 (bỏ qua các phần tử ≥ 28)."
+            },
+            {
+              "note": "27 < 28: đổi ô 4 với ô 2, i tăng lên 3.",
+              "values": [
+                1,
+                4,
+                27,
+                35,
+                49,
+                21,
+                24,
+                12,
+                28
+              ],
+              "pick": 4,
+              "pointers": {
+                "i": 3,
+                "j": 4
+              },
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "2": "done",
+                "8": "compare"
+              },
+              "hint": "Từ trái sang phải, bấm phần tử tiếp theo nhỏ hơn pivot 28 (bỏ qua các phần tử ≥ 28)."
+            },
+            {
+              "note": "21 < 28: đổi ô 5 với ô 3, i tăng lên 4.",
+              "values": [
+                1,
+                4,
+                27,
+                21,
+                49,
+                35,
+                24,
+                12,
+                28
+              ],
+              "pick": 5,
+              "pointers": {
+                "i": 4,
+                "j": 5
+              },
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "2": "done",
+                "3": "done",
+                "8": "compare"
+              },
+              "hint": "Từ trái sang phải, bấm phần tử tiếp theo nhỏ hơn pivot 28 (bỏ qua các phần tử ≥ 28)."
+            },
+            {
+              "note": "24 < 28: đổi ô 6 với ô 4, i tăng lên 5.",
+              "values": [
+                1,
+                4,
+                27,
+                21,
+                24,
+                35,
+                49,
+                12,
+                28
+              ],
+              "pick": 6,
+              "pointers": {
+                "i": 5,
+                "j": 6
+              },
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "2": "done",
+                "3": "done",
+                "4": "done",
+                "8": "compare"
+              },
+              "hint": "Từ trái sang phải, bấm phần tử tiếp theo nhỏ hơn pivot 28 (bỏ qua các phần tử ≥ 28)."
+            },
+            {
+              "note": "12 < 28: đổi ô 7 với ô 5, i tăng lên 6.",
+              "values": [
+                1,
+                4,
+                27,
+                21,
+                24,
+                12,
+                49,
+                35,
+                28
+              ],
+              "pick": 7,
+              "pointers": {
+                "i": 6,
+                "j": 7
+              },
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "2": "done",
+                "3": "done",
+                "4": "done",
+                "5": "done",
+                "8": "compare"
+              },
+              "hint": "Từ trái sang phải, bấm phần tử tiếp theo nhỏ hơn pivot 28 (bỏ qua các phần tử ≥ 28)."
+            },
+            {
+              "note": "Đặt pivot vào ô 6: bên trái < 28, bên phải ≥ 28. Đệ quy hai bên.",
+              "values": [
+                1,
+                4,
+                27,
+                21,
+                24,
+                12,
+                28,
+                35,
+                49
+              ],
+              "pick": 8,
+              "marks": {
+                "6": "found"
+              },
+              "hint": "Cuối cùng đổi pivot (ô cuối) về vị trí i."
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Chọn thuật toán sắp xếp",
+          "items": [
+            {
+              "q": "Cần sắp xếp ổn định, chấp nhận thêm O(n) bộ nhớ",
+              "choices": [
+                "quick sort",
+                "merge sort",
+                "heap sort"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Cần O(n log n) xấu nhất và O(1) bộ nhớ phụ",
+              "choices": [
+                "heap sort",
+                "merge sort",
+                "quick sort"
+              ],
+              "answer": 0
+            },
+            {
+              "q": "Sắp xếp linked list rất dài",
+              "choices": [
+                "quick sort",
+                "merge sort (không cần truy cập ngẫu nhiên)",
+                "insertion sort"
+              ],
+              "answer": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "",
+            "Trung bình",
+            "Xấu nhất",
+            "Bộ nhớ phụ",
+            "Ổn định"
+          ],
+          "rows": [
+            [
+              "merge sort",
+              "O(n log n)",
+              "O(n log n)",
+              "O(n)",
+              "có"
+            ],
+            [
+              "quick sort",
+              "O(n log n)",
+              "O(n²)",
+              "O(log n) stack",
+              "không"
+            ],
+            [
+              "heap sort",
+              "O(n log n)",
+              "O(n log n)",
+              "O(1)",
+              "không"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: Sorting → heapsort, quicksort, mergesort. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}

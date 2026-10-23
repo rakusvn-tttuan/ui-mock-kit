@@ -1,0 +1,572 @@
+{
+  "title": "Sắp xếp O(n²): selection & insertion",
+  "summary": "Hai thuật toán đơn giản, O(n²) so sánh. Insertion sort nhanh với dữ liệu gần sắp xếp (O(n)) và ổn định; selection sort luôn n(n−1)/2 so sánh.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "Mảng nhỏ (thư viện thường chuyển sang insertion sort khi đoạn ≤ ~16 phần tử).",
+        "Hiểu bất biến của vòng lặp trước khi học các thuật toán O(n log n)."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "Insertion sort",
+          "view": "array",
+          "frames": [
+            {
+              "note": "Insertion sort: lấy từng phần tử, dời các phần tử lớn hơn sang phải rồi chèn vào chỗ trống.",
+              "values": [
+                52,
+                31,
+                39,
+                33,
+                52,
+                30,
+                55,
+                27
+              ]
+            },
+            {
+              "note": "Chèn 31 vào ô 0.",
+              "values": [
+                31,
+                52,
+                39,
+                33,
+                52,
+                30,
+                55,
+                27
+              ],
+              "marks": {
+                "0": "current",
+                "1": "done"
+              }
+            },
+            {
+              "note": "Chèn 39 vào ô 1.",
+              "values": [
+                31,
+                39,
+                52,
+                33,
+                52,
+                30,
+                55,
+                27
+              ],
+              "marks": {
+                "0": "done",
+                "1": "current",
+                "2": "done"
+              }
+            },
+            {
+              "note": "Chèn 33 vào ô 1.",
+              "values": [
+                31,
+                33,
+                39,
+                52,
+                52,
+                30,
+                55,
+                27
+              ],
+              "marks": {
+                "0": "done",
+                "1": "current",
+                "2": "done",
+                "3": "done"
+              }
+            },
+            {
+              "note": "Chèn 52 vào ô 4.",
+              "values": [
+                31,
+                33,
+                39,
+                52,
+                52,
+                30,
+                55,
+                27
+              ],
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "2": "done",
+                "3": "done",
+                "4": "current"
+              }
+            },
+            {
+              "note": "Chèn 30 vào ô 0.",
+              "values": [
+                30,
+                31,
+                33,
+                39,
+                52,
+                52,
+                55,
+                27
+              ],
+              "marks": {
+                "0": "current",
+                "1": "done",
+                "2": "done",
+                "3": "done",
+                "4": "done",
+                "5": "done"
+              }
+            },
+            {
+              "note": "Chèn 55 vào ô 6.",
+              "values": [
+                30,
+                31,
+                33,
+                39,
+                52,
+                52,
+                55,
+                27
+              ],
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "2": "done",
+                "3": "done",
+                "4": "done",
+                "5": "done",
+                "6": "current"
+              }
+            },
+            {
+              "note": "Chèn 27 vào ô 0.",
+              "values": [
+                27,
+                30,
+                31,
+                33,
+                39,
+                52,
+                52,
+                55
+              ],
+              "marks": {
+                "0": "current",
+                "1": "done",
+                "2": "done",
+                "3": "done",
+                "4": "done",
+                "5": "done",
+                "6": "done",
+                "7": "done"
+              }
+            }
+          ]
+        },
+        {
+          "c": "LineChart",
+          "title": "Số phép so sánh đếm được",
+          "xLabel": "n",
+          "yLabel": "so sánh",
+          "series": [
+            {
+              "label": "selection (ngẫu nhiên)",
+              "points": [
+                [
+                  8,
+                  28
+                ],
+                [
+                  16,
+                  120
+                ],
+                [
+                  32,
+                  496
+                ],
+                [
+                  64,
+                  2016
+                ],
+                [
+                  128,
+                  8128
+                ],
+                [
+                  256,
+                  32640
+                ]
+              ]
+            },
+            {
+              "label": "insertion (ngẫu nhiên)",
+              "points": [
+                [
+                  8,
+                  19
+                ],
+                [
+                  16,
+                  68
+                ],
+                [
+                  32,
+                  267
+                ],
+                [
+                  64,
+                  1250
+                ],
+                [
+                  128,
+                  3585
+                ],
+                [
+                  256,
+                  16791
+                ]
+              ]
+            },
+            {
+              "label": "insertion (đã gần sắp xếp)",
+              "points": [
+                [
+                  8,
+                  7
+                ],
+                [
+                  16,
+                  15
+                ],
+                [
+                  32,
+                  31
+                ],
+                [
+                  64,
+                  63
+                ],
+                [
+                  128,
+                  127
+                ],
+                [
+                  256,
+                  255
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm: selection sort",
+          "task": "Mỗi vòng, bấm vào phần tử nhỏ nhất của phần chưa sắp xếp.",
+          "view": "array",
+          "mode": "do",
+          "frames": [
+            {
+              "note": "Selection sort trên [52, 31, 39, 33, 52, 30, 55, 27]: mỗi vòng chọn phần tử nhỏ nhất của phần chưa sắp xếp.",
+              "values": [
+                52,
+                31,
+                39,
+                33,
+                52,
+                30,
+                55,
+                27
+              ]
+            },
+            {
+              "note": "Nhỏ nhất trong ô 0…7 là 27 (ô 7); đổi về ô 0.",
+              "values": [
+                27,
+                31,
+                39,
+                33,
+                52,
+                30,
+                55,
+                52
+              ],
+              "pick": 7,
+              "marks": {
+                "0": "current"
+              },
+              "pointers": {
+                "i": 0
+              },
+              "hint": "Tìm giá trị nhỏ nhất trong phần chưa sắp xếp (từ ô 0 trở đi) và bấm vào nó TRƯỚC khi đổi."
+            },
+            {
+              "note": "Nhỏ nhất trong ô 1…7 là 30 (ô 5); đổi về ô 1.",
+              "values": [
+                27,
+                30,
+                39,
+                33,
+                52,
+                31,
+                55,
+                52
+              ],
+              "pick": 5,
+              "marks": {
+                "0": "done",
+                "1": "current"
+              },
+              "pointers": {
+                "i": 1
+              },
+              "hint": "Tìm giá trị nhỏ nhất trong phần chưa sắp xếp (từ ô 1 trở đi) và bấm vào nó TRƯỚC khi đổi."
+            },
+            {
+              "note": "Nhỏ nhất trong ô 2…7 là 31 (ô 5); đổi về ô 2.",
+              "values": [
+                27,
+                30,
+                31,
+                33,
+                52,
+                39,
+                55,
+                52
+              ],
+              "pick": 5,
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "2": "current"
+              },
+              "pointers": {
+                "i": 2
+              },
+              "hint": "Tìm giá trị nhỏ nhất trong phần chưa sắp xếp (từ ô 2 trở đi) và bấm vào nó TRƯỚC khi đổi."
+            },
+            {
+              "note": "Nhỏ nhất trong ô 3…7 là 33 (ô 3); đổi về ô 3.",
+              "values": [
+                27,
+                30,
+                31,
+                33,
+                52,
+                39,
+                55,
+                52
+              ],
+              "pick": 3,
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "2": "done",
+                "3": "current"
+              },
+              "pointers": {
+                "i": 3
+              },
+              "hint": "Tìm giá trị nhỏ nhất trong phần chưa sắp xếp (từ ô 3 trở đi) và bấm vào nó TRƯỚC khi đổi."
+            },
+            {
+              "note": "Nhỏ nhất trong ô 4…7 là 39 (ô 5); đổi về ô 4.",
+              "values": [
+                27,
+                30,
+                31,
+                33,
+                39,
+                52,
+                55,
+                52
+              ],
+              "pick": 5,
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "2": "done",
+                "3": "done",
+                "4": "current"
+              },
+              "pointers": {
+                "i": 4
+              },
+              "hint": "Tìm giá trị nhỏ nhất trong phần chưa sắp xếp (từ ô 4 trở đi) và bấm vào nó TRƯỚC khi đổi."
+            },
+            {
+              "note": "Nhỏ nhất trong ô 5…7 là 52 (ô 5); đổi về ô 5.",
+              "values": [
+                27,
+                30,
+                31,
+                33,
+                39,
+                52,
+                55,
+                52
+              ],
+              "pick": 5,
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "2": "done",
+                "3": "done",
+                "4": "done",
+                "5": "current"
+              },
+              "pointers": {
+                "i": 5
+              },
+              "hint": "Tìm giá trị nhỏ nhất trong phần chưa sắp xếp (từ ô 5 trở đi) và bấm vào nó TRƯỚC khi đổi."
+            },
+            {
+              "note": "Nhỏ nhất trong ô 6…7 là 52 (ô 7); đổi về ô 6.",
+              "values": [
+                27,
+                30,
+                31,
+                33,
+                39,
+                52,
+                52,
+                55
+              ],
+              "pick": 7,
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "2": "done",
+                "3": "done",
+                "4": "done",
+                "5": "done",
+                "6": "current"
+              },
+              "pointers": {
+                "i": 6
+              },
+              "hint": "Tìm giá trị nhỏ nhất trong phần chưa sắp xếp (từ ô 6 trở đi) và bấm vào nó TRƯỚC khi đổi."
+            },
+            {
+              "note": "Xong: mảng đã sắp xếp.",
+              "values": [
+                27,
+                30,
+                31,
+                33,
+                39,
+                52,
+                52,
+                55
+              ],
+              "pick": 7,
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "2": "done",
+                "3": "done",
+                "4": "done",
+                "5": "done",
+                "6": "done",
+                "7": "done"
+              },
+              "hint": "Phần tử cuối cùng tự đúng chỗ."
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "O(n²) sorts",
+          "items": [
+            {
+              "q": "Insertion sort trên mảng đã sắp xếp",
+              "choices": [
+                "O(n²)",
+                "O(n)",
+                "O(n log n)"
+              ],
+              "answer": 1,
+              "why": "Đếm được: 255 so sánh với n = 256."
+            },
+            {
+              "q": "Thuật toán nào ổn định (giữ thứ tự các phần tử bằng nhau)?",
+              "choices": [
+                "selection sort (bản đổi chỗ)",
+                "insertion sort",
+                "cả hai"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Selection sort với n = 8 làm bao nhiêu phép so sánh?",
+              "choices": [
+                "8",
+                "28",
+                "64"
+              ],
+              "answer": 1,
+              "why": "n(n − 1)/2 = 28, không phụ thuộc dữ liệu."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "",
+            "Tốt nhất",
+            "Trung bình",
+            "Xấu nhất",
+            "Bộ nhớ",
+            "Ổn định"
+          ],
+          "rows": [
+            [
+              "selection",
+              "O(n²)",
+              "O(n²)",
+              "O(n²)",
+              "O(1)",
+              "không"
+            ],
+            [
+              "insertion",
+              "O(n)",
+              "O(n²)",
+              "O(n²)",
+              "O(1)",
+              "có"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: Sorting → selection, insertion. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}
