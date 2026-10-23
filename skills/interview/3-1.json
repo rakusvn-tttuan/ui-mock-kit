@@ -1,0 +1,1036 @@
+{
+  "title": "Cây & các cách duyệt",
+  "summary": "Cây nhị phân: mỗi nút có tối đa hai con. Bốn cách duyệt cơ bản: preorder, inorder, postorder (đệ quy / DFS) và level order (BFS).",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "Rất nhiều bài phỏng vấn là bài cây: chiều cao, đường đi, tổ tiên chung, so sánh hai cây, serialize.",
+        "Chọn đúng thứ tự duyệt là nửa lời giải: inorder cho BST, postorder khi cần kết quả của con trước, BFS khi cần theo tầng."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "view": "graph",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 36,
+              "y": 174
+            },
+            {
+              "id": "B",
+              "x": 100,
+              "y": 104
+            },
+            {
+              "id": "C",
+              "x": 164,
+              "y": 244
+            },
+            {
+              "id": "D",
+              "x": 228,
+              "y": 174
+            },
+            {
+              "id": "E",
+              "x": 292,
+              "y": 244
+            },
+            {
+              "id": "F",
+              "x": 356,
+              "y": 34
+            },
+            {
+              "id": "G",
+              "x": 420,
+              "y": 104
+            },
+            {
+              "id": "H",
+              "x": 484,
+              "y": 244
+            },
+            {
+              "id": "I",
+              "x": 548,
+              "y": 174
+            }
+          ],
+          "edges": [
+            [
+              "D",
+              "C"
+            ],
+            [
+              "D",
+              "E"
+            ],
+            [
+              "B",
+              "A"
+            ],
+            [
+              "B",
+              "D"
+            ],
+            [
+              "I",
+              "H"
+            ],
+            [
+              "G",
+              "I"
+            ],
+            [
+              "F",
+              "B"
+            ],
+            [
+              "F",
+              "G"
+            ]
+          ],
+          "width": 584,
+          "height": 298,
+          "title": "Level order (BFS) dùng queue",
+          "frames": [
+            {
+              "note": "Duyệt theo tầng (BFS): bắt đầu với queue = [F].",
+              "vars": {
+                "queue": "F"
+              }
+            },
+            {
+              "note": "Lấy F ra khỏi queue, thêm các con của nó vào cuối queue.",
+              "marks": {
+                "F": "current",
+                "B": "frontier",
+                "G": "frontier"
+              },
+              "vars": {
+                "queue": "B, G",
+                "thứ tự": "F"
+              }
+            },
+            {
+              "note": "Lấy B ra khỏi queue, thêm các con của nó vào cuối queue.",
+              "marks": {
+                "F": "visited",
+                "B": "current",
+                "G": "frontier",
+                "A": "frontier",
+                "D": "frontier"
+              },
+              "vars": {
+                "queue": "G, A, D",
+                "thứ tự": "F B"
+              }
+            },
+            {
+              "note": "Lấy G ra khỏi queue, thêm các con của nó vào cuối queue.",
+              "marks": {
+                "F": "visited",
+                "B": "visited",
+                "G": "current",
+                "A": "frontier",
+                "D": "frontier",
+                "I": "frontier"
+              },
+              "vars": {
+                "queue": "A, D, I",
+                "thứ tự": "F B G"
+              }
+            },
+            {
+              "note": "Lấy A ra khỏi queue, thêm các con của nó vào cuối queue.",
+              "marks": {
+                "F": "visited",
+                "B": "visited",
+                "G": "visited",
+                "A": "current",
+                "D": "frontier",
+                "I": "frontier"
+              },
+              "vars": {
+                "queue": "D, I",
+                "thứ tự": "F B G A"
+              }
+            },
+            {
+              "note": "Lấy D ra khỏi queue, thêm các con của nó vào cuối queue.",
+              "marks": {
+                "F": "visited",
+                "B": "visited",
+                "G": "visited",
+                "A": "visited",
+                "D": "current",
+                "I": "frontier",
+                "C": "frontier",
+                "E": "frontier"
+              },
+              "vars": {
+                "queue": "I, C, E",
+                "thứ tự": "F B G A D"
+              }
+            },
+            {
+              "note": "Lấy I ra khỏi queue, thêm các con của nó vào cuối queue.",
+              "marks": {
+                "F": "visited",
+                "B": "visited",
+                "G": "visited",
+                "A": "visited",
+                "D": "visited",
+                "I": "current",
+                "C": "frontier",
+                "E": "frontier",
+                "H": "frontier"
+              },
+              "vars": {
+                "queue": "C, E, H",
+                "thứ tự": "F B G A D I"
+              }
+            },
+            {
+              "note": "Lấy C ra khỏi queue, thêm các con của nó vào cuối queue.",
+              "marks": {
+                "F": "visited",
+                "B": "visited",
+                "G": "visited",
+                "A": "visited",
+                "D": "visited",
+                "I": "visited",
+                "C": "current",
+                "E": "frontier",
+                "H": "frontier"
+              },
+              "vars": {
+                "queue": "E, H",
+                "thứ tự": "F B G A D I C"
+              }
+            },
+            {
+              "note": "Lấy E ra khỏi queue, thêm các con của nó vào cuối queue.",
+              "marks": {
+                "F": "visited",
+                "B": "visited",
+                "G": "visited",
+                "A": "visited",
+                "D": "visited",
+                "I": "visited",
+                "C": "visited",
+                "E": "current",
+                "H": "frontier"
+              },
+              "vars": {
+                "queue": "H",
+                "thứ tự": "F B G A D I C E"
+              }
+            },
+            {
+              "note": "Lấy H ra khỏi queue, thêm các con của nó vào cuối queue.",
+              "marks": {
+                "F": "visited",
+                "B": "visited",
+                "G": "visited",
+                "A": "visited",
+                "D": "visited",
+                "I": "visited",
+                "C": "visited",
+                "E": "visited",
+                "H": "current"
+              },
+              "vars": {
+                "queue": "(rỗng)",
+                "thứ tự": "F B G A D I C E H"
+              }
+            }
+          ]
+        },
+        {
+          "c": "Code",
+          "code": "function preorder(n, out) {   // gốc → trái → phải\n  if (!n) return;\n  out.push(n.id);\n  preorder(n.left, out);\n  preorder(n.right, out);\n}\n// inorder: trái → gốc → phải;  postorder: trái → phải → gốc"
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "view": "graph",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 36,
+              "y": 174
+            },
+            {
+              "id": "B",
+              "x": 100,
+              "y": 104
+            },
+            {
+              "id": "C",
+              "x": 164,
+              "y": 244
+            },
+            {
+              "id": "D",
+              "x": 228,
+              "y": 174
+            },
+            {
+              "id": "E",
+              "x": 292,
+              "y": 244
+            },
+            {
+              "id": "F",
+              "x": 356,
+              "y": 34
+            },
+            {
+              "id": "G",
+              "x": 420,
+              "y": 104
+            },
+            {
+              "id": "H",
+              "x": 484,
+              "y": 244
+            },
+            {
+              "id": "I",
+              "x": 548,
+              "y": 174
+            }
+          ],
+          "edges": [
+            [
+              "D",
+              "C"
+            ],
+            [
+              "D",
+              "E"
+            ],
+            [
+              "B",
+              "A"
+            ],
+            [
+              "B",
+              "D"
+            ],
+            [
+              "I",
+              "H"
+            ],
+            [
+              "G",
+              "I"
+            ],
+            [
+              "F",
+              "B"
+            ],
+            [
+              "F",
+              "G"
+            ]
+          ],
+          "width": 584,
+          "height": 298,
+          "mode": "do",
+          "title": "Tự làm: preorder",
+          "task": "Bấm các nút theo thứ tự preorder (gốc → trái → phải).",
+          "frames": [
+            {
+              "note": "preorder: gốc → trái → phải."
+            },
+            {
+              "note": "Thăm F (thứ 1).",
+              "pick": "F",
+              "marks": {
+                "F": "current"
+              },
+              "vars": {
+                "thứ tự": "F"
+              },
+              "hint": "gốc → trái → phải"
+            },
+            {
+              "note": "Thăm B (thứ 2).",
+              "pick": "B",
+              "marks": {
+                "F": "visited",
+                "B": "current"
+              },
+              "vars": {
+                "thứ tự": "F → B"
+              },
+              "hint": "gốc → trái → phải"
+            },
+            {
+              "note": "Thăm A (thứ 3).",
+              "pick": "A",
+              "marks": {
+                "F": "visited",
+                "B": "visited",
+                "A": "current"
+              },
+              "vars": {
+                "thứ tự": "F → B → A"
+              },
+              "hint": "gốc → trái → phải"
+            },
+            {
+              "note": "Thăm D (thứ 4).",
+              "pick": "D",
+              "marks": {
+                "F": "visited",
+                "B": "visited",
+                "A": "visited",
+                "D": "current"
+              },
+              "vars": {
+                "thứ tự": "F → B → A → D"
+              },
+              "hint": "gốc → trái → phải"
+            },
+            {
+              "note": "Thăm C (thứ 5).",
+              "pick": "C",
+              "marks": {
+                "F": "visited",
+                "B": "visited",
+                "A": "visited",
+                "D": "visited",
+                "C": "current"
+              },
+              "vars": {
+                "thứ tự": "F → B → A → D → C"
+              },
+              "hint": "gốc → trái → phải"
+            },
+            {
+              "note": "Thăm E (thứ 6).",
+              "pick": "E",
+              "marks": {
+                "F": "visited",
+                "B": "visited",
+                "A": "visited",
+                "D": "visited",
+                "C": "visited",
+                "E": "current"
+              },
+              "vars": {
+                "thứ tự": "F → B → A → D → C → E"
+              },
+              "hint": "gốc → trái → phải"
+            },
+            {
+              "note": "Thăm G (thứ 7).",
+              "pick": "G",
+              "marks": {
+                "F": "visited",
+                "B": "visited",
+                "A": "visited",
+                "D": "visited",
+                "C": "visited",
+                "E": "visited",
+                "G": "current"
+              },
+              "vars": {
+                "thứ tự": "F → B → A → D → C → E → G"
+              },
+              "hint": "gốc → trái → phải"
+            },
+            {
+              "note": "Thăm I (thứ 8).",
+              "pick": "I",
+              "marks": {
+                "F": "visited",
+                "B": "visited",
+                "A": "visited",
+                "D": "visited",
+                "C": "visited",
+                "E": "visited",
+                "G": "visited",
+                "I": "current"
+              },
+              "vars": {
+                "thứ tự": "F → B → A → D → C → E → G → I"
+              },
+              "hint": "gốc → trái → phải"
+            },
+            {
+              "note": "Thăm H (thứ 9).",
+              "pick": "H",
+              "marks": {
+                "F": "visited",
+                "B": "visited",
+                "A": "visited",
+                "D": "visited",
+                "C": "visited",
+                "E": "visited",
+                "G": "visited",
+                "I": "visited",
+                "H": "current"
+              },
+              "vars": {
+                "thứ tự": "F → B → A → D → C → E → G → I → H"
+              },
+              "hint": "gốc → trái → phải"
+            }
+          ]
+        },
+        {
+          "c": "AlgoTrace",
+          "view": "graph",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 36,
+              "y": 174
+            },
+            {
+              "id": "B",
+              "x": 100,
+              "y": 104
+            },
+            {
+              "id": "C",
+              "x": 164,
+              "y": 244
+            },
+            {
+              "id": "D",
+              "x": 228,
+              "y": 174
+            },
+            {
+              "id": "E",
+              "x": 292,
+              "y": 244
+            },
+            {
+              "id": "F",
+              "x": 356,
+              "y": 34
+            },
+            {
+              "id": "G",
+              "x": 420,
+              "y": 104
+            },
+            {
+              "id": "H",
+              "x": 484,
+              "y": 244
+            },
+            {
+              "id": "I",
+              "x": 548,
+              "y": 174
+            }
+          ],
+          "edges": [
+            [
+              "D",
+              "C"
+            ],
+            [
+              "D",
+              "E"
+            ],
+            [
+              "B",
+              "A"
+            ],
+            [
+              "B",
+              "D"
+            ],
+            [
+              "I",
+              "H"
+            ],
+            [
+              "G",
+              "I"
+            ],
+            [
+              "F",
+              "B"
+            ],
+            [
+              "F",
+              "G"
+            ]
+          ],
+          "width": 584,
+          "height": 298,
+          "mode": "do",
+          "title": "Tự làm: inorder",
+          "task": "Bấm các nút theo thứ tự inorder (trái → gốc → phải).",
+          "frames": [
+            {
+              "note": "inorder: trái → gốc → phải."
+            },
+            {
+              "note": "Thăm A (thứ 1).",
+              "pick": "A",
+              "marks": {
+                "A": "current"
+              },
+              "vars": {
+                "thứ tự": "A"
+              },
+              "hint": "trái → gốc → phải"
+            },
+            {
+              "note": "Thăm B (thứ 2).",
+              "pick": "B",
+              "marks": {
+                "A": "visited",
+                "B": "current"
+              },
+              "vars": {
+                "thứ tự": "A → B"
+              },
+              "hint": "trái → gốc → phải"
+            },
+            {
+              "note": "Thăm C (thứ 3).",
+              "pick": "C",
+              "marks": {
+                "A": "visited",
+                "B": "visited",
+                "C": "current"
+              },
+              "vars": {
+                "thứ tự": "A → B → C"
+              },
+              "hint": "trái → gốc → phải"
+            },
+            {
+              "note": "Thăm D (thứ 4).",
+              "pick": "D",
+              "marks": {
+                "A": "visited",
+                "B": "visited",
+                "C": "visited",
+                "D": "current"
+              },
+              "vars": {
+                "thứ tự": "A → B → C → D"
+              },
+              "hint": "trái → gốc → phải"
+            },
+            {
+              "note": "Thăm E (thứ 5).",
+              "pick": "E",
+              "marks": {
+                "A": "visited",
+                "B": "visited",
+                "C": "visited",
+                "D": "visited",
+                "E": "current"
+              },
+              "vars": {
+                "thứ tự": "A → B → C → D → E"
+              },
+              "hint": "trái → gốc → phải"
+            },
+            {
+              "note": "Thăm F (thứ 6).",
+              "pick": "F",
+              "marks": {
+                "A": "visited",
+                "B": "visited",
+                "C": "visited",
+                "D": "visited",
+                "E": "visited",
+                "F": "current"
+              },
+              "vars": {
+                "thứ tự": "A → B → C → D → E → F"
+              },
+              "hint": "trái → gốc → phải"
+            },
+            {
+              "note": "Thăm G (thứ 7).",
+              "pick": "G",
+              "marks": {
+                "A": "visited",
+                "B": "visited",
+                "C": "visited",
+                "D": "visited",
+                "E": "visited",
+                "F": "visited",
+                "G": "current"
+              },
+              "vars": {
+                "thứ tự": "A → B → C → D → E → F → G"
+              },
+              "hint": "trái → gốc → phải"
+            },
+            {
+              "note": "Thăm H (thứ 8).",
+              "pick": "H",
+              "marks": {
+                "A": "visited",
+                "B": "visited",
+                "C": "visited",
+                "D": "visited",
+                "E": "visited",
+                "F": "visited",
+                "G": "visited",
+                "H": "current"
+              },
+              "vars": {
+                "thứ tự": "A → B → C → D → E → F → G → H"
+              },
+              "hint": "trái → gốc → phải"
+            },
+            {
+              "note": "Thăm I (thứ 9).",
+              "pick": "I",
+              "marks": {
+                "A": "visited",
+                "B": "visited",
+                "C": "visited",
+                "D": "visited",
+                "E": "visited",
+                "F": "visited",
+                "G": "visited",
+                "H": "visited",
+                "I": "current"
+              },
+              "vars": {
+                "thứ tự": "A → B → C → D → E → F → G → H → I"
+              },
+              "hint": "trái → gốc → phải"
+            }
+          ]
+        },
+        {
+          "c": "AlgoTrace",
+          "view": "graph",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 36,
+              "y": 174
+            },
+            {
+              "id": "B",
+              "x": 100,
+              "y": 104
+            },
+            {
+              "id": "C",
+              "x": 164,
+              "y": 244
+            },
+            {
+              "id": "D",
+              "x": 228,
+              "y": 174
+            },
+            {
+              "id": "E",
+              "x": 292,
+              "y": 244
+            },
+            {
+              "id": "F",
+              "x": 356,
+              "y": 34
+            },
+            {
+              "id": "G",
+              "x": 420,
+              "y": 104
+            },
+            {
+              "id": "H",
+              "x": 484,
+              "y": 244
+            },
+            {
+              "id": "I",
+              "x": 548,
+              "y": 174
+            }
+          ],
+          "edges": [
+            [
+              "D",
+              "C"
+            ],
+            [
+              "D",
+              "E"
+            ],
+            [
+              "B",
+              "A"
+            ],
+            [
+              "B",
+              "D"
+            ],
+            [
+              "I",
+              "H"
+            ],
+            [
+              "G",
+              "I"
+            ],
+            [
+              "F",
+              "B"
+            ],
+            [
+              "F",
+              "G"
+            ]
+          ],
+          "width": 584,
+          "height": 298,
+          "mode": "do",
+          "title": "Tự làm: postorder",
+          "task": "Bấm các nút theo thứ tự postorder (trái → phải → gốc).",
+          "frames": [
+            {
+              "note": "postorder: trái → phải → gốc."
+            },
+            {
+              "note": "Thăm A (thứ 1).",
+              "pick": "A",
+              "marks": {
+                "A": "current"
+              },
+              "vars": {
+                "thứ tự": "A"
+              },
+              "hint": "trái → phải → gốc"
+            },
+            {
+              "note": "Thăm C (thứ 2).",
+              "pick": "C",
+              "marks": {
+                "A": "visited",
+                "C": "current"
+              },
+              "vars": {
+                "thứ tự": "A → C"
+              },
+              "hint": "trái → phải → gốc"
+            },
+            {
+              "note": "Thăm E (thứ 3).",
+              "pick": "E",
+              "marks": {
+                "A": "visited",
+                "C": "visited",
+                "E": "current"
+              },
+              "vars": {
+                "thứ tự": "A → C → E"
+              },
+              "hint": "trái → phải → gốc"
+            },
+            {
+              "note": "Thăm D (thứ 4).",
+              "pick": "D",
+              "marks": {
+                "A": "visited",
+                "C": "visited",
+                "E": "visited",
+                "D": "current"
+              },
+              "vars": {
+                "thứ tự": "A → C → E → D"
+              },
+              "hint": "trái → phải → gốc"
+            },
+            {
+              "note": "Thăm B (thứ 5).",
+              "pick": "B",
+              "marks": {
+                "A": "visited",
+                "C": "visited",
+                "E": "visited",
+                "D": "visited",
+                "B": "current"
+              },
+              "vars": {
+                "thứ tự": "A → C → E → D → B"
+              },
+              "hint": "trái → phải → gốc"
+            },
+            {
+              "note": "Thăm H (thứ 6).",
+              "pick": "H",
+              "marks": {
+                "A": "visited",
+                "C": "visited",
+                "E": "visited",
+                "D": "visited",
+                "B": "visited",
+                "H": "current"
+              },
+              "vars": {
+                "thứ tự": "A → C → E → D → B → H"
+              },
+              "hint": "trái → phải → gốc"
+            },
+            {
+              "note": "Thăm I (thứ 7).",
+              "pick": "I",
+              "marks": {
+                "A": "visited",
+                "C": "visited",
+                "E": "visited",
+                "D": "visited",
+                "B": "visited",
+                "H": "visited",
+                "I": "current"
+              },
+              "vars": {
+                "thứ tự": "A → C → E → D → B → H → I"
+              },
+              "hint": "trái → phải → gốc"
+            },
+            {
+              "note": "Thăm G (thứ 8).",
+              "pick": "G",
+              "marks": {
+                "A": "visited",
+                "C": "visited",
+                "E": "visited",
+                "D": "visited",
+                "B": "visited",
+                "H": "visited",
+                "I": "visited",
+                "G": "current"
+              },
+              "vars": {
+                "thứ tự": "A → C → E → D → B → H → I → G"
+              },
+              "hint": "trái → phải → gốc"
+            },
+            {
+              "note": "Thăm F (thứ 9).",
+              "pick": "F",
+              "marks": {
+                "A": "visited",
+                "C": "visited",
+                "E": "visited",
+                "D": "visited",
+                "B": "visited",
+                "H": "visited",
+                "I": "visited",
+                "G": "visited",
+                "F": "current"
+              },
+              "vars": {
+                "thứ tự": "A → C → E → D → B → H → I → G → F"
+              },
+              "hint": "trái → phải → gốc"
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Duyệt cây",
+          "items": [
+            {
+              "q": "Tính chiều cao cây (cần chiều cao hai con trước)",
+              "choices": [
+                "preorder",
+                "postorder",
+                "level order"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Level order của cây trên là",
+              "choices": [
+                "F B G A D I C E H",
+                "F B A D C E G I H",
+                "A B C D E F G H I"
+              ],
+              "answer": 0
+            },
+            {
+              "q": "Độ phức tạp mọi cách duyệt (n nút, chiều cao h)",
+              "choices": [
+                "O(n) thời gian, O(h) stack cho DFS / O(độ rộng) queue cho BFS",
+                "O(n log n)",
+                "O(h)"
+              ],
+              "answer": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Cách duyệt",
+            "Thứ tự",
+            "Dùng khi"
+          ],
+          "rows": [
+            [
+              "preorder",
+              "gốc, trái, phải",
+              "copy / serialize cây"
+            ],
+            [
+              "inorder",
+              "trái, gốc, phải",
+              "BST → dãy tăng dần"
+            ],
+            [
+              "postorder",
+              "trái, phải, gốc",
+              "xoá cây, tính từ dưới lên"
+            ],
+            [
+              "level order",
+              "theo tầng",
+              "khoảng cách từ gốc, nhìn cây theo tầng"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: Trees → Trees - Intro; traversals: preorder, inorder, postorder, BFS, DFS. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,468 @@
+{
+  "title": "Binary search",
+  "summary": "Trên dãy đã sắp xếp, mỗi lần so sánh bỏ đi một nửa: tối đa ⌊log₂ n⌋ + 1 lần. Khó nhất là điều kiện biên (lo, hi, mid).",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "Dữ liệu đã sắp xếp, hoặc câu hỏi có dạng \"giá trị nhỏ nhất thoả điều kiện\" trên một hàm đơn điệu (binary search trên đáp án).",
+        "git bisect, tìm phiên bản đầu tiên bị lỗi cũng là binary search."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "Tìm 41",
+          "view": "array",
+          "frames": [
+            {
+              "note": "Tìm 41 trong mảng đã sắp xếp (16 phần tử).",
+              "values": [
+                5,
+                9,
+                17,
+                19,
+                21,
+                26,
+                31,
+                32,
+                35,
+                39,
+                40,
+                41,
+                42,
+                43,
+                44,
+                50
+              ],
+              "pointers": {
+                "lo": 0,
+                "hi": 15
+              }
+            },
+            {
+              "note": "a[7] = 32 < 41: bỏ nửa trái.",
+              "pick": 7,
+              "pointers": {
+                "lo": 0,
+                "mid": 7,
+                "hi": 15
+              },
+              "marks": {
+                "7": "current"
+              },
+              "hint": "mid = ⌊(lo + hi) / 2⌋."
+            },
+            {
+              "note": "a[11] = 41: tìm thấy.",
+              "pick": 11,
+              "pointers": {
+                "lo": 8,
+                "mid": 11,
+                "hi": 15
+              },
+              "marks": {
+                "0": "removed",
+                "1": "removed",
+                "2": "removed",
+                "3": "removed",
+                "4": "removed",
+                "5": "removed",
+                "6": "removed",
+                "7": "removed",
+                "11": "found"
+              },
+              "hint": "mid = ⌊(lo + hi) / 2⌋."
+            }
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "n",
+            "so sánh tối đa (tìm tuần tự)",
+            "so sánh tối đa (binary search)"
+          ],
+          "rows": [
+            [
+              {
+                "t": "16",
+                "mono": true
+              },
+              {
+                "t": "16",
+                "mono": true
+              },
+              {
+                "t": "5",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "1.024",
+                "mono": true
+              },
+              {
+                "t": "1.024",
+                "mono": true
+              },
+              {
+                "t": "11",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "1.000.000",
+                "mono": true
+              },
+              {
+                "t": "1.000.000",
+                "mono": true
+              },
+              {
+                "t": "20",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "1.000.000.000",
+                "mono": true
+              },
+              {
+                "t": "1.000.000.000",
+                "mono": true
+              },
+              {
+                "t": "30",
+                "mono": true
+              }
+            ]
+          ]
+        },
+        {
+          "c": "Code",
+          "code": "function search(a, x) {\n  let lo = 0, hi = a.length - 1;\n  while (lo <= hi) {\n    const mid = lo + ((hi - lo) >> 1);   // tránh tràn số khi lo + hi lớn\n    if (a[mid] === x) return mid;\n    if (a[mid] < x) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}"
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm: tìm 45",
+          "task": "Mỗi bước, bấm vào ô mid mà thuật toán sẽ so sánh.",
+          "view": "array",
+          "mode": "do",
+          "frames": [
+            {
+              "note": "Tìm 45 trong mảng đã sắp xếp (16 phần tử).",
+              "values": [
+                2,
+                8,
+                9,
+                18,
+                19,
+                23,
+                24,
+                29,
+                30,
+                31,
+                35,
+                36,
+                45,
+                49,
+                56,
+                63
+              ],
+              "pointers": {
+                "lo": 0,
+                "hi": 15
+              }
+            },
+            {
+              "note": "a[7] = 29 < 45: bỏ nửa trái.",
+              "pick": 7,
+              "pointers": {
+                "lo": 0,
+                "mid": 7,
+                "hi": 15
+              },
+              "marks": {
+                "7": "current"
+              },
+              "hint": "mid = ⌊(lo + hi) / 2⌋."
+            },
+            {
+              "note": "a[11] = 36 < 45: bỏ nửa trái.",
+              "pick": 11,
+              "pointers": {
+                "lo": 8,
+                "mid": 11,
+                "hi": 15
+              },
+              "marks": {
+                "0": "removed",
+                "1": "removed",
+                "2": "removed",
+                "3": "removed",
+                "4": "removed",
+                "5": "removed",
+                "6": "removed",
+                "7": "removed",
+                "11": "current"
+              },
+              "hint": "mid = ⌊(lo + hi) / 2⌋."
+            },
+            {
+              "note": "a[13] = 49 > 45: bỏ nửa phải.",
+              "pick": 13,
+              "pointers": {
+                "lo": 12,
+                "mid": 13,
+                "hi": 15
+              },
+              "marks": {
+                "0": "removed",
+                "1": "removed",
+                "2": "removed",
+                "3": "removed",
+                "4": "removed",
+                "5": "removed",
+                "6": "removed",
+                "7": "removed",
+                "8": "removed",
+                "9": "removed",
+                "10": "removed",
+                "11": "removed",
+                "13": "current"
+              },
+              "hint": "mid = ⌊(lo + hi) / 2⌋."
+            },
+            {
+              "note": "a[12] = 45: tìm thấy.",
+              "pick": 12,
+              "pointers": {
+                "lo": 12,
+                "mid": 12,
+                "hi": 12
+              },
+              "marks": {
+                "0": "removed",
+                "1": "removed",
+                "2": "removed",
+                "3": "removed",
+                "4": "removed",
+                "5": "removed",
+                "6": "removed",
+                "7": "removed",
+                "8": "removed",
+                "9": "removed",
+                "10": "removed",
+                "11": "removed",
+                "12": "found",
+                "13": "removed",
+                "14": "removed",
+                "15": "removed"
+              },
+              "hint": "mid = ⌊(lo + hi) / 2⌋."
+            }
+          ]
+        },
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm: tìm 20 (không có trong mảng)",
+          "task": "Bấm các ô mid cho tới khi khoảng tìm kiếm rỗng.",
+          "view": "array",
+          "mode": "do",
+          "frames": [
+            {
+              "note": "Tìm 20 trong mảng đã sắp xếp (16 phần tử).",
+              "values": [
+                2,
+                8,
+                9,
+                18,
+                19,
+                23,
+                24,
+                29,
+                30,
+                31,
+                35,
+                36,
+                45,
+                49,
+                56,
+                63
+              ],
+              "pointers": {
+                "lo": 0,
+                "hi": 15
+              }
+            },
+            {
+              "note": "a[7] = 29 > 20: bỏ nửa phải.",
+              "pick": 7,
+              "pointers": {
+                "lo": 0,
+                "mid": 7,
+                "hi": 15
+              },
+              "marks": {
+                "7": "current"
+              },
+              "hint": "mid = ⌊(lo + hi) / 2⌋."
+            },
+            {
+              "note": "a[3] = 18 < 20: bỏ nửa trái.",
+              "pick": 3,
+              "pointers": {
+                "lo": 0,
+                "mid": 3,
+                "hi": 6
+              },
+              "marks": {
+                "3": "current",
+                "7": "removed",
+                "8": "removed",
+                "9": "removed",
+                "10": "removed",
+                "11": "removed",
+                "12": "removed",
+                "13": "removed",
+                "14": "removed",
+                "15": "removed"
+              },
+              "hint": "mid = ⌊(lo + hi) / 2⌋."
+            },
+            {
+              "note": "a[5] = 23 > 20: bỏ nửa phải.",
+              "pick": 5,
+              "pointers": {
+                "lo": 4,
+                "mid": 5,
+                "hi": 6
+              },
+              "marks": {
+                "0": "removed",
+                "1": "removed",
+                "2": "removed",
+                "3": "removed",
+                "5": "current",
+                "7": "removed",
+                "8": "removed",
+                "9": "removed",
+                "10": "removed",
+                "11": "removed",
+                "12": "removed",
+                "13": "removed",
+                "14": "removed",
+                "15": "removed"
+              },
+              "hint": "mid = ⌊(lo + hi) / 2⌋."
+            },
+            {
+              "note": "a[4] = 19 < 20: bỏ nửa trái. Khoảng rỗng (lo > hi): 20 không có trong mảng.",
+              "pick": 4,
+              "pointers": {
+                "lo": 4,
+                "mid": 4,
+                "hi": 4
+              },
+              "marks": {
+                "0": "removed",
+                "1": "removed",
+                "2": "removed",
+                "3": "removed",
+                "4": "current",
+                "5": "removed",
+                "6": "removed",
+                "7": "removed",
+                "8": "removed",
+                "9": "removed",
+                "10": "removed",
+                "11": "removed",
+                "12": "removed",
+                "13": "removed",
+                "14": "removed",
+                "15": "removed"
+              },
+              "hint": "mid = ⌊(lo + hi) / 2⌋."
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Điều kiện biên",
+          "items": [
+            {
+              "q": "Vòng lặp `while (lo < hi)` với `hi = a.length - 1` và `hi = mid - 1` có vấn đề gì?",
+              "choices": [
+                "Không vấn đề",
+                "Bỏ sót trường hợp khoảng còn đúng một phần tử",
+                "Chạy vô hạn"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Tìm vị trí đầu tiên có a[i] ≥ x (lower bound): khi a[mid] ≥ x thì",
+              "choices": [
+                "hi = mid − 1 và trả về ngay",
+                "hi = mid (giữ mid làm ứng viên)",
+                "lo = mid + 1"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Binary search trên mảng chưa sắp xếp",
+              "choices": [
+                "Vẫn đúng",
+                "Sai: tính chất bỏ nửa chỉ đúng khi dãy có thứ tự",
+                "Chậm hơn nhưng đúng"
+              ],
+              "answer": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Bất biến",
+              "text": "Nếu x có trong mảng thì nó nằm trong [lo, hi]; mỗi bước giữ đúng điều đó."
+            },
+            {
+              "title": "mid an toàn",
+              "text": "`lo + (hi − lo) / 2` tránh tràn số nguyên."
+            },
+            {
+              "title": "Binary search trên đáp án",
+              "text": "Hàm kiểm tra đơn điệu (sai… sai đúng… đúng): tìm điểm chuyển đầu tiên."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: More Knowledge → Binary search. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}

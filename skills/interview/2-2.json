@@ -1,0 +1,382 @@
+{
+  "title": "Bitwise operations",
+  "summary": "AND, OR, XOR, NOT, dịch bit, và vài mẹo hay gặp: x & (x − 1) xoá bit 1 thấp nhất, x & −x lấy bit 1 thấp nhất, XOR tự triệt tiêu.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "Bài về tập con (mặt nạ bit), đếm bit, kiểm tra luỹ thừa của 2, tìm phần tử xuất hiện lẻ lần.",
+        "Cờ trạng thái, quyền (permission flags), tối ưu bộ nhớ."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Biểu thức",
+            "Nhị phân (8 bit)",
+            "Thập phân"
+          ],
+          "rows": [
+            [
+              {
+                "t": "a",
+                "mono": true
+              },
+              {
+                "t": "11001010",
+                "mono": true
+              },
+              {
+                "t": "202",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "b",
+                "mono": true
+              },
+              {
+                "t": "01100110",
+                "mono": true
+              },
+              {
+                "t": "102",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "a & b",
+                "mono": true
+              },
+              {
+                "t": "01000010",
+                "mono": true
+              },
+              {
+                "t": "66",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "a | b",
+                "mono": true
+              },
+              {
+                "t": "11101110",
+                "mono": true
+              },
+              {
+                "t": "238",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "a ^ b",
+                "mono": true
+              },
+              {
+                "t": "10101100",
+                "mono": true
+              },
+              {
+                "t": "172",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "~a (8 bit)",
+                "mono": true
+              },
+              {
+                "t": "00110101",
+                "mono": true
+              },
+              {
+                "t": "53",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "a << 1 (8 bit)",
+                "mono": true
+              },
+              {
+                "t": "10010100",
+                "mono": true
+              },
+              {
+                "t": "148",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "a >> 2",
+                "mono": true
+              },
+              {
+                "t": "00110010",
+                "mono": true
+              },
+              {
+                "t": "50",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "a & (a − 1)",
+                "mono": true
+              },
+              {
+                "t": "11001000",
+                "mono": true
+              },
+              {
+                "t": "200",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "a & −a",
+                "mono": true
+              },
+              {
+                "t": "00000010",
+                "mono": true
+              },
+              {
+                "t": "2",
+                "mono": true
+              }
+            ]
+          ]
+        },
+        {
+          "c": "Code",
+          "code": "const isPowerOfTwo = (n) => n > 0 && (n & (n - 1)) === 0;\nconst lowestBit = (n) => n & -n;\n// XOR: a ^ a = 0, a ^ 0 = a → phần tử xuất hiện lẻ lần:\nconst single = (xs) => xs.reduce((acc, v) => acc ^ v, 0);"
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm: đếm bit 1",
+          "task": "Mỗi bước x = x & (x − 1): bấm vào bit bị xoá.",
+          "view": "array",
+          "mode": "do",
+          "colLabels": [
+            "2^7",
+            "2^6",
+            "2^5",
+            "2^4",
+            "2^3",
+            "2^2",
+            "2^1",
+            "2^0"
+          ],
+          "frames": [
+            {
+              "note": "Đếm số bit 1 của 180 (10110100) bằng x = x & (x − 1).",
+              "values": [
+                "1",
+                "0",
+                "1",
+                "1",
+                "0",
+                "1",
+                "0",
+                "0"
+              ],
+              "vars": {
+                "x": 180,
+                "đếm": 0
+              }
+            },
+            {
+              "note": "x & (x − 1) xoá bit 1 thấp nhất (2^2). Còn 10110000.",
+              "values": [
+                "1",
+                "0",
+                "1",
+                "1",
+                "0",
+                "0",
+                "0",
+                "0"
+              ],
+              "pick": 5,
+              "marks": {
+                "5": "removed"
+              },
+              "vars": {
+                "x": 176,
+                "đếm": 1
+              },
+              "hint": "Bit bị xoá là bit 1 nằm ngoài cùng bên phải."
+            },
+            {
+              "note": "x & (x − 1) xoá bit 1 thấp nhất (2^4). Còn 10100000.",
+              "values": [
+                "1",
+                "0",
+                "1",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ],
+              "pick": 3,
+              "marks": {
+                "3": "removed"
+              },
+              "vars": {
+                "x": 160,
+                "đếm": 2
+              },
+              "hint": "Bit bị xoá là bit 1 nằm ngoài cùng bên phải."
+            },
+            {
+              "note": "x & (x − 1) xoá bit 1 thấp nhất (2^5). Còn 10000000.",
+              "values": [
+                "1",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ],
+              "pick": 2,
+              "marks": {
+                "2": "removed"
+              },
+              "vars": {
+                "x": 128,
+                "đếm": 3
+              },
+              "hint": "Bit bị xoá là bit 1 nằm ngoài cùng bên phải."
+            },
+            {
+              "note": "x & (x − 1) xoá bit 1 thấp nhất (2^7). Còn 00000000. x = 0: có 4 bit 1.",
+              "values": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ],
+              "pick": 0,
+              "marks": {
+                "0": "removed"
+              },
+              "vars": {
+                "x": 0,
+                "đếm": 4
+              },
+              "hint": "Bit bị xoá là bit 1 nằm ngoài cùng bên phải."
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Tính nhanh",
+          "items": [
+            {
+              "q": "11 ^ 6 = ?",
+              "choices": [
+                "2",
+                "13",
+                "15"
+              ],
+              "answer": 1,
+              "why": "00001011 ^ 00000110 = 00001101."
+            },
+            {
+              "q": "`n & (n − 1) === 0` (với n > 0) nghĩa là",
+              "choices": [
+                "n chẵn",
+                "n là luỹ thừa của 2",
+                "n lẻ"
+              ],
+              "answer": 1,
+              "why": "Luỹ thừa của 2 chỉ có đúng một bit 1."
+            },
+            {
+              "q": "[4, 7, 4, 9, 7] — XOR tất cả bằng",
+              "choices": [
+                "9",
+                "0",
+                "31"
+              ],
+              "answer": 0,
+              "why": "Các cặp giống nhau triệt tiêu, còn lại phần tử lẻ lần."
+            },
+            {
+              "q": "`1 << k` dùng để",
+              "choices": [
+                "nhân với k",
+                "tạo mặt nạ chỉ có bit k bật",
+                "chia cho 2"
+              ],
+              "answer": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "x & (x − 1)",
+              "text": "Xoá bit 1 thấp nhất; = 0 khi x là luỹ thừa 2."
+            },
+            {
+              "title": "x & −x",
+              "text": "Giữ lại bit 1 thấp nhất."
+            },
+            {
+              "title": "XOR",
+              "text": "a ^ a = 0: tìm phần tử lẻ lần, đổi chỗ không cần biến tạm."
+            },
+            {
+              "title": "Mặt nạ tập con",
+              "text": "Với n ≤ 20, duyệt mọi mask 0 … 2ⁿ − 1 để thử mọi tập con."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: More Knowledge → Bitwise operations. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}

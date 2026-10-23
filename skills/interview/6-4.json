@@ -1,0 +1,412 @@
+{
+  "title": "Cache, process & thread",
+  "summary": "Bộ nhớ càng xa CPU càng chậm (cache → RAM → đĩa → mạng), nên cache và tính cục bộ quan trọng. Process có vùng nhớ riêng; thread trong cùng process chia sẻ bộ nhớ nên cần đồng bộ.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "Câu hỏi thiết kế (cache LRU, vì sao duyệt mảng theo hàng nhanh hơn theo cột), câu hỏi hệ điều hành (process vs thread, race condition).",
+        "Bài \"thiết kế LRU cache\" là bài phỏng vấn kinh điển (hash map + danh sách liên kết đôi, O(1) mỗi thao tác)."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Nơi lưu",
+            "Độ trễ (cỡ độ lớn)"
+          ],
+          "rows": [
+            [
+              "thanh ghi / L1 cache",
+              "~1 ns"
+            ],
+            [
+              "L2 cache",
+              "~4 ns"
+            ],
+            [
+              "RAM",
+              "~100 ns"
+            ],
+            [
+              "SSD (đọc ngẫu nhiên)",
+              "~100 µs"
+            ],
+            [
+              "một vòng mạng trong datacenter",
+              "~500 µs"
+            ],
+            [
+              "đĩa quay (seek)",
+              "~10 ms"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Số liệu là cỡ độ lớn để so sánh, tuỳ phần cứng.",
+          "note": true
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "",
+            "Process",
+            "Thread"
+          ],
+          "rows": [
+            [
+              "bộ nhớ",
+              "riêng",
+              "chung với các thread cùng process"
+            ],
+            [
+              "tạo / chuyển đổi",
+              "nặng hơn",
+              "nhẹ hơn"
+            ],
+            [
+              "giao tiếp",
+              "IPC: pipe, socket, shared memory",
+              "đọc / ghi biến chung (cần lock)"
+            ],
+            [
+              "một cái crash",
+              "không ảnh hưởng process khác",
+              "có thể kéo sập cả process"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm: cache LRU",
+          "task": "Mỗi lần miss, bấm vào ô trang mới được nạp vào (ô trống, hoặc ô của trang lâu nhất chưa dùng). Các lần hit được ghi trong ngoặc ở bước sau.",
+          "view": "array",
+          "mode": "do",
+          "frames": [
+            {
+              "note": "Cache LRU 4 ô. Chuỗi truy cập: 1, 2, 3, 4, 1, 5, 2, 6, 1, 3, 7, 4.",
+              "values": [
+                "·",
+                "·",
+                "·",
+                "·"
+              ]
+            },
+            {
+              "note": "1: miss, ô 0 còn trống.",
+              "values": [
+                1,
+                "·",
+                "·",
+                "·"
+              ],
+              "pick": 0,
+              "marks": {
+                "0": "current"
+              },
+              "vars": {
+                "hit": 0,
+                "miss": 1,
+                "lần dùng gần nhất": "1@0"
+              },
+              "hint": "Ô trống trước; nếu đầy, chọn ô có trang được dùng lâu nhất về trước."
+            },
+            {
+              "note": "2: miss, ô 1 còn trống.",
+              "values": [
+                1,
+                2,
+                "·",
+                "·"
+              ],
+              "pick": 1,
+              "marks": {
+                "1": "current"
+              },
+              "vars": {
+                "hit": 0,
+                "miss": 2,
+                "lần dùng gần nhất": "1@0 2@1"
+              },
+              "hint": "Ô trống trước; nếu đầy, chọn ô có trang được dùng lâu nhất về trước."
+            },
+            {
+              "note": "3: miss, ô 2 còn trống.",
+              "values": [
+                1,
+                2,
+                3,
+                "·"
+              ],
+              "pick": 2,
+              "marks": {
+                "2": "current"
+              },
+              "vars": {
+                "hit": 0,
+                "miss": 3,
+                "lần dùng gần nhất": "1@0 2@1 3@2"
+              },
+              "hint": "Ô trống trước; nếu đầy, chọn ô có trang được dùng lâu nhất về trước."
+            },
+            {
+              "note": "4: miss, ô 3 còn trống.",
+              "values": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "pick": 3,
+              "marks": {
+                "3": "current"
+              },
+              "vars": {
+                "hit": 0,
+                "miss": 4,
+                "lần dùng gần nhất": "1@0 2@1 3@2 4@3"
+              },
+              "hint": "Ô trống trước; nếu đầy, chọn ô có trang được dùng lâu nhất về trước."
+            },
+            {
+              "note": "(1: hit) 5: miss, cache đầy: bỏ 2 (lâu nhất chưa dùng) ở ô 1.",
+              "values": [
+                1,
+                5,
+                3,
+                4
+              ],
+              "pick": 1,
+              "marks": {
+                "1": "current"
+              },
+              "vars": {
+                "hit": 1,
+                "miss": 5,
+                "lần dùng gần nhất": "1@4 5@5 3@2 4@3"
+              },
+              "hint": "Ô trống trước; nếu đầy, chọn ô có trang được dùng lâu nhất về trước."
+            },
+            {
+              "note": "2: miss, cache đầy: bỏ 3 (lâu nhất chưa dùng) ở ô 2.",
+              "values": [
+                1,
+                5,
+                2,
+                4
+              ],
+              "pick": 2,
+              "marks": {
+                "2": "current"
+              },
+              "vars": {
+                "hit": 1,
+                "miss": 6,
+                "lần dùng gần nhất": "1@4 5@5 2@6 4@3"
+              },
+              "hint": "Ô trống trước; nếu đầy, chọn ô có trang được dùng lâu nhất về trước."
+            },
+            {
+              "note": "6: miss, cache đầy: bỏ 4 (lâu nhất chưa dùng) ở ô 3.",
+              "values": [
+                1,
+                5,
+                2,
+                6
+              ],
+              "pick": 3,
+              "marks": {
+                "3": "current"
+              },
+              "vars": {
+                "hit": 1,
+                "miss": 7,
+                "lần dùng gần nhất": "1@4 5@5 2@6 6@7"
+              },
+              "hint": "Ô trống trước; nếu đầy, chọn ô có trang được dùng lâu nhất về trước."
+            },
+            {
+              "note": "(1: hit) 3: miss, cache đầy: bỏ 5 (lâu nhất chưa dùng) ở ô 1.",
+              "values": [
+                1,
+                3,
+                2,
+                6
+              ],
+              "pick": 1,
+              "marks": {
+                "1": "current"
+              },
+              "vars": {
+                "hit": 2,
+                "miss": 8,
+                "lần dùng gần nhất": "1@8 3@9 2@6 6@7"
+              },
+              "hint": "Ô trống trước; nếu đầy, chọn ô có trang được dùng lâu nhất về trước."
+            },
+            {
+              "note": "7: miss, cache đầy: bỏ 2 (lâu nhất chưa dùng) ở ô 2.",
+              "values": [
+                1,
+                3,
+                7,
+                6
+              ],
+              "pick": 2,
+              "marks": {
+                "2": "current"
+              },
+              "vars": {
+                "hit": 2,
+                "miss": 9,
+                "lần dùng gần nhất": "1@8 3@9 7@10 6@7"
+              },
+              "hint": "Ô trống trước; nếu đầy, chọn ô có trang được dùng lâu nhất về trước."
+            },
+            {
+              "note": "4: miss, cache đầy: bỏ 6 (lâu nhất chưa dùng) ở ô 3. Tổng: 2 hit, 10 miss.",
+              "values": [
+                1,
+                3,
+                7,
+                4
+              ],
+              "pick": 3,
+              "marks": {
+                "3": "current"
+              },
+              "vars": {
+                "hit": 2,
+                "miss": 10,
+                "lần dùng gần nhất": "1@8 3@9 7@10 4@11"
+              },
+              "hint": "Ô trống trước; nếu đầy, chọn ô có trang được dùng lâu nhất về trước."
+            }
+          ]
+        },
+        {
+          "c": "Threads",
+          "title": "Hai thread cùng tăng một biến đếm",
+          "task": "Chọn thứ tự chạy để biến `count` sai (hai thread chia sẻ bộ nhớ, `count++` không nguyên tử).",
+          "goal": "race",
+          "vars": {
+            "count": 0
+          },
+          "expect": {
+            "count": 2
+          },
+          "threads": [
+            {
+              "name": "T1",
+              "steps": [
+                {
+                  "op": "load",
+                  "var": "count"
+                },
+                {
+                  "op": "add",
+                  "value": 1
+                },
+                {
+                  "op": "store",
+                  "var": "count"
+                }
+              ]
+            },
+            {
+              "name": "T2",
+              "steps": [
+                {
+                  "op": "load",
+                  "var": "count"
+                },
+                {
+                  "op": "add",
+                  "value": 1
+                },
+                {
+                  "op": "store",
+                  "var": "count"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Cache, process, thread",
+          "items": [
+            {
+              "q": "Duyệt mảng 2 chiều theo hàng nhanh hơn theo cột vì",
+              "choices": [
+                "ít phép tính hơn",
+                "phần tử cùng hàng nằm liền nhau, tận dụng cache line",
+                "trình biên dịch"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "LRU cache O(1) cho get / put thường dùng",
+              "choices": [
+                "mảng",
+                "hash map + danh sách liên kết đôi",
+                "heap"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Hai thread cùng ghi một biến không có lock",
+              "choices": [
+                "luôn đúng",
+                "có thể mất cập nhật (race condition)",
+                "chương trình không chạy"
+              ],
+              "answer": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Tính cục bộ",
+              "text": "Dữ liệu dùng gần nhau về thời gian / vị trí thì nhanh nhờ cache."
+            },
+            {
+              "title": "Process vs thread",
+              "text": "Process cô lập; thread nhẹ nhưng chia sẻ bộ nhớ."
+            },
+            {
+              "title": "Đồng bộ",
+              "text": "Biến chung giữa thread: lock, atomic, hoặc không chia sẻ (message passing)."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: Even More Knowledge → How computers process a program, Caches, Processes and Threads. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}

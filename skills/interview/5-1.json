@@ -1,0 +1,571 @@
+{
+  "title": "Biểu diễn đồ thị",
+  "summary": "Đồ thị = đỉnh + cạnh. Ma trận kề tốn V² ô, kiểm tra cạnh O(1); danh sách kề tốn V + 2E, duyệt hàng xóm nhanh. Đồ thị mẫu: 8 đỉnh, 10 cạnh.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "Bài về mạng lưới, phụ thuộc, bản đồ, lưới ô vuông (mỗi ô là một đỉnh).",
+        "Chọn cách biểu diễn trước khi viết BFS / DFS / Dijkstra."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "view": "graph",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 60,
+              "y": 60
+            },
+            {
+              "id": "B",
+              "x": 200,
+              "y": 40
+            },
+            {
+              "id": "C",
+              "x": 340,
+              "y": 70
+            },
+            {
+              "id": "D",
+              "x": 110,
+              "y": 190
+            },
+            {
+              "id": "E",
+              "x": 260,
+              "y": 170
+            },
+            {
+              "id": "F",
+              "x": 420,
+              "y": 190
+            },
+            {
+              "id": "G",
+              "x": 520,
+              "y": 90
+            },
+            {
+              "id": "H",
+              "x": 560,
+              "y": 220
+            }
+          ],
+          "edges": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "A",
+              "D"
+            ],
+            [
+              "B",
+              "C"
+            ],
+            [
+              "B",
+              "E"
+            ],
+            [
+              "C",
+              "G"
+            ],
+            [
+              "D",
+              "E"
+            ],
+            [
+              "E",
+              "F"
+            ],
+            [
+              "F",
+              "G"
+            ],
+            [
+              "F",
+              "H"
+            ],
+            [
+              "G",
+              "H"
+            ]
+          ],
+          "width": 600,
+          "height": 260,
+          "title": "Đồ thị vô hướng",
+          "frames": [
+            {
+              "note": "8 đỉnh, 10 cạnh."
+            }
+          ]
+        },
+        {
+          "c": "Matrix",
+          "rows": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H"
+          ],
+          "cols": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H"
+          ],
+          "corner": "kề",
+          "cells": [
+            [
+              "A",
+              "B",
+              1,
+              0
+            ],
+            [
+              "B",
+              "A",
+              1,
+              0
+            ],
+            [
+              "A",
+              "D",
+              1,
+              0
+            ],
+            [
+              "D",
+              "A",
+              1,
+              0
+            ],
+            [
+              "B",
+              "C",
+              1,
+              0
+            ],
+            [
+              "C",
+              "B",
+              1,
+              0
+            ],
+            [
+              "B",
+              "E",
+              1,
+              0
+            ],
+            [
+              "E",
+              "B",
+              1,
+              0
+            ],
+            [
+              "C",
+              "G",
+              1,
+              0
+            ],
+            [
+              "G",
+              "C",
+              1,
+              0
+            ],
+            [
+              "D",
+              "E",
+              1,
+              0
+            ],
+            [
+              "E",
+              "D",
+              1,
+              0
+            ],
+            [
+              "E",
+              "F",
+              1,
+              0
+            ],
+            [
+              "F",
+              "E",
+              1,
+              0
+            ],
+            [
+              "F",
+              "G",
+              1,
+              0
+            ],
+            [
+              "G",
+              "F",
+              1,
+              0
+            ],
+            [
+              "F",
+              "H",
+              1,
+              0
+            ],
+            [
+              "H",
+              "F",
+              1,
+              0
+            ],
+            [
+              "G",
+              "H",
+              1,
+              0
+            ],
+            [
+              "H",
+              "G",
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Đỉnh",
+            "Danh sách kề",
+            "Bậc"
+          ],
+          "rows": [
+            [
+              {
+                "t": "A",
+                "mono": true
+              },
+              "B, D",
+              "2"
+            ],
+            [
+              {
+                "t": "B",
+                "mono": true
+              },
+              "A, C, E",
+              "3"
+            ],
+            [
+              {
+                "t": "C",
+                "mono": true
+              },
+              "B, G",
+              "2"
+            ],
+            [
+              {
+                "t": "D",
+                "mono": true
+              },
+              "A, E",
+              "2"
+            ],
+            [
+              {
+                "t": "E",
+                "mono": true
+              },
+              "B, D, F",
+              "3"
+            ],
+            [
+              {
+                "t": "F",
+                "mono": true
+              },
+              "E, G, H",
+              "3"
+            ],
+            [
+              {
+                "t": "G",
+                "mono": true
+              },
+              "C, F, H",
+              "3"
+            ],
+            [
+              {
+                "t": "H",
+                "mono": true
+              },
+              "F, G",
+              "2"
+            ]
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "",
+            "Ma trận kề",
+            "Danh sách kề"
+          ],
+          "rows": [
+            [
+              "bộ nhớ",
+              "V² = 64 ô",
+              "V + 2E = 28"
+            ],
+            [
+              "có cạnh (u, v)?",
+              "O(1)",
+              "O(bậc của u)"
+            ],
+            [
+              "duyệt hàng xóm của u",
+              "O(V)",
+              "O(bậc của u)"
+            ],
+            [
+              "hợp với",
+              "đồ thị dày",
+              "đồ thị thưa (phần lớn bài thực tế)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "view": "graph",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 60,
+              "y": 60
+            },
+            {
+              "id": "B",
+              "x": 200,
+              "y": 40
+            },
+            {
+              "id": "C",
+              "x": 340,
+              "y": 70
+            },
+            {
+              "id": "D",
+              "x": 110,
+              "y": 190
+            },
+            {
+              "id": "E",
+              "x": 260,
+              "y": 170
+            },
+            {
+              "id": "F",
+              "x": 420,
+              "y": 190
+            },
+            {
+              "id": "G",
+              "x": 520,
+              "y": 90
+            },
+            {
+              "id": "H",
+              "x": 560,
+              "y": 220
+            }
+          ],
+          "edges": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "A",
+              "D"
+            ],
+            [
+              "B",
+              "C"
+            ],
+            [
+              "B",
+              "E"
+            ],
+            [
+              "C",
+              "G"
+            ],
+            [
+              "D",
+              "E"
+            ],
+            [
+              "E",
+              "F"
+            ],
+            [
+              "F",
+              "G"
+            ],
+            [
+              "F",
+              "H"
+            ],
+            [
+              "G",
+              "H"
+            ]
+          ],
+          "width": 600,
+          "height": 260,
+          "mode": "do",
+          "title": "Tự làm: hàng xóm của E",
+          "task": "Bấm mọi đỉnh kề với E theo thứ tự chữ cái.",
+          "frames": [
+            {
+              "note": "Hàng xóm của E theo thứ tự chữ cái.",
+              "marks": {
+                "E": "compare"
+              }
+            },
+            {
+              "note": "B kề với E.",
+              "pick": "B",
+              "marks": {
+                "B": "current",
+                "E": "compare"
+              },
+              "vars": {
+                "thứ tự": "B"
+              },
+              "hint": "Các nút nối trực tiếp với E, theo thứ tự A → H."
+            },
+            {
+              "note": "D kề với E.",
+              "pick": "D",
+              "marks": {
+                "B": "visited",
+                "D": "current",
+                "E": "compare"
+              },
+              "vars": {
+                "thứ tự": "B → D"
+              },
+              "hint": "Các nút nối trực tiếp với E, theo thứ tự A → H."
+            },
+            {
+              "note": "F kề với E.",
+              "pick": "F",
+              "marks": {
+                "B": "visited",
+                "D": "visited",
+                "F": "current",
+                "E": "compare"
+              },
+              "vars": {
+                "thứ tự": "B → D → F"
+              },
+              "hint": "Các nút nối trực tiếp với E, theo thứ tự A → H."
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Biểu diễn",
+          "items": [
+            {
+              "q": "Tổng bậc mọi đỉnh của đồ thị vô hướng có 10 cạnh",
+              "choices": [
+                "10",
+                "20",
+                "8"
+              ],
+              "answer": 1,
+              "why": "Mỗi cạnh được đếm ở cả hai đầu."
+            },
+            {
+              "q": "Mạng xã hội 10⁸ người, mỗi người ~200 bạn: nên dùng",
+              "choices": [
+                "ma trận kề",
+                "danh sách kề"
+              ],
+              "answer": 1,
+              "why": "Ma trận cần 10¹⁶ ô."
+            },
+            {
+              "q": "Lưới m × n ô (đi lên / xuống / trái / phải)",
+              "choices": [
+                "Phải dựng ma trận kề",
+                "Không cần dựng: hàng xóm của (r, c) tính ngay được",
+                "Không phải đồ thị"
+              ],
+              "answer": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Có hướng / vô hướng",
+              "text": "Cạnh có hướng (u → v) chỉ đi một chiều; vô hướng thì cả hai."
+            },
+            {
+              "title": "Có trọng số",
+              "text": "Lưu thêm trọng số trên cạnh: (v, w) trong danh sách kề."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: Graphs → directed, undirected, adjacency matrix, adjacency list. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}

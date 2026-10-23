@@ -1,0 +1,812 @@
+{
+  "title": "BFS & DFS",
+  "summary": "BFS dùng queue, đi theo từng lớp khoảng cách: cho đường đi ngắn nhất trên đồ thị không trọng số. DFS dùng stack / đệ quy, đi sâu trước. Cả hai O(V + E).",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "BFS: đường ngắn nhất (số bước), loang theo lớp, lưới mê cung.",
+        "DFS: thành phần liên thông, phát hiện chu trình, sắp xếp topo, backtracking."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "view": "graph",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 60,
+              "y": 60
+            },
+            {
+              "id": "B",
+              "x": 200,
+              "y": 40
+            },
+            {
+              "id": "C",
+              "x": 340,
+              "y": 70
+            },
+            {
+              "id": "D",
+              "x": 110,
+              "y": 190
+            },
+            {
+              "id": "E",
+              "x": 260,
+              "y": 170
+            },
+            {
+              "id": "F",
+              "x": 420,
+              "y": 190
+            },
+            {
+              "id": "G",
+              "x": 520,
+              "y": 90
+            },
+            {
+              "id": "H",
+              "x": 560,
+              "y": 220
+            }
+          ],
+          "edges": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "A",
+              "D"
+            ],
+            [
+              "B",
+              "C"
+            ],
+            [
+              "B",
+              "E"
+            ],
+            [
+              "C",
+              "G"
+            ],
+            [
+              "D",
+              "E"
+            ],
+            [
+              "E",
+              "F"
+            ],
+            [
+              "F",
+              "G"
+            ],
+            [
+              "F",
+              "H"
+            ],
+            [
+              "G",
+              "H"
+            ]
+          ],
+          "width": 600,
+          "height": 260,
+          "title": "BFS từ A (khoảng cách d)",
+          "frames": [
+            {
+              "note": "BFS từ A: queue = [A], dist(A) = 0.",
+              "values": {
+                "A": "d=0"
+              },
+              "vars": {
+                "queue": "A"
+              }
+            },
+            {
+              "note": "Lấy A; thêm hàng xóm chưa thăm: B, D.",
+              "values": {
+                "A": "d=0",
+                "B": "d=1",
+                "D": "d=1"
+              },
+              "marks": {
+                "A": "current",
+                "B": "frontier",
+                "D": "frontier"
+              },
+              "vars": {
+                "queue": "B, D"
+              }
+            },
+            {
+              "note": "Lấy B; thêm hàng xóm chưa thăm: C, E.",
+              "values": {
+                "A": "d=0",
+                "B": "d=1",
+                "D": "d=1",
+                "C": "d=2",
+                "E": "d=2"
+              },
+              "marks": {
+                "A": "visited",
+                "B": "current",
+                "D": "frontier",
+                "C": "frontier",
+                "E": "frontier"
+              },
+              "vars": {
+                "queue": "D, C, E"
+              }
+            },
+            {
+              "note": "Lấy D; thêm hàng xóm chưa thăm: (không có).",
+              "values": {
+                "A": "d=0",
+                "B": "d=1",
+                "D": "d=1",
+                "C": "d=2",
+                "E": "d=2"
+              },
+              "marks": {
+                "A": "visited",
+                "B": "visited",
+                "D": "current",
+                "C": "frontier",
+                "E": "frontier"
+              },
+              "vars": {
+                "queue": "C, E"
+              }
+            },
+            {
+              "note": "Lấy C; thêm hàng xóm chưa thăm: G.",
+              "values": {
+                "A": "d=0",
+                "B": "d=1",
+                "D": "d=1",
+                "C": "d=2",
+                "E": "d=2",
+                "G": "d=3"
+              },
+              "marks": {
+                "A": "visited",
+                "B": "visited",
+                "D": "visited",
+                "C": "current",
+                "E": "frontier",
+                "G": "frontier"
+              },
+              "vars": {
+                "queue": "E, G"
+              }
+            },
+            {
+              "note": "Lấy E; thêm hàng xóm chưa thăm: F.",
+              "values": {
+                "A": "d=0",
+                "B": "d=1",
+                "D": "d=1",
+                "C": "d=2",
+                "E": "d=2",
+                "G": "d=3",
+                "F": "d=3"
+              },
+              "marks": {
+                "A": "visited",
+                "B": "visited",
+                "D": "visited",
+                "C": "visited",
+                "E": "current",
+                "G": "frontier",
+                "F": "frontier"
+              },
+              "vars": {
+                "queue": "G, F"
+              }
+            },
+            {
+              "note": "Lấy G; thêm hàng xóm chưa thăm: H.",
+              "values": {
+                "A": "d=0",
+                "B": "d=1",
+                "D": "d=1",
+                "C": "d=2",
+                "E": "d=2",
+                "G": "d=3",
+                "F": "d=3",
+                "H": "d=4"
+              },
+              "marks": {
+                "A": "visited",
+                "B": "visited",
+                "D": "visited",
+                "C": "visited",
+                "E": "visited",
+                "G": "current",
+                "F": "frontier",
+                "H": "frontier"
+              },
+              "vars": {
+                "queue": "F, H"
+              }
+            },
+            {
+              "note": "Lấy F; thêm hàng xóm chưa thăm: (không có).",
+              "values": {
+                "A": "d=0",
+                "B": "d=1",
+                "D": "d=1",
+                "C": "d=2",
+                "E": "d=2",
+                "G": "d=3",
+                "F": "d=3",
+                "H": "d=4"
+              },
+              "marks": {
+                "A": "visited",
+                "B": "visited",
+                "D": "visited",
+                "C": "visited",
+                "E": "visited",
+                "G": "visited",
+                "F": "current",
+                "H": "frontier"
+              },
+              "vars": {
+                "queue": "H"
+              }
+            },
+            {
+              "note": "Lấy H; thêm hàng xóm chưa thăm: (không có).",
+              "values": {
+                "A": "d=0",
+                "B": "d=1",
+                "D": "d=1",
+                "C": "d=2",
+                "E": "d=2",
+                "G": "d=3",
+                "F": "d=3",
+                "H": "d=4"
+              },
+              "marks": {
+                "A": "visited",
+                "B": "visited",
+                "D": "visited",
+                "C": "visited",
+                "E": "visited",
+                "G": "visited",
+                "F": "visited",
+                "H": "current"
+              },
+              "vars": {
+                "queue": "(rỗng)"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "view": "graph",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 60,
+              "y": 60
+            },
+            {
+              "id": "B",
+              "x": 200,
+              "y": 40
+            },
+            {
+              "id": "C",
+              "x": 340,
+              "y": 70
+            },
+            {
+              "id": "D",
+              "x": 110,
+              "y": 190
+            },
+            {
+              "id": "E",
+              "x": 260,
+              "y": 170
+            },
+            {
+              "id": "F",
+              "x": 420,
+              "y": 190
+            },
+            {
+              "id": "G",
+              "x": 520,
+              "y": 90
+            },
+            {
+              "id": "H",
+              "x": 560,
+              "y": 220
+            }
+          ],
+          "edges": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "A",
+              "D"
+            ],
+            [
+              "B",
+              "C"
+            ],
+            [
+              "B",
+              "E"
+            ],
+            [
+              "C",
+              "G"
+            ],
+            [
+              "D",
+              "E"
+            ],
+            [
+              "E",
+              "F"
+            ],
+            [
+              "F",
+              "G"
+            ],
+            [
+              "F",
+              "H"
+            ],
+            [
+              "G",
+              "H"
+            ]
+          ],
+          "width": 600,
+          "height": 260,
+          "mode": "do",
+          "title": "Tự làm: thứ tự BFS từ C",
+          "task": "Bấm các đỉnh theo thứ tự BFS lấy ra khỏi queue (hàng xóm xét theo thứ tự chữ cái).",
+          "frames": [
+            {
+              "note": "BFS từ C."
+            },
+            {
+              "note": "Lấy C ra khỏi queue (thứ 1).",
+              "pick": "C",
+              "marks": {
+                "C": "current"
+              },
+              "vars": {
+                "thứ tự": "C"
+              },
+              "hint": "Queue: vào trước ra trước; hàng xóm thêm theo thứ tự A → H."
+            },
+            {
+              "note": "Lấy B ra khỏi queue (thứ 2).",
+              "pick": "B",
+              "marks": {
+                "C": "visited",
+                "B": "current"
+              },
+              "vars": {
+                "thứ tự": "C → B"
+              },
+              "hint": "Queue: vào trước ra trước; hàng xóm thêm theo thứ tự A → H."
+            },
+            {
+              "note": "Lấy G ra khỏi queue (thứ 3).",
+              "pick": "G",
+              "marks": {
+                "C": "visited",
+                "B": "visited",
+                "G": "current"
+              },
+              "vars": {
+                "thứ tự": "C → B → G"
+              },
+              "hint": "Queue: vào trước ra trước; hàng xóm thêm theo thứ tự A → H."
+            },
+            {
+              "note": "Lấy A ra khỏi queue (thứ 4).",
+              "pick": "A",
+              "marks": {
+                "C": "visited",
+                "B": "visited",
+                "G": "visited",
+                "A": "current"
+              },
+              "vars": {
+                "thứ tự": "C → B → G → A"
+              },
+              "hint": "Queue: vào trước ra trước; hàng xóm thêm theo thứ tự A → H."
+            },
+            {
+              "note": "Lấy E ra khỏi queue (thứ 5).",
+              "pick": "E",
+              "marks": {
+                "C": "visited",
+                "B": "visited",
+                "G": "visited",
+                "A": "visited",
+                "E": "current"
+              },
+              "vars": {
+                "thứ tự": "C → B → G → A → E"
+              },
+              "hint": "Queue: vào trước ra trước; hàng xóm thêm theo thứ tự A → H."
+            },
+            {
+              "note": "Lấy F ra khỏi queue (thứ 6).",
+              "pick": "F",
+              "marks": {
+                "C": "visited",
+                "B": "visited",
+                "G": "visited",
+                "A": "visited",
+                "E": "visited",
+                "F": "current"
+              },
+              "vars": {
+                "thứ tự": "C → B → G → A → E → F"
+              },
+              "hint": "Queue: vào trước ra trước; hàng xóm thêm theo thứ tự A → H."
+            },
+            {
+              "note": "Lấy H ra khỏi queue (thứ 7).",
+              "pick": "H",
+              "marks": {
+                "C": "visited",
+                "B": "visited",
+                "G": "visited",
+                "A": "visited",
+                "E": "visited",
+                "F": "visited",
+                "H": "current"
+              },
+              "vars": {
+                "thứ tự": "C → B → G → A → E → F → H"
+              },
+              "hint": "Queue: vào trước ra trước; hàng xóm thêm theo thứ tự A → H."
+            },
+            {
+              "note": "Lấy D ra khỏi queue (thứ 8).",
+              "pick": "D",
+              "marks": {
+                "C": "visited",
+                "B": "visited",
+                "G": "visited",
+                "A": "visited",
+                "E": "visited",
+                "F": "visited",
+                "H": "visited",
+                "D": "current"
+              },
+              "vars": {
+                "thứ tự": "C → B → G → A → E → F → H → D"
+              },
+              "hint": "Queue: vào trước ra trước; hàng xóm thêm theo thứ tự A → H."
+            }
+          ]
+        },
+        {
+          "c": "AlgoTrace",
+          "view": "graph",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 60,
+              "y": 60
+            },
+            {
+              "id": "B",
+              "x": 200,
+              "y": 40
+            },
+            {
+              "id": "C",
+              "x": 340,
+              "y": 70
+            },
+            {
+              "id": "D",
+              "x": 110,
+              "y": 190
+            },
+            {
+              "id": "E",
+              "x": 260,
+              "y": 170
+            },
+            {
+              "id": "F",
+              "x": 420,
+              "y": 190
+            },
+            {
+              "id": "G",
+              "x": 520,
+              "y": 90
+            },
+            {
+              "id": "H",
+              "x": 560,
+              "y": 220
+            }
+          ],
+          "edges": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "A",
+              "D"
+            ],
+            [
+              "B",
+              "C"
+            ],
+            [
+              "B",
+              "E"
+            ],
+            [
+              "C",
+              "G"
+            ],
+            [
+              "D",
+              "E"
+            ],
+            [
+              "E",
+              "F"
+            ],
+            [
+              "F",
+              "G"
+            ],
+            [
+              "F",
+              "H"
+            ],
+            [
+              "G",
+              "H"
+            ]
+          ],
+          "width": 600,
+          "height": 260,
+          "mode": "do",
+          "title": "Tự làm: thứ tự DFS từ A",
+          "task": "Bấm các đỉnh theo thứ tự DFS đệ quy thăm (hàng xóm theo thứ tự chữ cái).",
+          "frames": [
+            {
+              "note": "DFS từ A."
+            },
+            {
+              "note": "Thăm A (thứ 1).",
+              "pick": "A",
+              "marks": {
+                "A": "current"
+              },
+              "vars": {
+                "thứ tự": "A"
+              },
+              "hint": "Đi sâu vào hàng xóm chưa thăm nhỏ nhất; hết đường thì quay lui."
+            },
+            {
+              "note": "Thăm B (thứ 2).",
+              "pick": "B",
+              "marks": {
+                "A": "visited",
+                "B": "current"
+              },
+              "vars": {
+                "thứ tự": "A → B"
+              },
+              "hint": "Đi sâu vào hàng xóm chưa thăm nhỏ nhất; hết đường thì quay lui."
+            },
+            {
+              "note": "Thăm C (thứ 3).",
+              "pick": "C",
+              "marks": {
+                "A": "visited",
+                "B": "visited",
+                "C": "current"
+              },
+              "vars": {
+                "thứ tự": "A → B → C"
+              },
+              "hint": "Đi sâu vào hàng xóm chưa thăm nhỏ nhất; hết đường thì quay lui."
+            },
+            {
+              "note": "Thăm G (thứ 4).",
+              "pick": "G",
+              "marks": {
+                "A": "visited",
+                "B": "visited",
+                "C": "visited",
+                "G": "current"
+              },
+              "vars": {
+                "thứ tự": "A → B → C → G"
+              },
+              "hint": "Đi sâu vào hàng xóm chưa thăm nhỏ nhất; hết đường thì quay lui."
+            },
+            {
+              "note": "Thăm F (thứ 5).",
+              "pick": "F",
+              "marks": {
+                "A": "visited",
+                "B": "visited",
+                "C": "visited",
+                "G": "visited",
+                "F": "current"
+              },
+              "vars": {
+                "thứ tự": "A → B → C → G → F"
+              },
+              "hint": "Đi sâu vào hàng xóm chưa thăm nhỏ nhất; hết đường thì quay lui."
+            },
+            {
+              "note": "Thăm E (thứ 6).",
+              "pick": "E",
+              "marks": {
+                "A": "visited",
+                "B": "visited",
+                "C": "visited",
+                "G": "visited",
+                "F": "visited",
+                "E": "current"
+              },
+              "vars": {
+                "thứ tự": "A → B → C → G → F → E"
+              },
+              "hint": "Đi sâu vào hàng xóm chưa thăm nhỏ nhất; hết đường thì quay lui."
+            },
+            {
+              "note": "Thăm D (thứ 7).",
+              "pick": "D",
+              "marks": {
+                "A": "visited",
+                "B": "visited",
+                "C": "visited",
+                "G": "visited",
+                "F": "visited",
+                "E": "visited",
+                "D": "current"
+              },
+              "vars": {
+                "thứ tự": "A → B → C → G → F → E → D"
+              },
+              "hint": "Đi sâu vào hàng xóm chưa thăm nhỏ nhất; hết đường thì quay lui."
+            },
+            {
+              "note": "Thăm H (thứ 8).",
+              "pick": "H",
+              "marks": {
+                "A": "visited",
+                "B": "visited",
+                "C": "visited",
+                "G": "visited",
+                "F": "visited",
+                "E": "visited",
+                "D": "visited",
+                "H": "current"
+              },
+              "vars": {
+                "thứ tự": "A → B → C → G → F → E → D → H"
+              },
+              "hint": "Đi sâu vào hàng xóm chưa thăm nhỏ nhất; hết đường thì quay lui."
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "BFS / DFS",
+          "items": [
+            {
+              "q": "Khoảng cách ngắn nhất (số cạnh) từ A tới H",
+              "choices": [
+                "4",
+                "5",
+                "3"
+              ],
+              "answer": 0,
+              "why": "BFS cho khoảng cách theo số cạnh."
+            },
+            {
+              "q": "Đồ thị có trọng số dương khác nhau, cần đường ngắn nhất",
+              "choices": [
+                "BFS",
+                "DFS",
+                "Dijkstra (BFS với priority queue)"
+              ],
+              "answer": 2
+            },
+            {
+              "q": "Vì sao phải đánh dấu \"đã thăm\"?",
+              "choices": [
+                "Để in đẹp",
+                "Đồ thị có chu trình: không đánh dấu thì lặp vô hạn",
+                "Không cần"
+              ],
+              "answer": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "",
+            "BFS",
+            "DFS"
+          ],
+          "rows": [
+            [
+              "cấu trúc",
+              "queue",
+              "stack / đệ quy"
+            ],
+            [
+              "thứ tự",
+              "theo lớp khoảng cách",
+              "đi sâu trước"
+            ],
+            [
+              "đường ngắn nhất (không trọng số)",
+              "có",
+              "không"
+            ],
+            [
+              "độ phức tạp",
+              "O(V + E)",
+              "O(V + E)"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: Graphs → traversals: BFS, DFS. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}

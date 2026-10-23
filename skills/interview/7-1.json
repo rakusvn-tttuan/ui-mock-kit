@@ -1,0 +1,250 @@
+{
+  "title": "Quy trình giải bài khi phỏng vấn",
+  "summary": "Hỏi rõ đề → ví dụ → cách vét cạn → tối ưu (cấu trúc dữ liệu phù hợp) → code → tự test → nói độ phức tạp. Nói to suy nghĩ ở mọi bước.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "Mọi vòng phỏng vấn code: người phỏng vấn chấm cả cách nghĩ và giao tiếp, không chỉ code chạy.",
+        "Luyện bài: tập theo đúng quy trình này để thành phản xạ."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải: two sum",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Hỏi rõ đề",
+              "text": "Mảng có sắp xếp không? Có số âm, số trùng? Trả về chỉ số hay giá trị? Luôn có đáp án không?"
+            },
+            {
+              "title": "Ví dụ nhỏ",
+              "text": "`[2, 7, 11, 15]`, target 9 → (0, 1). Thử cả trường hợp không có đáp án."
+            },
+            {
+              "title": "Vét cạn trước",
+              "text": "Thử mọi cặp: O(n²). Nói ra rồi mới tối ưu.",
+              "code": "for i in range(n):\n    for j in range(i + 1, n):\n        if a[i] + a[j] == t: return i, j"
+            },
+            {
+              "title": "Tối ưu",
+              "text": "Đã thấy giá trị nào thì lưu vào hash map: mỗi phần tử tra `t − a[i]` một lần → O(n) thời gian, O(n) bộ nhớ. Nếu mảng đã sắp xếp: hai con trỏ, O(1) bộ nhớ.",
+              "code": "seen = {}\nfor i, x in enumerate(a):\n    if t - x in seen: return seen[t - x], i\n    seen[x] = i"
+            },
+            {
+              "title": "Tự test và nói độ phức tạp",
+              "text": "Chạy tay với ví dụ, mảng rỗng, một phần tử, số trùng; nêu O(n) thời gian, O(n) bộ nhớ."
+            }
+          ]
+        },
+        {
+          "c": "LineChart",
+          "title": "Số phép so sánh / tra cứu theo n",
+          "xLabel": "n",
+          "yLabel": "số bước",
+          "log": true,
+          "series": [
+            {
+              "label": "vét cạn n(n−1)/2",
+              "points": [
+                [
+                  10,
+                  45
+                ],
+                [
+                  100,
+                  4950
+                ],
+                [
+                  1000,
+                  499500
+                ],
+                [
+                  10000,
+                  49995000
+                ]
+              ]
+            },
+            {
+              "label": "hash map ~n",
+              "points": [
+                [
+                  10,
+                  10
+                ],
+                [
+                  100,
+                  100
+                ],
+                [
+                  1000,
+                  1000
+                ],
+                [
+                  10000,
+                  10000
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm: hai con trỏ, tổng 60",
+          "task": "Mỗi bước, bấm vào ô mà con trỏ vừa di chuyển tới.",
+          "view": "array",
+          "mode": "do",
+          "frames": [
+            {
+              "note": "Mảng đã sắp xếp, tìm hai số có tổng 60. l ở đầu, r ở cuối.",
+              "values": [
+                10,
+                12,
+                19,
+                26,
+                30,
+                33,
+                37,
+                41,
+                42,
+                46
+              ],
+              "pointers": {
+                "l": 0,
+                "r": 9
+              }
+            },
+            {
+              "note": "10 + 46 = 56 < 60: tăng l.",
+              "pick": 1,
+              "pointers": {
+                "l": 1,
+                "r": 9
+              },
+              "marks": {
+                "1": "current",
+                "9": "compare"
+              },
+              "hint": "Tổng nhỏ hơn target thì cần số lớn hơn: dời l sang phải; lớn hơn thì dời r sang trái."
+            },
+            {
+              "note": "12 + 46 = 58 < 60: tăng l.",
+              "pick": 2,
+              "pointers": {
+                "l": 2,
+                "r": 9
+              },
+              "marks": {
+                "2": "current",
+                "9": "compare"
+              },
+              "hint": "Tổng nhỏ hơn target thì cần số lớn hơn: dời l sang phải; lớn hơn thì dời r sang trái."
+            },
+            {
+              "note": "19 + 46 = 65 > 60: giảm r.",
+              "pick": 8,
+              "pointers": {
+                "l": 2,
+                "r": 8
+              },
+              "marks": {
+                "2": "compare",
+                "8": "current"
+              },
+              "hint": "Tổng nhỏ hơn target thì cần số lớn hơn: dời l sang phải; lớn hơn thì dời r sang trái."
+            },
+            {
+              "note": "19 + 42 = 61 > 60: giảm r. 19 + 41 = 60: tìm thấy.",
+              "pick": 7,
+              "pointers": {
+                "l": 2,
+                "r": 7
+              },
+              "marks": {
+                "2": "compare",
+                "7": "current"
+              },
+              "hint": "Tổng nhỏ hơn target thì cần số lớn hơn: dời l sang phải; lớn hơn thì dời r sang trái."
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Quy trình",
+          "items": [
+            {
+              "q": "Việc đầu tiên khi nhận đề",
+              "choices": [
+                "Code ngay",
+                "Hỏi lại ràng buộc và làm ví dụ nhỏ",
+                "Nói độ phức tạp"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Chưa nghĩ ra cách tối ưu",
+              "choices": [
+                "Im lặng suy nghĩ",
+                "Trình bày cách vét cạn và độ phức tạp, rồi tìm chỗ lặp lại để tối ưu",
+                "Bỏ bài"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Viết xong code",
+              "choices": [
+                "Báo xong ngay",
+                "Tự chạy tay với ví dụ và trường hợp biên, sửa lỗi trước khi báo",
+                "Hỏi người phỏng vấn có đúng không"
+              ],
+              "answer": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Nói to",
+              "text": "Người phỏng vấn cần thấy cách bạn nghĩ."
+            },
+            {
+              "title": "Vét cạn → tối ưu",
+              "text": "Có lời giải đúng trước, nhanh sau."
+            },
+            {
+              "title": "Trường hợp biên",
+              "text": "Rỗng, một phần tử, trùng, âm, rất lớn."
+            },
+            {
+              "title": "Câu hỏi ngược lại",
+              "text": "Chuẩn bị câu hỏi cho người phỏng vấn về team, công việc."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: Coding Question Practice; Interview Process & General Interview Prep; Be thinking of for when the interview comes. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}

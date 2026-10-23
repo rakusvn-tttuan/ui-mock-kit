@@ -1,6 +1,6 @@
 ---
-// Home: every built page in tabs (Template / Task / Remotion), with build info. The tab is in the URL hash
-// (#template, #task, #remotion) so it can be linked; without JS all panels show one under another.
+// Home: every built page in tabs (Template / Task / Skill), with build info. The tab is in the URL hash
+// (#template, #task, #skill) so it can be linked; without JS all panels show one under another.
 import TaskLayout from '../layouts/TaskLayout.astro';
 import { loadPages } from '../renderer/load.ts';
 import { loadSkills } from '../renderer/skills.ts';
@@ -29,10 +29,10 @@ const tabs = [
   { id: 'template', label: 'Template', unit: 'template', note: 'Spec khung để bắt đầu trang mới (MCP get_template)', items: pageItems('templates') },
   { id: 'task', label: 'Task', unit: 'task', note: 'Trang mock / tài liệu của từng task (tasks/*.json)', items: pageItems('tasks') },
   {
-    id: 'remotion',
-    label: 'Remotion',
+    id: 'skill',
+    label: 'Skill',
     unit: 'skill',
-    note: 'Bộ bài học tương tác + video Remotion (skills/*.json, nhập bằng scripts/import-skill.ts)',
+    note: 'Bộ bài học / sách bài tập theo lộ trình, dựng từ catalog (skills/*.json)',
     more: { href: `${base}skills/`, label: 'Mở trang Skills →' },
     items: skillItems,
   },

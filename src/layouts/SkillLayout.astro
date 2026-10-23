@@ -28,9 +28,17 @@ const total = nav.reduce((n, s) => n + s.tracks.reduce((m, t) => m + t.lessons.l
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Noto+Sans+JP:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" />
   </head>
   <body>
+    <script is:inline>
+      // Restore the sidebar state before paint (no flash); default open.
+      try { if (localStorage.getItem('skills-nav') === 'closed') document.documentElement.dataset.nav = 'closed'; } catch {}
+    </script>
     <div class="shell">
-      <aside aria-label="Danh sách skill">
-        <a class="home" href={base}>← Trang chủ</a>
+      <button class="nav-open" type="button" data-nav-toggle aria-controls="skills-nav" title="Mở danh sách bài">☰ Bài học</button>
+      <aside id="skills-nav" aria-label="Danh sách skill">
+        <div class="nav-top">
+          <a class="home" href={base}>← Trang chủ</a>
+          <button class="nav-close" type="button" data-nav-toggle aria-controls="skills-nav" title="Thu gọn danh sách">«</button>
+        </div>
         <a class:list={['hub', { current: !skill }]} href={`${base}skills/`}>
           Tất cả skill <span class="count">{nav.length} skill · {total} bài</span>
         </a>
@@ -71,8 +79,20 @@ const total = nav.reduce((n, s) => n + s.tracks.reduce((m, t) => m + t.lessons.l
       </main>
     </div>
     <script is:inline>
-      // Keep the current lesson in view in a long sidebar.
-      document.querySelector('aside [aria-current="page"]')?.scrollIntoView({ block: 'center' });
+      (() => {
+        const root = document.documentElement;
+        const sync = () => document.querySelectorAll('[data-nav-toggle]').forEach((b) => b.setAttribute('aria-expanded', String(root.dataset.nav !== 'closed')));
+        document.querySelectorAll('[data-nav-toggle]').forEach((b) => b.addEventListener('click', () => {
+          if (root.dataset.nav === 'closed') delete root.dataset.nav; else root.dataset.nav = 'closed';
+          try { localStorage.setItem('skills-nav', root.dataset.nav === 'closed' ? 'closed' : 'open'); } catch {}
+          sync();
+        }));
+        sync();
+        // Keep the current lesson in view in a long sidebar (scroll the sidebar only, not the page).
+        const aside = document.getElementById('skills-nav');
+        const cur = aside?.querySelector('[aria-current="page"]');
+        if (aside && cur) aside.scrollTop = cur.offsetTop - aside.clientHeight / 2;
+      })();
     </script>
   </body>
 </html>
@@ -89,6 +109,19 @@ const total = nav.reduce((n, s) => n + s.tracks.reduce((m, t) => m + t.lessons.l
   aside a { color: var(--c-text); text-decoration: none; border-radius: var(--radius-sm); }
   aside a:hover { background: var(--c-surface-2); }
   .home { color: var(--c-text-muted); padding: 4px 8px; }
+  .nav-top { display: flex; justify-content: space-between; align-items: center; }
+  .nav-close, .nav-open {
+    font: inherit; cursor: pointer; color: var(--c-text-muted);
+    background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius-sm);
+  }
+  .nav-close { padding: 0 10px; font-size: var(--fs-md); line-height: 1.6; }
+  .nav-close:hover, .nav-open:hover { color: var(--c-primary); border-color: var(--c-primary); }
+  /* Collapsed: the sidebar is hidden and a small button stays in the corner to bring it back. */
+  .nav-open { display: none; position: fixed; top: var(--s-3); left: var(--s-3); z-index: 3; padding: 4px 12px; font-size: var(--fs-sm); box-shadow: var(--shadow); }
+  :global(html[data-nav='closed']) .shell { grid-template-columns: minmax(0, 1fr); }
+  :global(html[data-nav='closed']) aside { display: none; }
+  :global(html[data-nav='closed']) .nav-open { display: block; }
+  :global(html[data-nav='closed']) main { padding-top: var(--s-6); }
   .hub { display: flex; justify-content: space-between; gap: var(--s-2); padding: 6px 8px; font-weight: 600; }
   .current, [aria-current='page'] { background: var(--c-info-bg); color: var(--c-info); }
   .count { font: 600 12px var(--font-mono); color: var(--c-text-muted); }

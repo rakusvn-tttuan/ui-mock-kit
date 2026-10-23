@@ -1,0 +1,258 @@
+{
+  "title": "Ôn tập cuối",
+  "summary": "Bảng tổng hợp độ phức tạp và bộ câu hỏi ôn trộn mọi chủ đề, để kiểm tra lại trước buổi phỏng vấn.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "Vài ngày trước phỏng vấn: ôn nhanh mọi chủ đề, tìm chỗ còn hổng để quay lại bài tương ứng."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Bảng tổng hợp",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Cấu trúc",
+            "Truy cập",
+            "Tìm",
+            "Chèn",
+            "Xoá"
+          ],
+          "rows": [
+            [
+              "array",
+              "O(1)",
+              "O(n)",
+              "O(n)",
+              "O(n)"
+            ],
+            [
+              "linked list",
+              "O(n)",
+              "O(n)",
+              "O(1)*",
+              "O(1)*"
+            ],
+            [
+              "stack / queue",
+              "—",
+              "—",
+              "O(1)",
+              "O(1)"
+            ],
+            [
+              "hash table",
+              "—",
+              "O(1) tb",
+              "O(1) tb",
+              "O(1) tb"
+            ],
+            [
+              "BST cân bằng",
+              "—",
+              "O(log n)",
+              "O(log n)",
+              "O(log n)"
+            ],
+            [
+              "binary heap",
+              "min O(1)",
+              "O(n)",
+              "O(log n)",
+              "min O(log n)"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "* khi đã có con trỏ tới vị trí cần chèn / xoá.",
+          "note": true
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Thuật toán",
+            "Thời gian",
+            "Ghi chú"
+          ],
+          "rows": [
+            [
+              "binary search",
+              "O(log n)",
+              "cần dãy có thứ tự"
+            ],
+            [
+              "merge / heap sort",
+              "O(n log n)",
+              "merge sort 1.000 phần tử: 8.720 so sánh (đếm thật)"
+            ],
+            [
+              "quick sort",
+              "O(n log n) tb, O(n²) xấu",
+              "pivot ngẫu nhiên"
+            ],
+            [
+              "BFS / DFS",
+              "O(V + E)",
+              "BFS cho đường ngắn nhất không trọng số"
+            ],
+            [
+              "DP",
+              "số trạng thái × chi phí chuyển",
+              ""
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "Quiz",
+          "title": "Ôn tập trộn",
+          "items": [
+            {
+              "q": "Kiểm tra một phần tử có trong tập 10⁷ số, nhiều lần",
+              "choices": [
+                "mảng + tìm tuần tự",
+                "hash set",
+                "linked list"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Lấy liên tục phần tử nhỏ nhất trong khi vẫn chèn thêm",
+              "choices": [
+                "mảng đã sắp xếp",
+                "min-heap",
+                "stack"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Đường đi ít bước nhất trong mê cung lưới",
+              "choices": [
+                "DFS",
+                "BFS",
+                "sắp xếp"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Duyệt BST cho ra dãy tăng dần",
+              "choices": [
+                "preorder",
+                "inorder",
+                "level order"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "fib(40) đệ quy ngây thơ chậm vì",
+              "choices": [
+                "dùng số lớn",
+                "tính lại cùng bài con theo hàm mũ; dùng memo / DP",
+                "stack nhỏ"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Cần sắp xếp ổn định",
+              "choices": [
+                "quick sort",
+                "merge sort",
+                "heap sort"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Hash table xấu nhất O(n) khi",
+              "choices": [
+                "bảng rỗng",
+                "nhiều khoá va chạm cùng ô",
+                "khoá là chuỗi"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Tìm vị trí đầu tiên ≥ x trong mảng đã sắp xếp",
+              "choices": [
+                "tìm tuần tự O(n)",
+                "binary search lower bound O(log n)",
+                "hash"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Bitmask dùng để",
+              "choices": [
+                "sắp xếp",
+                "biểu diễn tập con của tập nhỏ (n ≤ ~20)",
+                "tìm đường"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "\"0.1 + 0.2 === 0.3\" là false vì",
+              "choices": [
+                "lỗi JavaScript",
+                "số thực nhị phân không biểu diễn chính xác 0.1, 0.2",
+                "thứ tự cộng"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Thứ tự an toàn khi giải bài phỏng vấn",
+              "choices": [
+                "code → hỏi đề → test",
+                "hỏi đề → ví dụ → vét cạn → tối ưu → code → test",
+                "tối ưu → code"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Bộ nhớ của DFS đệ quy trên cây cao h",
+              "choices": [
+                "O(1)",
+                "O(h)",
+                "O(n²)"
+              ],
+              "answer": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Còn hổng chỗ nào?",
+              "text": "Câu sai ở trên → quay lại bài tương ứng trong sidebar."
+            },
+            {
+              "title": "Ngoài thuật toán",
+              "text": "Roadmap còn System Design, kinh nghiệm dự án, câu hỏi hành vi: chuẩn bị riêng."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: Final Review; Update Your Resume; Interview Process. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}

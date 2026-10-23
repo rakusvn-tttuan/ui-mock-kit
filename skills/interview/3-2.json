@@ -1,0 +1,629 @@
+{
+  "title": "Binary search tree",
+  "summary": "Với mọi nút: cây con trái nhỏ hơn, cây con phải lớn hơn. Tìm / chèn / xoá O(h); cây cân bằng có h ≈ log n, cây lệch thì h = n.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "Cần tập có thứ tự: tìm, chèn, xoá, và cả \"phần tử nhỏ nhất ≥ x\", duyệt theo thứ tự (TreeMap, std::map).",
+        "Bài phỏng vấn kiểm tra một cây có phải BST, tìm phần tử thứ k, tổ tiên chung của BST."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "view": "graph",
+          "nodes": [
+            {
+              "id": "20",
+              "x": 36,
+              "y": 174
+            },
+            {
+              "id": "30",
+              "x": 100,
+              "y": 104
+            },
+            {
+              "id": "35",
+              "x": 164,
+              "y": 244
+            },
+            {
+              "id": "40",
+              "x": 228,
+              "y": 174
+            },
+            {
+              "id": "50",
+              "x": 292,
+              "y": 34
+            },
+            {
+              "id": "60",
+              "x": 356,
+              "y": 174
+            },
+            {
+              "id": "65",
+              "x": 420,
+              "y": 244
+            },
+            {
+              "id": "70",
+              "x": 484,
+              "y": 104
+            },
+            {
+              "id": "80",
+              "x": 548,
+              "y": 174
+            },
+            {
+              "id": "85",
+              "x": 612,
+              "y": 244
+            }
+          ],
+          "edges": [
+            [
+              "40",
+              "35"
+            ],
+            [
+              "30",
+              "20"
+            ],
+            [
+              "30",
+              "40"
+            ],
+            [
+              "60",
+              "65"
+            ],
+            [
+              "80",
+              "85"
+            ],
+            [
+              "70",
+              "60"
+            ],
+            [
+              "70",
+              "80"
+            ],
+            [
+              "50",
+              "30"
+            ],
+            [
+              "50",
+              "70"
+            ]
+          ],
+          "width": 648,
+          "height": 298,
+          "title": "Tìm 65",
+          "frames": [
+            {
+              "note": "Tìm 65: bắt đầu từ gốc."
+            },
+            {
+              "note": "65 > 50: sang phải.",
+              "pick": "50",
+              "marks": {
+                "50": "current"
+              },
+              "hint": "Nhỏ hơn thì sang trái, lớn hơn thì sang phải."
+            },
+            {
+              "note": "65 < 70: sang trái.",
+              "pick": "70",
+              "marks": {
+                "50": "visited",
+                "70": "current"
+              },
+              "hint": "Nhỏ hơn thì sang trái, lớn hơn thì sang phải."
+            },
+            {
+              "note": "65 > 60: sang phải.",
+              "pick": "60",
+              "marks": {
+                "50": "visited",
+                "60": "current",
+                "70": "visited"
+              },
+              "hint": "Nhỏ hơn thì sang trái, lớn hơn thì sang phải."
+            },
+            {
+              "note": "65 = 65: tìm thấy sau 4 lần so sánh.",
+              "pick": "65",
+              "marks": {
+                "50": "visited",
+                "60": "visited",
+                "65": "found",
+                "70": "visited"
+              },
+              "hint": "Nhỏ hơn thì sang trái, lớn hơn thì sang phải."
+            }
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Chèn theo thứ tự",
+            "Chiều cao cây"
+          ],
+          "rows": [
+            [
+              "50, 30, 70, 20, 40, 60, 80, 35, 65, 85",
+              "4"
+            ],
+            [
+              "20, 30, 35, 40, 50, 60, 65, 70, 80, 85 (đã sắp xếp)",
+              "10 (thành một đường thẳng)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "view": "graph",
+          "nodes": [
+            {
+              "id": "20",
+              "x": 36,
+              "y": 174
+            },
+            {
+              "id": "30",
+              "x": 100,
+              "y": 104
+            },
+            {
+              "id": "35",
+              "x": 164,
+              "y": 244
+            },
+            {
+              "id": "40",
+              "x": 228,
+              "y": 174
+            },
+            {
+              "id": "50",
+              "x": 292,
+              "y": 34
+            },
+            {
+              "id": "60",
+              "x": 356,
+              "y": 174
+            },
+            {
+              "id": "65",
+              "x": 420,
+              "y": 244
+            },
+            {
+              "id": "70",
+              "x": 484,
+              "y": 104
+            },
+            {
+              "id": "80",
+              "x": 548,
+              "y": 174
+            },
+            {
+              "id": "85",
+              "x": 612,
+              "y": 244
+            }
+          ],
+          "edges": [
+            [
+              "40",
+              "35"
+            ],
+            [
+              "30",
+              "20"
+            ],
+            [
+              "30",
+              "40"
+            ],
+            [
+              "60",
+              "65"
+            ],
+            [
+              "80",
+              "85"
+            ],
+            [
+              "70",
+              "60"
+            ],
+            [
+              "70",
+              "80"
+            ],
+            [
+              "50",
+              "30"
+            ],
+            [
+              "50",
+              "70"
+            ]
+          ],
+          "width": 648,
+          "height": 298,
+          "mode": "do",
+          "title": "Tự làm: tìm 35",
+          "task": "Bấm các nút được so sánh khi tìm 35.",
+          "frames": [
+            {
+              "note": "Tìm 35: bắt đầu từ gốc."
+            },
+            {
+              "note": "35 < 50: sang trái.",
+              "pick": "50",
+              "marks": {
+                "50": "current"
+              },
+              "hint": "Nhỏ hơn thì sang trái, lớn hơn thì sang phải."
+            },
+            {
+              "note": "35 > 30: sang phải.",
+              "pick": "30",
+              "marks": {
+                "30": "current",
+                "50": "visited"
+              },
+              "hint": "Nhỏ hơn thì sang trái, lớn hơn thì sang phải."
+            },
+            {
+              "note": "35 < 40: sang trái.",
+              "pick": "40",
+              "marks": {
+                "30": "visited",
+                "40": "current",
+                "50": "visited"
+              },
+              "hint": "Nhỏ hơn thì sang trái, lớn hơn thì sang phải."
+            },
+            {
+              "note": "35 = 35: tìm thấy sau 4 lần so sánh.",
+              "pick": "35",
+              "marks": {
+                "30": "visited",
+                "35": "found",
+                "40": "visited",
+                "50": "visited"
+              },
+              "hint": "Nhỏ hơn thì sang trái, lớn hơn thì sang phải."
+            }
+          ]
+        },
+        {
+          "c": "AlgoTrace",
+          "view": "graph",
+          "nodes": [
+            {
+              "id": "20",
+              "x": 36,
+              "y": 174
+            },
+            {
+              "id": "30",
+              "x": 100,
+              "y": 104
+            },
+            {
+              "id": "35",
+              "x": 164,
+              "y": 244
+            },
+            {
+              "id": "40",
+              "x": 228,
+              "y": 174
+            },
+            {
+              "id": "45",
+              "x": 292,
+              "y": 244
+            },
+            {
+              "id": "50",
+              "x": 356,
+              "y": 34
+            },
+            {
+              "id": "60",
+              "x": 420,
+              "y": 174
+            },
+            {
+              "id": "65",
+              "x": 484,
+              "y": 244
+            },
+            {
+              "id": "70",
+              "x": 548,
+              "y": 104
+            },
+            {
+              "id": "80",
+              "x": 612,
+              "y": 174
+            },
+            {
+              "id": "85",
+              "x": 676,
+              "y": 244
+            }
+          ],
+          "edges": [
+            [
+              "40",
+              "35"
+            ],
+            [
+              "40",
+              "45"
+            ],
+            [
+              "30",
+              "20"
+            ],
+            [
+              "30",
+              "40"
+            ],
+            [
+              "60",
+              "65"
+            ],
+            [
+              "80",
+              "85"
+            ],
+            [
+              "70",
+              "60"
+            ],
+            [
+              "70",
+              "80"
+            ],
+            [
+              "50",
+              "30"
+            ],
+            [
+              "50",
+              "70"
+            ]
+          ],
+          "width": 712,
+          "height": 298,
+          "mode": "do",
+          "title": "Tự làm: chèn 45",
+          "task": "Bấm các nút trên đường đi, rồi bấm chỗ 45 được gắn vào (nút mờ).",
+          "frames": [
+            {
+              "note": "Chèn 45: đi như khi tìm, tới chỗ trống thì gắn nút mới.",
+              "edges": [
+                [
+                  "40",
+                  "35"
+                ],
+                [
+                  "30",
+                  "20"
+                ],
+                [
+                  "30",
+                  "40"
+                ],
+                [
+                  "60",
+                  "65"
+                ],
+                [
+                  "80",
+                  "85"
+                ],
+                [
+                  "70",
+                  "60"
+                ],
+                [
+                  "70",
+                  "80"
+                ],
+                [
+                  "50",
+                  "30"
+                ],
+                [
+                  "50",
+                  "70"
+                ]
+              ],
+              "marks": {
+                "45": "removed"
+              }
+            },
+            {
+              "note": "45 < 50: sang trái.",
+              "pick": "50",
+              "marks": {
+                "45": "removed",
+                "50": "current"
+              },
+              "hint": "So sánh 45 với nút hiện tại."
+            },
+            {
+              "note": "45 > 30: sang phải.",
+              "pick": "30",
+              "marks": {
+                "30": "current",
+                "45": "removed",
+                "50": "visited"
+              },
+              "hint": "So sánh 45 với nút hiện tại."
+            },
+            {
+              "note": "45 > 40: sang phải.",
+              "pick": "40",
+              "marks": {
+                "30": "visited",
+                "40": "current",
+                "45": "removed",
+                "50": "visited"
+              },
+              "hint": "So sánh 45 với nút hiện tại."
+            },
+            {
+              "note": "Con phải của 40 trống: gắn 45 vào đó.",
+              "pick": "45",
+              "edges": [
+                [
+                  "40",
+                  "35"
+                ],
+                [
+                  "40",
+                  "45"
+                ],
+                [
+                  "30",
+                  "20"
+                ],
+                [
+                  "30",
+                  "40"
+                ],
+                [
+                  "60",
+                  "65"
+                ],
+                [
+                  "80",
+                  "85"
+                ],
+                [
+                  "70",
+                  "60"
+                ],
+                [
+                  "70",
+                  "80"
+                ],
+                [
+                  "50",
+                  "30"
+                ],
+                [
+                  "50",
+                  "70"
+                ]
+              ],
+              "marks": {
+                "45": "found"
+              },
+              "hint": "Bấm chỗ trống nơi 45 được gắn vào."
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "BST",
+          "items": [
+            {
+              "q": "Duyệt inorder một BST cho ra",
+              "choices": [
+                "thứ tự chèn",
+                "dãy tăng dần",
+                "dãy giảm dần"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Xoá một nút có hai con",
+              "choices": [
+                "Xoá luôn cả cây con",
+                "Thay bằng nút nhỏ nhất của cây con phải (successor) rồi xoá nút đó",
+                "Không xoá được"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Vì sao cần cây cân bằng (AVL, red-black)?",
+              "choices": [
+                "Cho đẹp",
+                "Để h luôn O(log n), kể cả khi dữ liệu đến theo thứ tự",
+                "Để tiết kiệm bộ nhớ"
+              ],
+              "answer": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Thao tác",
+            "Cân bằng",
+            "Lệch (xấu nhất)"
+          ],
+          "rows": [
+            [
+              "tìm / chèn / xoá",
+              "O(log n)",
+              "O(n)"
+            ],
+            [
+              "min / max",
+              "O(log n)",
+              "O(n)"
+            ],
+            [
+              "duyệt có thứ tự",
+              "O(n)",
+              "O(n)"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: Trees → Binary search trees: BSTs; balanced search trees. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}

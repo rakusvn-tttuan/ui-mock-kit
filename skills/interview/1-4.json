@@ -1,0 +1,465 @@
+{
+  "title": "Hash table",
+  "summary": "Hàm băm biến khoá thành chỉ số ô: tìm / thêm / xoá trung bình O(1). Va chạm xử lý bằng chaining hoặc dò (probing); load factor cao thì resize.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "Bài \"đếm tần suất\", \"đã thấy chưa\", \"tìm cặp có tổng bằng k\": hash table biến O(n²) thành O(n).",
+        "Cần tra cứu nhanh theo khoá (cache, index, set)."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Khoá",
+            "tổng mã ký tự",
+            "h = tổng mod 8"
+          ],
+          "rows": [
+            [
+              {
+                "t": "cat",
+                "mono": true
+              },
+              {
+                "t": "312",
+                "mono": true
+              },
+              {
+                "t": "0",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "dog",
+                "mono": true
+              },
+              {
+                "t": "314",
+                "mono": true
+              },
+              {
+                "t": "2",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "cow",
+                "mono": true
+              },
+              {
+                "t": "329",
+                "mono": true
+              },
+              {
+                "t": "1",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "ant",
+                "mono": true
+              },
+              {
+                "t": "323",
+                "mono": true
+              },
+              {
+                "t": "3",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "bee",
+                "mono": true
+              },
+              {
+                "t": "300",
+                "mono": true
+              },
+              {
+                "t": "4",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "eel",
+                "mono": true
+              },
+              {
+                "t": "310",
+                "mono": true
+              },
+              {
+                "t": "6",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "fox",
+                "mono": true
+              },
+              {
+                "t": "333",
+                "mono": true
+              },
+              {
+                "t": "5",
+                "mono": true
+              }
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Cùng các khoá đó, nếu xử lý va chạm bằng **chaining** (mỗi ô một danh sách):"
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Ô",
+            "Danh sách"
+          ],
+          "rows": [
+            [
+              {
+                "t": "0",
+                "mono": true
+              },
+              "cat"
+            ],
+            [
+              {
+                "t": "1",
+                "mono": true
+              },
+              "cow"
+            ],
+            [
+              {
+                "t": "2",
+                "mono": true
+              },
+              "dog"
+            ],
+            [
+              {
+                "t": "3",
+                "mono": true
+              },
+              "ant"
+            ],
+            [
+              {
+                "t": "4",
+                "mono": true
+              },
+              "bee"
+            ],
+            [
+              {
+                "t": "5",
+                "mono": true
+              },
+              "fox"
+            ],
+            [
+              {
+                "t": "6",
+                "mono": true
+              },
+              "eel"
+            ],
+            [
+              {
+                "t": "7",
+                "mono": true
+              },
+              "—"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm: chèn bằng linear probing",
+          "task": "Chèn lần lượt \"cat\", \"dog\", \"cow\", \"ant\", \"bee\", \"eel\", \"fox\". Mỗi khoá, bấm vào ô cuối cùng nó được đặt.",
+          "view": "array",
+          "mode": "do",
+          "frames": [
+            {
+              "note": "Bảng băm 8 ô, h(k) = tổng mã ký tự mod 8, xử lý va chạm bằng dò tuyến tính (linear probing).",
+              "values": [
+                "·",
+                "·",
+                "·",
+                "·",
+                "·",
+                "·",
+                "·",
+                "·"
+              ]
+            },
+            {
+              "note": "\"cat\": h = 0, ô trống, đặt vào.",
+              "values": [
+                "cat",
+                "·",
+                "·",
+                "·",
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "pick": 0,
+              "marks": {
+                "0": "current"
+              },
+              "vars": {
+                "h(k)": 0,
+                "số lần dò": 1,
+                "load factor": 0.125
+              },
+              "hint": "Tính h(\"cat\") = 0; nếu ô đó có người, sang ô kế tiếp (quay vòng về 0)."
+            },
+            {
+              "note": "\"dog\": h = 2, ô trống, đặt vào.",
+              "values": [
+                "cat",
+                "·",
+                "dog",
+                "·",
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "pick": 2,
+              "marks": {
+                "2": "current"
+              },
+              "vars": {
+                "h(k)": 2,
+                "số lần dò": 1,
+                "load factor": 0.25
+              },
+              "hint": "Tính h(\"dog\") = 2; nếu ô đó có người, sang ô kế tiếp (quay vòng về 0)."
+            },
+            {
+              "note": "\"cow\": h = 1, ô trống, đặt vào.",
+              "values": [
+                "cat",
+                "cow",
+                "dog",
+                "·",
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "pick": 1,
+              "marks": {
+                "1": "current"
+              },
+              "vars": {
+                "h(k)": 1,
+                "số lần dò": 1,
+                "load factor": 0.375
+              },
+              "hint": "Tính h(\"cow\") = 1; nếu ô đó có người, sang ô kế tiếp (quay vòng về 0)."
+            },
+            {
+              "note": "\"ant\": h = 3, ô trống, đặt vào.",
+              "values": [
+                "cat",
+                "cow",
+                "dog",
+                "ant",
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "pick": 3,
+              "marks": {
+                "3": "current"
+              },
+              "vars": {
+                "h(k)": 3,
+                "số lần dò": 1,
+                "load factor": 0.5
+              },
+              "hint": "Tính h(\"ant\") = 3; nếu ô đó có người, sang ô kế tiếp (quay vòng về 0)."
+            },
+            {
+              "note": "\"bee\": h = 4, ô trống, đặt vào.",
+              "values": [
+                "cat",
+                "cow",
+                "dog",
+                "ant",
+                "bee",
+                "·",
+                "·",
+                "·"
+              ],
+              "pick": 4,
+              "marks": {
+                "4": "current"
+              },
+              "vars": {
+                "h(k)": 4,
+                "số lần dò": 1,
+                "load factor": 0.625
+              },
+              "hint": "Tính h(\"bee\") = 4; nếu ô đó có người, sang ô kế tiếp (quay vòng về 0)."
+            },
+            {
+              "note": "\"eel\": h = 6, ô trống, đặt vào.",
+              "values": [
+                "cat",
+                "cow",
+                "dog",
+                "ant",
+                "bee",
+                "·",
+                "eel",
+                "·"
+              ],
+              "pick": 6,
+              "marks": {
+                "6": "current"
+              },
+              "vars": {
+                "h(k)": 6,
+                "số lần dò": 1,
+                "load factor": 0.75
+              },
+              "hint": "Tính h(\"eel\") = 6; nếu ô đó có người, sang ô kế tiếp (quay vòng về 0)."
+            },
+            {
+              "note": "\"fox\": h = 5, ô trống, đặt vào.",
+              "values": [
+                "cat",
+                "cow",
+                "dog",
+                "ant",
+                "bee",
+                "fox",
+                "eel",
+                "·"
+              ],
+              "pick": 5,
+              "marks": {
+                "5": "current"
+              },
+              "vars": {
+                "h(k)": 5,
+                "số lần dò": 1,
+                "load factor": 0.875
+              },
+              "hint": "Tính h(\"fox\") = 5; nếu ô đó có người, sang ô kế tiếp (quay vòng về 0)."
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Hash table",
+          "items": [
+            {
+              "q": "Độ phức tạp tìm kiếm trung bình / xấu nhất",
+              "choices": [
+                "O(1) / O(1)",
+                "O(1) / O(n)",
+                "O(log n) / O(n)"
+              ],
+              "answer": 1,
+              "why": "Xấu nhất khi mọi khoá vào cùng một ô."
+            },
+            {
+              "q": "Load factor = 7/8 với linear probing thì sao?",
+              "choices": [
+                "Tốt, tận dụng bộ nhớ",
+                "Dò ngày càng dài; nên resize (thường gấp đôi) và băm lại",
+                "Không ảnh hưởng"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Khoá của hash map trong Java / Python cần gì?",
+              "choices": [
+                "Chỉ cần là chuỗi",
+                "hash và equals nhất quán, và không đổi khi đang nằm trong map",
+                "Phải là số"
+              ],
+              "answer": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Thao tác",
+            "Trung bình",
+            "Xấu nhất"
+          ],
+          "rows": [
+            [
+              "tìm / thêm / xoá",
+              "O(1)",
+              "O(n)"
+            ],
+            [
+              "duyệt theo thứ tự khoá",
+              "không hỗ trợ (dùng cây)",
+              ""
+            ]
+          ]
+        },
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Chaining",
+              "text": "Mỗi ô một danh sách; đơn giản, chịu được load factor > 1."
+            },
+            {
+              "title": "Open addressing",
+              "text": "Dò ô khác trong cùng mảng; nhớ dùng dấu \"đã xoá\" (tombstone) khi xoá."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: Data Structures → Hash table. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,482 @@
+{
+  "title": "Stack & queue",
+  "summary": "Stack: vào sau ra trước (LIFO). Queue: vào trước ra trước (FIFO). Cả hai push/pop O(1); queue thường cài bằng mảng vòng.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "Stack: ngoặc, undo, đệ quy viết thành vòng lặp, DFS, \"phần tử lớn hơn kế tiếp\".",
+        "Queue: BFS, xử lý theo thứ tự đến, buffer giữa producer và consumer."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "Kiểm tra ngoặc bằng stack",
+          "view": "array",
+          "colLabels": [
+            "đáy",
+            "1",
+            "2",
+            "đỉnh"
+          ],
+          "frames": [
+            {
+              "note": "Kiểm tra ngoặc \"{[()()]}\" bằng stack.",
+              "values": [
+                "·",
+                "·",
+                "·",
+                "·"
+              ]
+            },
+            {
+              "note": "\"{\" mở: push.",
+              "values": [
+                "{",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "0": "current"
+              },
+              "pointers": {
+                "top": 0
+              }
+            },
+            {
+              "note": "\"[\" mở: push.",
+              "values": [
+                "{",
+                "[",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "1": "current"
+              },
+              "pointers": {
+                "top": 1
+              }
+            },
+            {
+              "note": "\"(\" mở: push.",
+              "values": [
+                "{",
+                "[",
+                "(",
+                "·"
+              ],
+              "marks": {
+                "2": "current"
+              },
+              "pointers": {
+                "top": 2
+              }
+            },
+            {
+              "note": "\")\" đóng: pop \"(\", khớp với \"(\".",
+              "values": [
+                "{",
+                "[",
+                "·",
+                "·"
+              ],
+              "pointers": {
+                "top": 1
+              },
+              "marks": {
+                "2": "removed"
+              }
+            },
+            {
+              "note": "\"(\" mở: push.",
+              "values": [
+                "{",
+                "[",
+                "(",
+                "·"
+              ],
+              "marks": {
+                "2": "current"
+              },
+              "pointers": {
+                "top": 2
+              }
+            },
+            {
+              "note": "\")\" đóng: pop \"(\", khớp với \"(\".",
+              "values": [
+                "{",
+                "[",
+                "·",
+                "·"
+              ],
+              "pointers": {
+                "top": 1
+              },
+              "marks": {
+                "2": "removed"
+              }
+            },
+            {
+              "note": "\"]\" đóng: pop \"[\", khớp với \"[\".",
+              "values": [
+                "{",
+                "·",
+                "·",
+                "·"
+              ],
+              "pointers": {
+                "top": 0
+              },
+              "marks": {
+                "1": "removed"
+              }
+            },
+            {
+              "note": "\"}\" đóng: pop \"{\", khớp với \"{\".",
+              "values": [
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "0": "removed"
+              }
+            },
+            {
+              "note": "Hết chuỗi và stack rỗng: ngoặc hợp lệ.",
+              "values": [
+                "·",
+                "·",
+                "·",
+                "·"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm: queue vòng",
+          "task": "Thực hiện lần lượt: enq 7, enq 2, enq 9, deq, enq 4, enq 1, deq, enq 6, enq 8. Mỗi thao tác, bấm vào ô bị ghi hoặc bị lấy ra.",
+          "view": "array",
+          "mode": "do",
+          "frames": [
+            {
+              "note": "Queue vòng (circular buffer) 6 ô, head = tail = 0.",
+              "values": [
+                "·",
+                "·",
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "pointers": {
+                "head": 0,
+                "tail": 0
+              }
+            },
+            {
+              "note": "enqueue(7): ghi vào ô 0, tail tiến lên 1.",
+              "values": [
+                7,
+                "·",
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "pick": 0,
+              "marks": {
+                "0": "current"
+              },
+              "pointers": {
+                "head": 0,
+                "tail": 1
+              },
+              "vars": {
+                "size": 1
+              },
+              "hint": "enqueue ghi vào ô tail đang trỏ."
+            },
+            {
+              "note": "enqueue(2): ghi vào ô 1, tail tiến lên 2.",
+              "values": [
+                7,
+                2,
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "pick": 1,
+              "marks": {
+                "1": "current"
+              },
+              "pointers": {
+                "head": 0,
+                "tail": 2
+              },
+              "vars": {
+                "size": 2
+              },
+              "hint": "enqueue ghi vào ô tail đang trỏ."
+            },
+            {
+              "note": "enqueue(9): ghi vào ô 2, tail tiến lên 3.",
+              "values": [
+                7,
+                2,
+                9,
+                "·",
+                "·",
+                "·"
+              ],
+              "pick": 2,
+              "marks": {
+                "2": "current"
+              },
+              "pointers": {
+                "head": 0,
+                "tail": 3
+              },
+              "vars": {
+                "size": 3
+              },
+              "hint": "enqueue ghi vào ô tail đang trỏ."
+            },
+            {
+              "note": "dequeue() → 7: lấy ở ô 0, head tiến lên 1.",
+              "values": [
+                "·",
+                2,
+                9,
+                "·",
+                "·",
+                "·"
+              ],
+              "pick": 0,
+              "marks": {
+                "0": "removed"
+              },
+              "pointers": {
+                "head": 1,
+                "tail": 3
+              },
+              "vars": {
+                "size": 2
+              },
+              "hint": "dequeue lấy ở ô head đang trỏ (vào trước ra trước)."
+            },
+            {
+              "note": "enqueue(4): ghi vào ô 3, tail tiến lên 4.",
+              "values": [
+                "·",
+                2,
+                9,
+                4,
+                "·",
+                "·"
+              ],
+              "pick": 3,
+              "marks": {
+                "3": "current"
+              },
+              "pointers": {
+                "head": 1,
+                "tail": 4
+              },
+              "vars": {
+                "size": 3
+              },
+              "hint": "enqueue ghi vào ô tail đang trỏ."
+            },
+            {
+              "note": "enqueue(1): ghi vào ô 4, tail tiến lên 5.",
+              "values": [
+                "·",
+                2,
+                9,
+                4,
+                1,
+                "·"
+              ],
+              "pick": 4,
+              "marks": {
+                "4": "current"
+              },
+              "pointers": {
+                "head": 1,
+                "tail": 5
+              },
+              "vars": {
+                "size": 4
+              },
+              "hint": "enqueue ghi vào ô tail đang trỏ."
+            },
+            {
+              "note": "dequeue() → 2: lấy ở ô 1, head tiến lên 2.",
+              "values": [
+                "·",
+                "·",
+                9,
+                4,
+                1,
+                "·"
+              ],
+              "pick": 1,
+              "marks": {
+                "1": "removed"
+              },
+              "pointers": {
+                "head": 2,
+                "tail": 5
+              },
+              "vars": {
+                "size": 3
+              },
+              "hint": "dequeue lấy ở ô head đang trỏ (vào trước ra trước)."
+            },
+            {
+              "note": "enqueue(6): ghi vào ô 5, tail tiến lên 0 (quay vòng về 0).",
+              "values": [
+                "·",
+                "·",
+                9,
+                4,
+                1,
+                6
+              ],
+              "pick": 5,
+              "marks": {
+                "5": "current"
+              },
+              "pointers": {
+                "head": 2,
+                "tail": 0
+              },
+              "vars": {
+                "size": 4
+              },
+              "hint": "enqueue ghi vào ô tail đang trỏ."
+            },
+            {
+              "note": "enqueue(8): ghi vào ô 0, tail tiến lên 1.",
+              "values": [
+                8,
+                "·",
+                9,
+                4,
+                1,
+                6
+              ],
+              "pick": 0,
+              "marks": {
+                "0": "current"
+              },
+              "pointers": {
+                "head": 2,
+                "tail": 1
+              },
+              "vars": {
+                "size": 5
+              },
+              "hint": "enqueue ghi vào ô tail đang trỏ."
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Chọn cấu trúc",
+          "items": [
+            {
+              "q": "Nút \"Undo\" trong editor",
+              "choices": [
+                "Queue",
+                "Stack",
+                "Hash table"
+              ],
+              "answer": 1,
+              "why": "Thao tác mới nhất được hoàn tác trước."
+            },
+            {
+              "q": "Duyệt đồ thị theo từng lớp (BFS)",
+              "choices": [
+                "Stack",
+                "Queue",
+                "Heap"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Vì sao queue bằng mảng thường làm dạng vòng?",
+              "choices": [
+                "Cho đẹp",
+                "Để dequeue O(1) mà không phải dời phần tử, và dùng lại ô đã trống",
+                "Để sắp xếp",
+                "Không có lý do"
+              ],
+              "answer": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "",
+            "Stack",
+            "Queue"
+          ],
+          "rows": [
+            [
+              "thứ tự",
+              "LIFO",
+              "FIFO"
+            ],
+            [
+              "thêm",
+              "push O(1)",
+              "enqueue O(1)"
+            ],
+            [
+              "lấy",
+              "pop O(1)",
+              "dequeue O(1)"
+            ],
+            [
+              "dùng trong",
+              "DFS, đệ quy, ngoặc",
+              "BFS, hàng đợi việc"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Theo lộ trình [Coding Interview University](https://github.com/jwasham/coding-interview-university) (CC-BY-SA 4.0), mục: Data Structures → Stack, Queue. Bài giảng và bài tập ở đây là bản tự viết.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}
