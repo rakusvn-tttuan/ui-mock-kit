@@ -1,0 +1,371 @@
+{
+  "title": "Deadlock: đọc thread dump, tìm vòng chờ",
+  "summary": "Ứng dụng treo, CPU về 0: lấy thread dump, đọc ai giữ lock nào và chờ lock nào, vẽ đồ thị chờ để thấy vòng, rồi sửa thứ tự lấy lock.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng",
+      "text": [
+        "Ứng dụng đứng hẳn (không crash, không log mới, CPU thấp), thường chỉ thỉnh thoảng.",
+        "Code lấy nhiều lock (khoá tài khoản, bảng, file) trong cùng một thao tác."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Lấy dump lúc đang treo",
+              "text": "Đừng khởi động lại ngay: lấy thread dump (`jstack <pid>`, `gdb -p <pid>` → `thread apply all bt`) hoặc core dump để phân tích sau."
+            },
+            {
+              "title": "Đọc giữ / chờ",
+              "text": "Với mỗi thread: đang giữ lock nào, đang chờ lock nào, ai giữ lock đó.",
+              "code": "\"T1\" BLOCKED  holds A  waiting for B (held by T2)\n\"T2\" BLOCKED  holds B  waiting for A (held by T1)"
+            },
+            {
+              "title": "Vẽ đồ thị chờ",
+              "text": "Mũi tên từ thread đang chờ tới thread giữ lock. T1 → T2 → T1: có vòng, nên không ai đi tiếp được."
+            },
+            {
+              "title": "Vì sao chỉ thỉnh thoảng",
+              "text": "Hai lệnh chuyển tiền A→B và B→A có **6** thứ tự chạy, chỉ **2** thứ tự bị treo: khi mỗi bên kịp lấy lock đầu tiên trước khi bên kia lấy lock thứ hai."
+            },
+            {
+              "title": "Sửa: một thứ tự lấy lock chung",
+              "text": "Mọi thread lấy lock theo cùng thứ tự (ví dụ theo mã tài khoản tăng dần). Kiểm chứng: **0/2** thứ tự bị treo."
+            }
+          ]
+        },
+        {
+          "c": "Threads",
+          "title": "Thử: hai lệnh chuyển tiền ngược chiều",
+          "task": "T1 chuyển A→B (khoá A rồi B), T2 chuyển B→A (khoá B rồi A). Chọn thứ tự chạy để chương trình treo.",
+          "goal": "deadlock",
+          "vars": {},
+          "threads": [
+            {
+              "name": "T1",
+              "steps": [
+                {
+                  "op": "lock",
+                  "var": "A"
+                },
+                {
+                  "op": "lock",
+                  "var": "B"
+                },
+                {
+                  "op": "unlock",
+                  "var": "B"
+                },
+                {
+                  "op": "unlock",
+                  "var": "A"
+                }
+              ]
+            },
+            {
+              "name": "T2",
+              "steps": [
+                {
+                  "op": "lock",
+                  "var": "B"
+                },
+                {
+                  "op": "lock",
+                  "var": "A"
+                },
+                {
+                  "op": "unlock",
+                  "var": "A"
+                },
+                {
+                  "op": "unlock",
+                  "var": "B"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "Terminal",
+          "title": "Thread dump lúc treo (4 thread)",
+          "text": "$ jstack 4821 | grep -A2 BLOCKED\n\"T1\" BLOCKED  holds acct-A  waiting for acct-B (held by T2)\n\"T2\" BLOCKED  holds acct-B  waiting for acct-C (held by T3)\n\"T3\" BLOCKED  holds acct-C  waiting for acct-A (held by T1)\n\"T4\" BLOCKED  waiting for acct-B (held by T2)"
+        },
+        {
+          "c": "Quiz",
+          "title": "Đọc dump",
+          "items": [
+            {
+              "q": "Những thread nào nằm trên vòng chờ?",
+              "choices": [
+                "T1, T2, T3",
+                "T1, T2, T3, T4",
+                "T2, T4",
+                "Chỉ T4"
+              ],
+              "answer": 0,
+              "why": "T1 → T2 → T3 → T1 khép vòng. T4 cũng bị chặn nhưng chỉ chờ T2; nó sẽ chạy được nếu vòng được gỡ."
+            }
+          ]
+        },
+        {
+          "c": "Threads",
+          "title": "Tạo lại vòng ba thread",
+          "task": "T1 khoá A rồi B, T2 khoá B rồi C, T3 khoá C rồi A. Chọn thứ tự chạy để cả ba cùng treo.",
+          "goal": "deadlock",
+          "vars": {},
+          "threads": [
+            {
+              "name": "T1",
+              "steps": [
+                {
+                  "op": "lock",
+                  "var": "A"
+                },
+                {
+                  "op": "lock",
+                  "var": "B"
+                },
+                {
+                  "op": "unlock",
+                  "var": "B"
+                },
+                {
+                  "op": "unlock",
+                  "var": "A"
+                }
+              ]
+            },
+            {
+              "name": "T2",
+              "steps": [
+                {
+                  "op": "lock",
+                  "var": "B"
+                },
+                {
+                  "op": "lock",
+                  "var": "C"
+                },
+                {
+                  "op": "unlock",
+                  "var": "C"
+                },
+                {
+                  "op": "unlock",
+                  "var": "B"
+                }
+              ]
+            },
+            {
+              "name": "T3",
+              "steps": [
+                {
+                  "op": "lock",
+                  "var": "C"
+                },
+                {
+                  "op": "lock",
+                  "var": "A"
+                },
+                {
+                  "op": "unlock",
+                  "var": "A"
+                },
+                {
+                  "op": "unlock",
+                  "var": "C"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Threads",
+          "title": "Kiểm chứng bản đã sửa",
+          "task": "T3 đổi sang khoá A trước C (cùng thứ tự A < B < C với các thread khác). Thử mọi cách: không còn thứ tự nào bị treo.",
+          "goal": "deadlock",
+          "vars": {},
+          "threads": [
+            {
+              "name": "T1",
+              "steps": [
+                {
+                  "op": "lock",
+                  "var": "A"
+                },
+                {
+                  "op": "lock",
+                  "var": "B"
+                },
+                {
+                  "op": "unlock",
+                  "var": "B"
+                },
+                {
+                  "op": "unlock",
+                  "var": "A"
+                }
+              ]
+            },
+            {
+              "name": "T2",
+              "steps": [
+                {
+                  "op": "lock",
+                  "var": "B"
+                },
+                {
+                  "op": "lock",
+                  "var": "C"
+                },
+                {
+                  "op": "unlock",
+                  "var": "C"
+                },
+                {
+                  "op": "unlock",
+                  "var": "B"
+                }
+              ]
+            },
+            {
+              "name": "T3",
+              "steps": [
+                {
+                  "op": "lock",
+                  "var": "A"
+                },
+                {
+                  "op": "lock",
+                  "var": "C"
+                },
+                {
+                  "op": "unlock",
+                  "var": "C"
+                },
+                {
+                  "op": "unlock",
+                  "var": "A"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Chương trình",
+            "Số thứ tự chạy",
+            "Bị treo"
+          ],
+          "rows": [
+            [
+              "2 thread ngược chiều",
+              "6",
+              {
+                "t": "2",
+                "tone": "danger"
+              }
+            ],
+            [
+              "2 thread cùng thứ tự",
+              "2",
+              {
+                "t": "0",
+                "tone": "success"
+              }
+            ],
+            [
+              "3 thread thành vòng",
+              "168",
+              {
+                "t": "6",
+                "tone": "danger"
+              }
+            ],
+            [
+              "3 thread cùng thứ tự A < B < C",
+              "142",
+              {
+                "t": "0",
+                "tone": "success"
+              }
+            ]
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Chọn cách sửa",
+          "items": [
+            {
+              "q": "Cách nào loại bỏ deadlock trên mọi thứ tự chạy?",
+              "choices": [
+                "Khởi động lại khi phát hiện treo",
+                "Thêm `sleep` giữa hai lần lấy lock",
+                "Mọi thread lấy lock theo cùng một thứ tự toàn cục",
+                "Tăng timeout khi chờ lock"
+              ],
+              "answer": 2,
+              "why": "Sleep / timeout / restart chỉ làm treo ít hơn hoặc tự gỡ sau khi đã treo. Thứ tự lấy lock chung làm vòng chờ không thể xảy ra."
+            },
+            {
+              "q": "Khi khó áp một thứ tự lock chung (nhiều module, lock lồng nhau), hướng nào bền hơn?",
+              "choices": [
+                "Thay bằng cơ chế mức cao hơn: một hàng đợi / actor xử lý tuần tự các lệnh chuyển tiền",
+                "Thêm lock thứ ba bọc ngoài từng chỗ",
+                "Bỏ hết lock"
+              ],
+              "answer": 0,
+              "why": "Trừu tượng mức cao (queue, actor, transaction) bỏ việc tự quản lý nhiều lock."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Dump trước, restart sau",
+              "text": "Trạng thái lúc treo là bằng chứng duy nhất; lấy thread / core dump trước khi khởi động lại."
+            },
+            {
+              "title": "Giữ – chờ – vòng",
+              "text": "Đọc dump thành đồ thị chờ; deadlock là một vòng trên đồ thị đó."
+            },
+            {
+              "title": "Thứ tự lock toàn cục",
+              "text": "Cùng một thứ tự lấy lock ở mọi nơi là cách sửa gốc."
+            },
+            {
+              "title": "Công cụ",
+              "text": "Lock-order checker / Helgrind phát hiện thứ tự lock ngược nhau ngay cả khi chưa treo."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Effective Debugging · Item 35, 60, 62, 66."
+        }
+      ]
+    }
+  ]
+}

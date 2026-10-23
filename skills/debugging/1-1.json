@@ -1,0 +1,835 @@
+{
+  "title": "Ghi nhận & ưu tiên lỗi (triage)",
+  "summary": "Lỗi đến từ Slack, email, nói miệng… Đưa tất cả vào một tracker, kiểm tra báo cáo đã đủ để làm chưa, rồi chấm ưu tiên bằng một mô hình rõ ràng thay vì \"ai kêu to hơn\".",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng",
+      "text": [
+        "Khi có nhiều lỗi cùng lúc mà không biết làm cái nào trước, hoặc khi một lỗi \"đã báo rồi\" nhưng không ai nhớ ở đâu.",
+        "Nguyên tắc: mọi sự cố đi qua tracker; lỗi mất dữ liệu, bảo mật, crash làm trước; lỗi nhỏ có thể hoãn nhưng không được mất."
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "vi-du",
+      "title": "Ví dụ có lời giải: hộp thư 10 báo cáo",
+      "children": [
+        {
+          "c": "Part",
+          "label": "Bước 1 · Gom về một chỗ",
+          "children": [
+            {
+              "c": "Prose",
+              "text": "10 báo cáo đến từ 4 kênh. Bước đầu chỉ là chép tất cả vào tracker, mỗi lỗi một ID, chưa sửa gì."
+            },
+            {
+              "c": "Table",
+              "cols": [
+                "ID",
+                "Nguồn",
+                "Tiêu đề",
+                "Ảnh hưởng",
+                "% người dùng",
+                "Cách né"
+              ],
+              "rows": [
+                [
+                  {
+                    "t": "BUG-101",
+                    "mono": true
+                  },
+                  "Email",
+                  "Lưu nháp hoá đơn ghi đè hoá đơn đã gửi cùng số",
+                  "Mất dữ liệu",
+                  {
+                    "t": "12%",
+                    "mono": true
+                  },
+                  "—"
+                ],
+                [
+                  {
+                    "t": "BUG-102",
+                    "mono": true
+                  },
+                  "Form hỗ trợ",
+                  "Đổi id trên URL báo cáo thì xem được dữ liệu công ty khác",
+                  "Bảo mật",
+                  {
+                    "t": "100%",
+                    "mono": true
+                  },
+                  "—"
+                ],
+                [
+                  {
+                    "t": "BUG-103",
+                    "mono": true
+                  },
+                  "Slack",
+                  "App crash khi upload ảnh lớn hơn 10 MB",
+                  "Crash / không dùng được",
+                  {
+                    "t": "4%",
+                    "mono": true
+                  },
+                  "Nén ảnh xuống dưới 10 MB trước khi upload"
+                ],
+                [
+                  {
+                    "t": "BUG-104",
+                    "mono": true
+                  },
+                  "Email",
+                  "Tổng tiền hoá đơn thuế 8% lệch 1 đồng so với tính tay",
+                  "Sai kết quả",
+                  {
+                    "t": "30%",
+                    "mono": true
+                  },
+                  "—"
+                ],
+                [
+                  {
+                    "t": "BUG-105",
+                    "mono": true
+                  },
+                  "Nói miệng",
+                  "Danh sách khách hàng mở mất khoảng 12 giây",
+                  "Chậm",
+                  {
+                    "t": "60%",
+                    "mono": true
+                  },
+                  "—"
+                ],
+                [
+                  {
+                    "t": "BUG-106",
+                    "mono": true
+                  },
+                  "Slack",
+                  "Nút Lưu bị lệch xuống dòng trên Safari",
+                  "Giao diện",
+                  {
+                    "t": "8%",
+                    "mono": true
+                  },
+                  "Vẫn bấm được, chỉ xấu"
+                ],
+                [
+                  {
+                    "t": "BUG-107",
+                    "mono": true
+                  },
+                  "Form hỗ trợ",
+                  "Sai chính tả \"Đăng nhâp\" ở màn hình đăng nhập",
+                  "Chính tả",
+                  {
+                    "t": "100%",
+                    "mono": true
+                  },
+                  "—"
+                ],
+                [
+                  {
+                    "t": "BUG-108",
+                    "mono": true
+                  },
+                  "Nói miệng",
+                  "LỖI!!! không vào được",
+                  "Crash / không dùng được",
+                  {
+                    "t": "1%",
+                    "mono": true
+                  },
+                  "—"
+                ],
+                [
+                  {
+                    "t": "BUG-109",
+                    "mono": true
+                  },
+                  "Email",
+                  "Email nhắc thanh toán bị gửi 2 lần cho cùng một hoá đơn",
+                  "Sai kết quả",
+                  {
+                    "t": "15%",
+                    "mono": true
+                  },
+                  "—"
+                ],
+                [
+                  {
+                    "t": "BUG-110",
+                    "mono": true
+                  },
+                  "Slack",
+                  "Báo cáo chậm khi chọn khoảng 12 tháng",
+                  "Chậm",
+                  {
+                    "t": "3%",
+                    "mono": true
+                  },
+                  "Chọn từng quý rồi cộng lại"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "Bước 2 · Báo cáo đã đủ để làm chưa?",
+          "children": [
+            {
+              "c": "Table",
+              "cols": [
+                "Trường",
+                "Vì sao cần"
+              ],
+              "rows": [
+                [
+                  "Tiêu đề cụ thể",
+                  "Nêu triệu chứng + chỗ xảy ra, để tìm và gộp trùng được."
+                ],
+                [
+                  "Bước tái hiện",
+                  "Không tái hiện được thì không biết đã sửa xong chưa."
+                ],
+                [
+                  "Mong đợi vs thực tế",
+                  "Cho biết vì sao đây là lỗi chứ không phải đúng thiết kế."
+                ],
+                [
+                  "Môi trường",
+                  "Phiên bản, trình duyệt, OS: nhiều lỗi chỉ có ở một môi trường."
+                ],
+                [
+                  "Log / ảnh chụp",
+                  "Bằng chứng gốc, đỡ phải hỏi lại."
+                ]
+              ]
+            },
+            {
+              "c": "Prose",
+              "text": "Ví dụ báo cáo thiếu: **BUG-108** \"LỖI!!! không vào được\". Trường nào thiếu thì hỏi lại người báo trước khi ưu tiên."
+            },
+            {
+              "c": "Table",
+              "cols": [
+                "Trường",
+                "Trong báo cáo",
+                "Kết quả"
+              ],
+              "rows": [
+                [
+                  "Tiêu đề cụ thể",
+                  "LỖI!!! không vào được",
+                  {
+                    "t": "chung chung",
+                    "tone": "danger",
+                    "badge": true
+                  }
+                ],
+                [
+                  "Bước tái hiện",
+                  "—",
+                  {
+                    "t": "thiếu",
+                    "tone": "danger",
+                    "badge": true
+                  }
+                ],
+                [
+                  "Mong đợi vs thực tế",
+                  "—",
+                  {
+                    "t": "thiếu",
+                    "tone": "danger",
+                    "badge": true
+                  }
+                ],
+                [
+                  "Môi trường",
+                  "—",
+                  {
+                    "t": "thiếu",
+                    "tone": "danger",
+                    "badge": true
+                  }
+                ],
+                [
+                  "Log / ảnh chụp",
+                  "—",
+                  {
+                    "t": "thiếu",
+                    "tone": "danger",
+                    "badge": true
+                  }
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "Bước 3 · Mô hình ưu tiên",
+          "children": [
+            {
+              "c": "Steps",
+              "items": [
+                {
+                  "title": "Trọng số theo ảnh hưởng",
+                  "text": "Mất dữ liệu 10 · Bảo mật 10 · Crash / không dùng được 8 · Sai kết quả 5 · Chậm 3 · Giao diện 2 · Chính tả 1"
+                },
+                {
+                  "title": "Hệ số phạm vi",
+                  "text": "≥ 50% người dùng → ×3 · ≥ 10% → ×2 · còn lại ×1"
+                },
+                {
+                  "title": "Có cách né",
+                  "text": "nhân thêm ×0.5 (người dùng vẫn làm được việc, chỉ phiền hơn)"
+                },
+                {
+                  "title": "Điểm → ưu tiên",
+                  "text": "P1 ≥ 15 · P2 ≥ 7 · P3 ≥ 4 · còn lại P4"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "Bước 4 · Bảng ưu tiên",
+          "children": [
+            {
+              "c": "Table",
+              "cols": [
+                "ID",
+                "Ảnh hưởng",
+                "Trọng số",
+                "Phạm vi",
+                "Cách né",
+                "Điểm",
+                "Ưu tiên",
+                "Báo cáo"
+              ],
+              "rows": [
+                [
+                  {
+                    "t": "BUG-102",
+                    "mono": true
+                  },
+                  "Bảo mật",
+                  {
+                    "t": "10",
+                    "mono": true
+                  },
+                  {
+                    "t": "100% → ×3",
+                    "mono": true
+                  },
+                  "—",
+                  {
+                    "t": "30",
+                    "mono": true
+                  },
+                  {
+                    "t": "P1",
+                    "tone": "danger",
+                    "badge": true
+                  },
+                  "thiếu Log / ảnh chụp"
+                ],
+                [
+                  {
+                    "t": "BUG-101",
+                    "mono": true
+                  },
+                  "Mất dữ liệu",
+                  {
+                    "t": "10",
+                    "mono": true
+                  },
+                  {
+                    "t": "12% → ×2",
+                    "mono": true
+                  },
+                  "—",
+                  {
+                    "t": "20",
+                    "mono": true
+                  },
+                  {
+                    "t": "P1",
+                    "tone": "danger",
+                    "badge": true
+                  },
+                  "đủ"
+                ],
+                [
+                  {
+                    "t": "BUG-104",
+                    "mono": true
+                  },
+                  "Sai kết quả",
+                  {
+                    "t": "5",
+                    "mono": true
+                  },
+                  {
+                    "t": "30% → ×2",
+                    "mono": true
+                  },
+                  "—",
+                  {
+                    "t": "10",
+                    "mono": true
+                  },
+                  {
+                    "t": "P2",
+                    "tone": "warn",
+                    "badge": true
+                  },
+                  "thiếu Log / ảnh chụp"
+                ],
+                [
+                  {
+                    "t": "BUG-109",
+                    "mono": true
+                  },
+                  "Sai kết quả",
+                  {
+                    "t": "5",
+                    "mono": true
+                  },
+                  {
+                    "t": "15% → ×2",
+                    "mono": true
+                  },
+                  "—",
+                  {
+                    "t": "10",
+                    "mono": true
+                  },
+                  {
+                    "t": "P2",
+                    "tone": "warn",
+                    "badge": true
+                  },
+                  {
+                    "t": "hỏi thêm: Môi trường, Log / ảnh chụp",
+                    "tone": "warn"
+                  }
+                ],
+                [
+                  {
+                    "t": "BUG-105",
+                    "mono": true
+                  },
+                  "Chậm",
+                  {
+                    "t": "3",
+                    "mono": true
+                  },
+                  {
+                    "t": "60% → ×3",
+                    "mono": true
+                  },
+                  "—",
+                  {
+                    "t": "9",
+                    "mono": true
+                  },
+                  {
+                    "t": "P2",
+                    "tone": "warn",
+                    "badge": true
+                  },
+                  "đủ"
+                ],
+                [
+                  {
+                    "t": "BUG-108",
+                    "mono": true
+                  },
+                  "Crash / không dùng được",
+                  {
+                    "t": "8",
+                    "mono": true
+                  },
+                  {
+                    "t": "1% → ×1",
+                    "mono": true
+                  },
+                  "—",
+                  {
+                    "t": "8",
+                    "mono": true
+                  },
+                  {
+                    "t": "P2",
+                    "tone": "warn",
+                    "badge": true
+                  },
+                  {
+                    "t": "hỏi thêm: Tiêu đề cụ thể, Bước tái hiện, Mong đợi vs thực tế, Môi trường, Log / ảnh chụp",
+                    "tone": "warn"
+                  }
+                ],
+                [
+                  {
+                    "t": "BUG-103",
+                    "mono": true
+                  },
+                  "Crash / không dùng được",
+                  {
+                    "t": "8",
+                    "mono": true
+                  },
+                  {
+                    "t": "4% → ×1",
+                    "mono": true
+                  },
+                  {
+                    "t": "có → ×0.5",
+                    "mono": true
+                  },
+                  {
+                    "t": "4",
+                    "mono": true
+                  },
+                  {
+                    "t": "P3",
+                    "tone": "info",
+                    "badge": true
+                  },
+                  "đủ"
+                ],
+                [
+                  {
+                    "t": "BUG-107",
+                    "mono": true
+                  },
+                  "Chính tả",
+                  {
+                    "t": "1",
+                    "mono": true
+                  },
+                  {
+                    "t": "100% → ×3",
+                    "mono": true
+                  },
+                  "—",
+                  {
+                    "t": "3",
+                    "mono": true
+                  },
+                  {
+                    "t": "P4",
+                    "tone": "neutral",
+                    "badge": true
+                  },
+                  "thiếu Log / ảnh chụp"
+                ],
+                [
+                  {
+                    "t": "BUG-110",
+                    "mono": true
+                  },
+                  "Chậm",
+                  {
+                    "t": "3",
+                    "mono": true
+                  },
+                  {
+                    "t": "3% → ×1",
+                    "mono": true
+                  },
+                  {
+                    "t": "có → ×0.5",
+                    "mono": true
+                  },
+                  {
+                    "t": "1.5",
+                    "mono": true
+                  },
+                  {
+                    "t": "P4",
+                    "tone": "neutral",
+                    "badge": true
+                  },
+                  "thiếu Log / ảnh chụp"
+                ],
+                [
+                  {
+                    "t": "BUG-106",
+                    "mono": true
+                  },
+                  "Giao diện",
+                  {
+                    "t": "2",
+                    "mono": true
+                  },
+                  {
+                    "t": "8% → ×1",
+                    "mono": true
+                  },
+                  {
+                    "t": "có → ×0.5",
+                    "mono": true
+                  },
+                  {
+                    "t": "1",
+                    "mono": true
+                  },
+                  {
+                    "t": "P4",
+                    "tone": "neutral",
+                    "badge": true
+                  },
+                  "thiếu Log / ảnh chụp"
+                ]
+              ]
+            },
+            {
+              "c": "Callout",
+              "tone": "success",
+              "text": "Kết quả: P1 2 · P2 4 · P3 1 · P4 3. Mất dữ liệu và bảo mật lên đầu dù chỉ 12% người dùng gặp; lỗi chính tả 100% người dùng vẫn ở P4."
+            },
+            {
+              "c": "Prose",
+              "note": true,
+              "text": "Mô hình không thay được phán đoán, nhưng làm cho lý do ưu tiên nhìn thấy được và bàn được."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "tu-lam",
+      "title": "Tự làm: hộp thư mới",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "6 báo cáo mới. Dùng đúng mô hình ở trên để chấm, rồi trả lời các câu hỏi."
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "ID",
+            "Nguồn",
+            "Tiêu đề",
+            "Ảnh hưởng",
+            "% người dùng",
+            "Cách né"
+          ],
+          "rows": [
+            [
+              {
+                "t": "BUG-201",
+                "mono": true
+              },
+              "Email",
+              "Xuất PDF hoá đơn mất trang cuối khi có trên 50 dòng",
+              "Sai kết quả",
+              {
+                "t": "20%",
+                "mono": true
+              },
+              "Xuất Excel thay cho PDF"
+            ],
+            [
+              {
+                "t": "BUG-202",
+                "mono": true
+              },
+              "Form hỗ trợ",
+              "Mật khẩu tạm gửi qua email bị ghi nguyên văn vào log server",
+              "Bảo mật",
+              {
+                "t": "100%",
+                "mono": true
+              },
+              "—"
+            ],
+            [
+              {
+                "t": "BUG-203",
+                "mono": true
+              },
+              "Slack",
+              "Tooltip nút Xoá hiện \"Delet\" thiếu chữ e",
+              "Chính tả",
+              {
+                "t": "70%",
+                "mono": true
+              },
+              "—"
+            ],
+            [
+              {
+                "t": "BUG-204",
+                "mono": true
+              },
+              "Email",
+              "Đồng bộ lịch dừng hẳn, sự kiện mới không lên app",
+              "Crash / không dùng được",
+              {
+                "t": "35%",
+                "mono": true
+              },
+              "—"
+            ],
+            [
+              {
+                "t": "BUG-205",
+                "mono": true
+              },
+              "Nói miệng",
+              "Màn hình tìm kiếm mất khoảng 6 giây khi lọc theo tag",
+              "Chậm",
+              {
+                "t": "40%",
+                "mono": true
+              },
+              "—"
+            ],
+            [
+              {
+                "t": "BUG-206",
+                "mono": true
+              },
+              "Slack",
+              "app lỗi rồi sửa gấp!!!",
+              "Crash / không dùng được",
+              {
+                "t": "5%",
+                "mono": true
+              },
+              "—"
+            ]
+          ]
+        },
+        {
+          "c": "Quiz",
+          "items": [
+            {
+              "q": "**BUG-201** · Xuất PDF hoá đơn mất trang cuối khi có trên 50 dòng (Sai kết quả, 20% người dùng, cách né: Xuất Excel thay cho PDF). Ưu tiên nào?",
+              "choices": [
+                "P1",
+                "P2",
+                "P3",
+                "P4"
+              ],
+              "answer": 2,
+              "why": "Điểm = 5 × 2 × 0.5 = 5 → P3 (ngưỡng P1 ≥ 15, P2 ≥ 7, P3 ≥ 4)."
+            },
+            {
+              "q": "**BUG-202** · Mật khẩu tạm gửi qua email bị ghi nguyên văn vào log server (Bảo mật, 100% người dùng, không có cách né). Ưu tiên nào?",
+              "choices": [
+                "P1",
+                "P2",
+                "P3",
+                "P4"
+              ],
+              "answer": 0,
+              "why": "Điểm = 10 × 3 = 30 → P1 (ngưỡng P1 ≥ 15, P2 ≥ 7, P3 ≥ 4)."
+            },
+            {
+              "q": "**BUG-203** · Tooltip nút Xoá hiện \"Delet\" thiếu chữ e (Chính tả, 70% người dùng, không có cách né). Ưu tiên nào?",
+              "choices": [
+                "P1",
+                "P2",
+                "P3",
+                "P4"
+              ],
+              "answer": 3,
+              "why": "Điểm = 1 × 3 = 3 → P4 (ngưỡng P1 ≥ 15, P2 ≥ 7, P3 ≥ 4)."
+            },
+            {
+              "q": "**BUG-204** · Đồng bộ lịch dừng hẳn, sự kiện mới không lên app (Crash / không dùng được, 35% người dùng, không có cách né). Ưu tiên nào?",
+              "choices": [
+                "P1",
+                "P2",
+                "P3",
+                "P4"
+              ],
+              "answer": 0,
+              "why": "Điểm = 8 × 2 = 16 → P1 (ngưỡng P1 ≥ 15, P2 ≥ 7, P3 ≥ 4)."
+            },
+            {
+              "q": "**BUG-205** · Màn hình tìm kiếm mất khoảng 6 giây khi lọc theo tag (Chậm, 40% người dùng, không có cách né). Ưu tiên nào?",
+              "choices": [
+                "P1",
+                "P2",
+                "P3",
+                "P4"
+              ],
+              "answer": 2,
+              "why": "Điểm = 3 × 2 = 6 → P3 (ngưỡng P1 ≥ 15, P2 ≥ 7, P3 ≥ 4)."
+            },
+            {
+              "q": "Nếu **BUG-201** không có cách né (phải dùng PDF), ưu tiên đổi thành gì?",
+              "choices": [
+                "P1",
+                "P2",
+                "P3",
+                "P4"
+              ],
+              "answer": 1,
+              "why": "Bỏ hệ số cách né: 5 × 2 = 10 → P2 (trước đó P3)."
+            },
+            {
+              "q": "**BUG-206** \"app lỗi rồi sửa gấp!!!\" nên xử lý thế nào trước?",
+              "choices": [
+                "Gán P1 vì có chữ \"gấp\"",
+                "Hỏi lại người báo: bước tái hiện, mong đợi / thực tế, môi trường",
+                "Đóng luôn vì không tái hiện được",
+                "Gán P4 vì chỉ 5% người dùng"
+              ],
+              "answer": 1,
+              "why": "Báo cáo thiếu Tiêu đề cụ thể, Bước tái hiện, Mong đợi vs thực tế, Môi trường, Log / ảnh chụp. Chưa đủ thông tin thì chưa chấm ưu tiên được; hỏi lại thay vì đoán hay đóng."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "ghi-nho",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Một chỗ duy nhất",
+              "text": "Lỗi nói miệng, Slack, email đều chép vào tracker. Không có ID thì coi như chưa báo."
+            },
+            {
+              "title": "Đủ rồi mới chấm",
+              "text": "Thiếu bước tái hiện hoặc mong đợi / thực tế thì hỏi lại trước."
+            },
+            {
+              "title": "Ảnh hưởng × phạm vi",
+              "text": "Mất dữ liệu, bảo mật, crash trước; cách né làm giảm độ gấp."
+            },
+            {
+              "title": "Hoãn chứ không mất",
+              "text": "P4 vẫn nằm trong tracker; xem lại khi rảnh hoặc khi có báo cáo trùng."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Effective Debugging · Item 1, 8"
+        }
+      ]
+    }
+  ]
+}

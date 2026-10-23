@@ -1,0 +1,515 @@
+{
+  "title": "So sánh hệ chạy đúng với hệ bị lỗi",
+  "summary": "Cùng một code, máy này chạy đúng, máy kia lỗi. Liệt kê khác biệt giữa hai môi trường, rồi áp dần từng phần khác biệt lên máy đúng để tìm khác biệt gây lỗi.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng",
+      "text": [
+        "\"Máy em chạy được\", \"staging được mà production lỗi\", \"lên bản OS mới thì hỏng\": có một hệ **chạy đúng** để so sánh.",
+        "Thay vì đoán, coi mỗi khác biệt (OS, thư viện, biến môi trường, cấu hình) là một phần tử và **chia đôi tập khác biệt**."
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "vi-du",
+      "title": "Ví dụ có lời giải: job xuất hoá đơn",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Khác biệt",
+            "Máy đúng",
+            "Máy lỗi"
+          ],
+          "rows": [
+            [
+              {
+                "t": "OS",
+                "mono": true
+              },
+              {
+                "t": "Ubuntu 22.04",
+                "mono": true
+              },
+              {
+                "t": "Ubuntu 24.04",
+                "mono": true,
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "ARCH",
+                "mono": true
+              },
+              {
+                "t": "x86_64",
+                "mono": true
+              },
+              {
+                "t": "arm64",
+                "mono": true,
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "node",
+                "mono": true
+              },
+              {
+                "t": "20.11.1",
+                "mono": true
+              },
+              {
+                "t": "20.18.0",
+                "mono": true,
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "libssl",
+                "mono": true
+              },
+              {
+                "t": "3.0.2",
+                "mono": true
+              },
+              {
+                "t": "3.0.13",
+                "mono": true,
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "LANG",
+                "mono": true
+              },
+              {
+                "t": "en_US.UTF-8",
+                "mono": true
+              },
+              {
+                "t": "vi_VN.UTF-8",
+                "mono": true,
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "TZ",
+                "mono": true
+              },
+              {
+                "t": "UTC",
+                "mono": true
+              },
+              {
+                "t": "Asia/Tokyo",
+                "mono": true,
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "DB_POOL",
+                "mono": true
+              },
+              {
+                "t": "10",
+                "mono": true
+              },
+              {
+                "t": "50",
+                "mono": true,
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "APP_CACHE",
+                "mono": true
+              },
+              {
+                "t": "on",
+                "mono": true
+              },
+              {
+                "t": "off",
+                "mono": true,
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "LOG_LEVEL",
+                "mono": true
+              },
+              {
+                "t": "info",
+                "mono": true
+              },
+              {
+                "t": "debug",
+                "mono": true,
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "FEATURE_NEW_INVOICE",
+                "mono": true
+              },
+              {
+                "t": "false",
+                "mono": true
+              },
+              {
+                "t": "true",
+                "mono": true,
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "REPORT_FONT",
+                "mono": true
+              },
+              {
+                "t": "NotoSans",
+                "mono": true
+              },
+              {
+                "t": "IPAexGothic",
+                "mono": true,
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "MAX_UPLOAD_MB",
+                "mono": true
+              },
+              {
+                "t": "10",
+                "mono": true
+              },
+              {
+                "t": "20",
+                "mono": true,
+                "tone": "danger"
+              }
+            ]
+          ]
+        },
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Một khác biệt: hoá đơn cuối tháng lệch ngày",
+              "text": "Áp 6 khác biệt đầu lên máy đúng → FAIL. Áp 3 khác biệt (libssl, LANG, TZ) → FAIL, rồi 2, rồi 1: **TZ=Asia/Tokyo** một mình đủ gây lỗi. Khoảng 4–5 lần chạy thay vì thử 12 thứ một."
+            },
+            {
+              "title": "Kiểm chứng giả thuyết",
+              "text": "Lúc 23:30 UTC ngày 31, ở Asia/Tokyo đã là ngày 1 tháng sau. Đổi TZ trên máy lỗi về UTC → job chạy đúng. Giả thuyết được xác nhận bằng một thay đổi nhỏ có chủ đích."
+            },
+            {
+              "title": "Hai khác biệt: CSV hoá đơn lệch cột",
+              "text": "Lần này áp nửa đầu → pass, nửa sau → **cũng pass**. Không nửa nào gây lỗi một mình: lỗi cần **hai khác biệt cùng lúc**, mỗi cái nằm một nửa."
+            },
+            {
+              "title": "Delta debugging tìm cặp",
+              "text": "Thử phần bù và chia nhỏ hơn (ddmin) ra **LANG=vi_VN + FEATURE_NEW_INVOICE=true** sau 20 lần chạy: module hoá đơn mới in số tiền theo locale, \"1.234,5\" chứa dấu phẩy nên CSV thừa một cột."
+            }
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Thử nghiệm kiểm chứng",
+            "Kết quả",
+            "Ý nghĩa"
+          ],
+          "rows": [
+            [
+              {
+                "t": "LANG=ja_JP + module mới",
+                "mono": true
+              },
+              {
+                "t": "pass",
+                "tone": "success"
+              },
+              "locale dùng dấu chấm thập phân thì không sao"
+            ],
+            [
+              {
+                "t": "LANG=de_DE + module mới",
+                "mono": true
+              },
+              {
+                "t": "FAIL",
+                "tone": "danger"
+              },
+              "mọi locale dấu phẩy thập phân đều lỗi"
+            ],
+            [
+              {
+                "t": "LANG=vi_VN + module cũ",
+                "mono": true
+              },
+              {
+                "t": "pass",
+                "tone": "success"
+              },
+              "chỉ module mới định dạng theo locale"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "tu-lam",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Tick để **áp** giá trị của máy lỗi lên máy đúng, rồi bấm **Chạy**. Tìm tập khác biệt nhỏ nhất vẫn gây lỗi."
+        },
+        {
+          "c": "Reduce",
+          "title": "Bài 1 · PDF hoá đơn hiện ô vuông thay cho chữ có dấu",
+          "mode": "apply",
+          "task": "Trên máy lỗi, chữ \"ư, ơ, đ\" trong PDF thành ô vuông. Tìm khác biệt gây lỗi.",
+          "items": [
+            {
+              "id": "OS",
+              "label": "OS",
+              "good": "Ubuntu 22.04",
+              "bad": "Ubuntu 24.04"
+            },
+            {
+              "id": "ARCH",
+              "label": "ARCH",
+              "good": "x86_64",
+              "bad": "arm64"
+            },
+            {
+              "id": "node",
+              "label": "node",
+              "good": "20.11.1",
+              "bad": "20.18.0"
+            },
+            {
+              "id": "libssl",
+              "label": "libssl",
+              "good": "3.0.2",
+              "bad": "3.0.13"
+            },
+            {
+              "id": "LANG",
+              "label": "LANG",
+              "good": "en_US.UTF-8",
+              "bad": "vi_VN.UTF-8"
+            },
+            {
+              "id": "TZ",
+              "label": "TZ",
+              "good": "UTC",
+              "bad": "Asia/Tokyo"
+            },
+            {
+              "id": "DB_POOL",
+              "label": "DB_POOL",
+              "good": "10",
+              "bad": "50"
+            },
+            {
+              "id": "APP_CACHE",
+              "label": "APP_CACHE",
+              "good": "on",
+              "bad": "off"
+            },
+            {
+              "id": "LOG_LEVEL",
+              "label": "LOG_LEVEL",
+              "good": "info",
+              "bad": "debug"
+            },
+            {
+              "id": "FEATURE_NEW_INVOICE",
+              "label": "FEATURE_NEW_INVOICE",
+              "good": "false",
+              "bad": "true"
+            },
+            {
+              "id": "REPORT_FONT",
+              "label": "REPORT_FONT",
+              "good": "NotoSans",
+              "bad": "IPAexGothic"
+            },
+            {
+              "id": "MAX_UPLOAD_MB",
+              "label": "MAX_UPLOAD_MB",
+              "good": "10",
+              "bad": "20"
+            }
+          ],
+          "culprits": [
+            [
+              "REPORT_FONT"
+            ]
+          ]
+        },
+        {
+          "c": "Reduce",
+          "title": "Bài 2 · Ký số hoá đơn báo sai độ dài chữ ký",
+          "mode": "apply",
+          "task": "Máy lỗi báo `sign(): invalid signature length 255 (expected 256)`. Cẩn thận: có thể cần nhiều khác biệt cùng lúc.",
+          "items": [
+            {
+              "id": "OS",
+              "label": "OS",
+              "good": "Ubuntu 22.04",
+              "bad": "Ubuntu 24.04"
+            },
+            {
+              "id": "ARCH",
+              "label": "ARCH",
+              "good": "x86_64",
+              "bad": "arm64"
+            },
+            {
+              "id": "node",
+              "label": "node",
+              "good": "20.11.1",
+              "bad": "20.18.0"
+            },
+            {
+              "id": "libssl",
+              "label": "libssl",
+              "good": "3.0.2",
+              "bad": "3.0.13"
+            },
+            {
+              "id": "LANG",
+              "label": "LANG",
+              "good": "en_US.UTF-8",
+              "bad": "vi_VN.UTF-8"
+            },
+            {
+              "id": "TZ",
+              "label": "TZ",
+              "good": "UTC",
+              "bad": "Asia/Tokyo"
+            },
+            {
+              "id": "DB_POOL",
+              "label": "DB_POOL",
+              "good": "10",
+              "bad": "50"
+            },
+            {
+              "id": "APP_CACHE",
+              "label": "APP_CACHE",
+              "good": "on",
+              "bad": "off"
+            },
+            {
+              "id": "LOG_LEVEL",
+              "label": "LOG_LEVEL",
+              "good": "info",
+              "bad": "debug"
+            },
+            {
+              "id": "FEATURE_NEW_INVOICE",
+              "label": "FEATURE_NEW_INVOICE",
+              "good": "false",
+              "bad": "true"
+            },
+            {
+              "id": "REPORT_FONT",
+              "label": "REPORT_FONT",
+              "good": "NotoSans",
+              "bad": "IPAexGothic"
+            },
+            {
+              "id": "MAX_UPLOAD_MB",
+              "label": "MAX_UPLOAD_MB",
+              "good": "10",
+              "bad": "20"
+            }
+          ],
+          "culprits": [
+            [
+              "ARCH",
+              "libssl"
+            ]
+          ]
+        },
+        {
+          "c": "Quiz",
+          "items": [
+            {
+              "q": "Áp nửa đầu: pass. Áp nửa sau: pass. Áp tất cả: FAIL. Kết luận?",
+              "choices": [
+                "Lỗi không tái hiện được",
+                "Lỗi cần ít nhất hai khác biệt nằm ở hai nửa",
+                "Khác biệt cuối cùng gây lỗi"
+              ],
+              "answer": 1
+            },
+            {
+              "q": "Đã nghi ngờ TZ. Cách kiểm chứng tốt nhất?",
+              "choices": [
+                "Đọc lại toàn bộ code xử lý ngày",
+                "Đổi riêng TZ trên máy lỗi về giá trị của máy đúng và chạy lại",
+                "Cài lại máy lỗi"
+              ],
+              "answer": 1,
+              "why": "Một thay đổi nhỏ có chủ đích xác nhận hoặc bác bỏ giả thuyết ngay."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "ghi-nho",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Có hệ đúng là có manh mối",
+              "text": "Liệt kê hết khác biệt: phiên bản, biến môi trường, cấu hình, dữ liệu."
+            },
+            {
+              "title": "Chia đôi tập khác biệt",
+              "text": "Đừng thử từng cái một; áp một nửa rồi thu hẹp."
+            },
+            {
+              "title": "Hai nửa đều pass",
+              "text": "Lỗi cần nhiều khác biệt cùng lúc: dùng ddmin (thử phần bù)."
+            },
+            {
+              "title": "Kiểm chứng bằng thay đổi nhỏ",
+              "text": "Đổi đúng một thứ để xác nhận giả thuyết trước khi sửa."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Effective Debugging · Item 5, 7, 44, 45."
+        }
+      ]
+    }
+  ]
+}

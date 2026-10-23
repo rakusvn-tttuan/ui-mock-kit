@@ -1,4 +1,4 @@
-// Tiny, safe inline markup for spec text: `code`, **bold**, [label](#anchor | https://…), "\n" → line break.
+// Tiny, safe inline markup for spec text: `code`, **bold**, [label](#anchor | /site/path/ | https://…), "\n" → line break.
 // Everything is HTML-escaped first, so spec text can never inject markup.
 
 const esc = (s: string) =>
@@ -7,7 +7,7 @@ const esc = (s: string) =>
 const rich = (s: string) =>
   s
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-    .replace(/\[([^\]]+)\]\((#[\w-]+|https?:\/\/[^\s)]+)\)/g, '<a href="$2">$1</a>')
+    .replace(/\[([^\]]+)\]\((#[\w-]+|\/(?!\/)[\w\-./#]*|https?:\/\/[^\s)]+)\)/g, '<a href="$2">$1</a>')
     .replace(/\n/g, '<br>');
 
 export function inline(text: string): string {

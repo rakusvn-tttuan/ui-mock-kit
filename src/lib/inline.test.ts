@@ -17,3 +17,8 @@ test('markup inside code is left alone; unsafe links are not linked', () => {
   assert.equal(inline('`**a**`'), '<code>**a**</code>');
   assert.equal(inline('[x](javascript:alert(1))'), '[x](javascript:alert(1))');
 });
+
+test('site-relative links (another page of the site) are linked; protocol-relative ones are not', () => {
+  assert.equal(inline('[2.3](/skills/debugging/2-3/)'), '<a href="/skills/debugging/2-3/">2.3</a>');
+  assert.equal(inline('[x](//evil.example)'), '[x](//evil.example)');
+});

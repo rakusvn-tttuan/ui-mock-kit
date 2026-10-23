@@ -1,0 +1,410 @@
+{
+  "title": "Tìm kiếm thông báo lỗi cho trúng",
+  "summary": "Gặp thông báo lỗi lạ thì gần như chắc chắn đã có người gặp trước. Bí quyết là tìm bằng phần cố định của thông báo, trong ngoặc kép, bỏ những gì chỉ máy bạn mới có.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng",
+      "text": [
+        "Khi lỗi đến từ thư viện, framework, công cụ bên ngoài, và thông báo lỗi có chữ cụ thể (mã lỗi, tên exception, câu báo lỗi).",
+        "Ở đây dùng một chỉ mục nhỏ 20 bài hỏi đáp tự viết: cụm trong ngoặc kép phải xuất hiện nguyên văn, từ rời thì phải có đủ. Số kết quả dưới đây được tính thật trên chỉ mục đó."
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "vi-du",
+      "title": "Ví dụ có lời giải: Node không kết nối được Postgres",
+      "children": [
+        {
+          "c": "Terminal",
+          "title": "Log ứng dụng",
+          "text": "$ npm start\n! ERROR 2026-10-21 09:14:07 [pid 48213] /home/tuan/shop/node_modules/pg/lib/client.js:132 Error: connect ECONNREFUSED 127.0.0.1:5432"
+        },
+        {
+          "c": "Part",
+          "label": "Tách phần cố định và phần riêng của máy bạn",
+          "children": [
+            {
+              "c": "Table",
+              "cols": [
+                {
+                  "label": "Từ",
+                  "mono": true
+                },
+                "Loại",
+                "Vì sao"
+              ],
+              "rows": [
+                [
+                  {
+                    "t": "ERROR",
+                    "mono": true
+                  },
+                  {
+                    "t": "cố định",
+                    "tone": "success",
+                    "badge": true
+                  },
+                  "phần cố định: người khác gặp lỗi này cũng thấy đúng chữ này"
+                ],
+                [
+                  {
+                    "t": "2026-10-21",
+                    "mono": true
+                  },
+                  {
+                    "t": "riêng",
+                    "tone": "warn",
+                    "badge": true
+                  },
+                  "ngày: mỗi lần chạy một khác"
+                ],
+                [
+                  {
+                    "t": "09:14:07",
+                    "mono": true
+                  },
+                  {
+                    "t": "riêng",
+                    "tone": "warn",
+                    "badge": true
+                  },
+                  "giờ: mỗi lần chạy một khác"
+                ],
+                [
+                  {
+                    "t": "[pid",
+                    "mono": true
+                  },
+                  {
+                    "t": "cố định",
+                    "tone": "success",
+                    "badge": true
+                  },
+                  "phần cố định: người khác gặp lỗi này cũng thấy đúng chữ này"
+                ],
+                [
+                  {
+                    "t": "48213]",
+                    "mono": true
+                  },
+                  {
+                    "t": "riêng",
+                    "tone": "warn",
+                    "badge": true
+                  },
+                  "con số cụ thể (pid, dòng, kích thước, vị trí…)"
+                ],
+                [
+                  {
+                    "t": "/home/tuan/shop/node_modules/pg/lib/client.js:132",
+                    "mono": true
+                  },
+                  {
+                    "t": "riêng",
+                    "tone": "warn",
+                    "badge": true
+                  },
+                  "đường dẫn trên máy bạn: người khác có đường dẫn khác"
+                ],
+                [
+                  {
+                    "t": "Error:",
+                    "mono": true
+                  },
+                  {
+                    "t": "cố định",
+                    "tone": "success",
+                    "badge": true
+                  },
+                  "phần cố định: người khác gặp lỗi này cũng thấy đúng chữ này"
+                ],
+                [
+                  {
+                    "t": "connect",
+                    "mono": true
+                  },
+                  {
+                    "t": "cố định",
+                    "tone": "success",
+                    "badge": true
+                  },
+                  "phần cố định: người khác gặp lỗi này cũng thấy đúng chữ này"
+                ],
+                [
+                  {
+                    "t": "ECONNREFUSED",
+                    "mono": true
+                  },
+                  {
+                    "t": "cố định",
+                    "tone": "success",
+                    "badge": true
+                  },
+                  "phần cố định: người khác gặp lỗi này cũng thấy đúng chữ này"
+                ],
+                [
+                  {
+                    "t": "127.0.0.1:5432",
+                    "mono": true
+                  },
+                  {
+                    "t": "riêng",
+                    "tone": "warn",
+                    "badge": true
+                  },
+                  "địa chỉ IP / cổng của máy bạn (thay bằng tên phần mềm, vd \"postgres\")"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "Từ quá hẹp → quá rộng → vừa đúng",
+          "children": [
+            {
+              "c": "Steps",
+              "items": [
+                {
+                  "title": "Dán nguyên dòng lỗi",
+                  "text": [
+                    "Truy vấn: `ERROR 2026-10-21 09:14:07 pid 48213 home/tuan/shop/node_modules/pg/lib/client.js:132 Error connect ECONNREFUSED 127.0.0.1:5432` → **0 kết quả**.",
+                    "Ngày giờ, pid, đường dẫn, cổng là của riêng máy bạn: không bài viết nào có đúng những thứ đó."
+                  ]
+                },
+                {
+                  "title": "Chỉ một từ chung",
+                  "text": [
+                    "Truy vấn: `Error` → **19 kết quả, bài đúng ở #15**.",
+                    "Rộng quá: gần như bài nào cũng có chữ Error."
+                  ]
+                },
+                {
+                  "title": "Bỏ phần riêng, giữ từ cố định rời nhau",
+                  "text": [
+                    "Truy vấn: `ERROR pid Error connect ECONNREFUSED` → **0 kết quả**.",
+                    "Vẫn hẹp: \"ERROR\" và \"pid\" là của logger, không thuộc thông báo lỗi."
+                  ]
+                },
+                {
+                  "title": "Cụm cố định trong ngoặc kép",
+                  "text": [
+                    "Truy vấn: `\"Error: connect ECONNREFUSED\"` → **3 kết quả, bài đúng ở #3**.",
+                    "Đúng cụm mà người khác cũng thấy. Còn lẫn lỗi redis và postgres chưa chạy."
+                  ]
+                },
+                {
+                  "title": "Thêm bối cảnh: postgres docker",
+                  "text": [
+                    "Truy vấn: `\"Error: connect ECONNREFUSED\" postgres docker` → **1 kết quả, bài đúng ở #1**.",
+                    "Bối cảnh (thư viện, môi trường) đưa bài đúng lên đầu."
+                  ]
+                }
+              ]
+            },
+            {
+              "c": "Table",
+              "cols": [
+                "Cách tìm",
+                "Số kết quả",
+                "Bài đúng ở",
+                "Đứng đầu"
+              ],
+              "rows": [
+                [
+                  "Dán nguyên dòng lỗi",
+                  {
+                    "t": "0",
+                    "mono": true
+                  },
+                  {
+                    "t": "không có",
+                    "tone": "danger",
+                    "badge": true
+                  },
+                  "—"
+                ],
+                [
+                  "Chỉ một từ chung",
+                  {
+                    "t": "19",
+                    "mono": true
+                  },
+                  {
+                    "t": "#15",
+                    "tone": "warn",
+                    "badge": true
+                  },
+                  "Node báo Error: connect ECONNREFUSED khi gọi postgres"
+                ],
+                [
+                  "Bỏ phần riêng, giữ từ cố định rời nhau",
+                  {
+                    "t": "0",
+                    "mono": true
+                  },
+                  {
+                    "t": "không có",
+                    "tone": "danger",
+                    "badge": true
+                  },
+                  "—"
+                ],
+                [
+                  "Cụm cố định trong ngoặc kép",
+                  {
+                    "t": "3",
+                    "mono": true
+                  },
+                  {
+                    "t": "#3",
+                    "tone": "warn",
+                    "badge": true
+                  },
+                  "Node báo Error: connect ECONNREFUSED khi gọi postgres"
+                ],
+                [
+                  "Thêm bối cảnh: postgres docker",
+                  {
+                    "t": "1",
+                    "mono": true
+                  },
+                  {
+                    "t": "#1",
+                    "tone": "success",
+                    "badge": true
+                  },
+                  "ECONNREFUSED 127.0.0.1:5432 khi app Node chạy trong Docker"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "tu-lam",
+      "title": "Tự làm: 3 thông báo lỗi mới",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Với mỗi thông báo, chọn truy vấn tốt nhất. Đáp án cho biết số kết quả thật của từng truy vấn."
+        },
+        {
+          "c": "Part",
+          "label": "Python đọc CSV",
+          "children": [
+            {
+              "c": "Terminal",
+              "text": "! Traceback: File \"/home/tuan/batch/import_orders.py\", line 42, in load UnicodeDecodeError: 'utf-8' codec can't decode byte 0x82 in position 1043: invalid start byte"
+            },
+            {
+              "c": "Quiz",
+              "items": [
+                {
+                  "q": "Truy vấn nào đưa bài giải thích đúng lỗi này lên đầu, ít kết quả nhiễu nhất?",
+                  "choices": [
+                    "`\"codec can't decode byte 0x82 in position 1043\"`",
+                    "`UnicodeDecodeError 0x82`",
+                    "`\"can't decode\" utf-8`",
+                    "`\"codec can't decode byte\" UnicodeDecodeError csv`"
+                  ],
+                  "answer": 3,
+                  "why": "(A) 0 kết quả · (B) 0 kết quả · (C) 2 kết quả, bài đúng ở #2 · (D) 1 kết quả, bài đúng ở #1. Bài đúng: \"Đọc file CSV xuất từ Excel tiếng Nhật bị UnicodeDecodeError\"."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "Java batch",
+          "children": [
+            {
+              "c": "Terminal",
+              "text": "! Exception in thread \"main\" java.lang.OutOfMemoryError: GC overhead limit exceeded at com.rakus.batch.ExportJob.run(ExportJob.java:211)"
+            },
+            {
+              "c": "Quiz",
+              "items": [
+                {
+                  "q": "Truy vấn nào đưa bài giải thích đúng lỗi này lên đầu, ít kết quả nhiễu nhất?",
+                  "choices": [
+                    "`java.lang.OutOfMemoryError ExportJob`",
+                    "`\"Exception in thread \"main\" java.lang.OutOfMemoryError: GC overhead limit exceeded at com.rakus.batch.ExportJob.run(ExportJob.java:211)\"`",
+                    "`OutOfMemoryError`",
+                    "`\"GC overhead limit exceeded\"`"
+                  ],
+                  "answer": 3,
+                  "why": "(A) 0 kết quả · (B) 0 kết quả · (C) 3 kết quả, bài đúng ở #1 · (D) 1 kết quả, bài đúng ở #1. Bài đúng: \"java.lang.OutOfMemoryError: GC overhead limit exceeded khi export dữ liệu lớn\"."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "PHP báo cáo",
+          "children": [
+            {
+              "c": "Terminal",
+              "text": "! PHP Fatal error: Allowed memory size of 134217728 bytes exhausted (tried to allocate 20480 bytes) in /var/www/html/app/Report.php on line 57"
+            },
+            {
+              "c": "Quiz",
+              "items": [
+                {
+                  "q": "Truy vấn nào đưa bài giải thích đúng lỗi này lên đầu, ít kết quả nhiễu nhất?",
+                  "choices": [
+                    "`\"Allowed memory size of 134217728 bytes exhausted\"`",
+                    "`PHP Fatal error`",
+                    "`Report.php line 57`",
+                    "`\"Allowed memory size of\" exhausted`"
+                  ],
+                  "answer": 3,
+                  "why": "(A) 0 kết quả · (B) 2 kết quả, bài đúng ở #1 · (C) 0 kết quả · (D) 1 kết quả, bài đúng ở #1. Bài đúng: \"PHP Fatal error: Allowed memory size exhausted khi xuất báo cáo\"."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "ghi-nho",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Bỏ phần riêng",
+              "text": "Ngày giờ, pid, đường dẫn, IP, cổng, số dòng, tên class của dự án: không ai khác có."
+            },
+            {
+              "title": "Ngoặc kép cho cụm cố định",
+              "text": "Câu báo lỗi của thư viện là thứ mọi người cùng thấy; giữ nguyên thứ tự."
+            },
+            {
+              "title": "Thêm bối cảnh",
+              "text": "Tên thư viện, runtime, môi trường (docker, csv, laravel…) đưa bài đúng lên đầu."
+            },
+            {
+              "title": "0 kết quả / quá nhiều",
+              "text": "0 → bỏ bớt, tách cụm; quá nhiều → thêm cụm đặc trưng."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Effective Debugging · Item 2"
+        }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 // Page spec = meta + data sources + a tree of blocks. Validation returns short, path-based
 // errors ("body[1].cols: ...") so Claude can fix a spec without re-reading the catalog.
 import { z } from 'zod';
-import { anchorOf, blocks, blockNames, type BlockName, type PropsOf } from './blocks.ts';
+import { anchorOf, blocks, blockNames, interactiveBlocks, type BlockName, type PropsOf } from './blocks.ts';
 
 const row = z.record(z.string(), z.unknown());
 
@@ -77,7 +77,51 @@ const crossChecks: Partial<Record<BlockName, (props: any) => string[]>> = {
   },
   Matrix: (p: PropsOf<'Matrix'>) =>
     p.cells.flatMap(([r, c], i) => (p.rows.includes(r) && p.cols.includes(c) ? [] : [`cells[${i}]: "${r} → ${c}" not in rows/cols`])),
+  Quiz: (p: PropsOf<'Quiz'>) =>
+    p.items.flatMap((q, i) => (q.answer < q.choices.length ? [] : [`items[${i}].answer: ${q.answer} but only ${q.choices.length} choices`])),
+  Bisect: (p: PropsOf<'Bisect'>) => {
+    const ids = p.items.map((it) => it.id);
+    const at = ids.indexOf(p.firstBad);
+    return [
+      ...(at < 0 ? [`firstBad: unknown item "${p.firstBad}"`] : at === 0 ? ['firstBad: the first item is the known good one'] : []),
+      ...(p.skip ?? []).flatMap((s, i) => (ids.includes(s) ? [] : [`skip[${i}]: unknown item "${s}"`])),
+      ...(p.skip?.includes(p.firstBad) ? ['skip: firstBad cannot be skipped'] : []),
+      ...duplicateIds(p.items),
+    ];
+  },
+  Reduce: (p: PropsOf<'Reduce'>) => {
+    const ids = new Set(p.items.map((it) => it.id));
+    return [
+      ...p.culprits.flatMap((set, i) => set.filter((id) => !ids.has(id)).map((id) => `culprits[${i}]: unknown item "${id}"`)),
+      ...duplicateIds(p.items),
+    ];
+  },
+  Threads: (p: PropsOf<'Threads'>) =>
+    p.threads.flatMap((t, ti) => t.steps.flatMap((s, si) => {
+      const path = `threads[${ti}].steps[${si}]`;
+      if (s.op === 'add') return s.value === undefined ? [`${path}.value: add needs a value`] : [];
+      if (!s.var) return [`${path}.var: ${s.op} needs a var`];
+      return (s.op === 'load' || s.op === 'store') && !(s.var in p.vars) ? [`${path}.var: unknown var "${s.var}"`] : [];
+    })),
+  DebugTrace: (p: PropsOf<'DebugTrace'>) => {
+    const lines = p.code.split('\n').length;
+    return [
+      ...(p.answer > lines ? [`answer: line ${p.answer} but code has ${lines} lines`] : []),
+      ...p.trace.flatMap((e, i) => (e.line > lines ? [`trace[${i}].line: ${e.line} > ${lines}`] : [])),
+    ];
+  },
 };
+
+/** Items are keyed by id in practice blocks, so ids must be unique. */
+function duplicateIds(items: { id: string }[]): string[] {
+  const seen = new Set<string>();
+  return items.flatMap((it, i) => (seen.has(it.id) ? [`items[${i}].id: duplicate "${it.id}"`] : (seen.add(it.id), [])));
+}
+
+/** True when any block of the tree needs JS (data-bound pages hydrate anyway). */
+export function usesInteractive(nodes: Node[]): boolean {
+  return nodes.some((n) => interactiveBlocks.has(n.c) || (Array.isArray(n.children) && usesInteractive(n.children)));
+}
 
 /** Every `source` value found anywhere in a block's props. */
 function sourceRefs(value: unknown): string[] {

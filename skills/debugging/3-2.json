@@ -1,0 +1,895 @@
+{
+  "title": "Debugger: breakpoint, step, watch, call stack",
+  "summary": "Dừng chương trình đúng chỗ, đi lên call stack và để watchpoint chỉ ra dòng đầu tiên làm giá trị sai, thay vì rải `print` khắp nơi.",
+  "body": [
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng",
+      "text": [
+        "Kết quả sai nhưng không có lỗi nào được báo, và bạn không biết giá trị bắt đầu sai từ đâu.",
+        "Bạn tái hiện được lỗi ở máy mình và chạy được chương trình dưới debugger (build có debug symbol, không tối ưu)."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Chương trình đồ chơi",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Báo cáo đơn hàng: lấy 2 đơn lớn nhất và tính tổng. Với 4 đơn `[120, 80, 45, 200]`, tổng đúng là **445**."
+        },
+        {
+          "c": "Code",
+          "file": "report.js (bản đúng)",
+          "code": "function main() {\n  const orders = [120, 80, 45, 200];\n  const report = buildReport(orders);\n  print(report.total);\n}\nfunction buildReport(items) {\n  const top = topN(items, 2);\n  const total = sum(items);\n  return { total: total, top: top };\n}\nfunction topN(list, n) {\n  const sorted = [...list].sort(desc);\n  const result = sorted.slice(0, n);\n  return result;\n}\nfunction sum(values) {\n  let s = 0;\n  for (let i = 0; i < values.length; i++) {\n    s = s + values[i];\n  }\n  return s;\n}"
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Bản",
+            "In ra",
+            "Đúng"
+          ],
+          "rows": [
+            [
+              "Ví dụ (vòng lặp)",
+              "325",
+              "445"
+            ],
+            [
+              "Tự làm",
+              "245",
+              "445"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ví dụ có lời giải",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Đặt breakpoint ở chỗ thấy triệu chứng",
+              "text": "Kết quả in ra là 325. Bấm số dòng **8** (`const total = sum(items)`) để đặt breakpoint, rồi **▶ Tiếp tục**."
+            },
+            {
+              "title": "Xem biến ở frame hiện tại",
+              "text": "`items` vẫn đủ 4 đơn, nên dữ liệu vào `sum` không sai. Lỗi nằm bên trong `sum`."
+            },
+            {
+              "title": "Step into rồi step over trong hàm",
+              "text": "Bấm **↓ Step into** để vào `sum`, rồi **↷ Step over** từng dòng và nhìn `s`, `i` trong bảng biến."
+            },
+            {
+              "title": "Đặt watch để khỏi bấm từng bước",
+              "text": "Khi đã ở trong `sum`, bấm 👁 cạnh `s`, rồi **▶ Tiếp tục**: debugger dừng ngay khi `s` đổi. Lần cộng đầu tiên cho `s = 80`, trong khi phần tử đầu là 120: nhìn `i` thì vòng lặp bắt đầu từ 1."
+            },
+            {
+              "title": "Chốt dòng sai",
+              "text": "Giá trị sai bắt đầu từ dòng **18** (`let i = 1`). Bấm \"Dòng sai đầu tiên là\" ở đúng dòng đó."
+            }
+          ]
+        },
+        {
+          "c": "DebugTrace",
+          "title": "Làm theo ví dụ",
+          "task": "Chương trình in 325 thay vì 445. Làm theo các bước trên để tìm dòng sai đầu tiên.",
+          "code": "function main() {\n  const orders = [120, 80, 45, 200];\n  const report = buildReport(orders);\n  print(report.total);\n}\nfunction buildReport(items) {\n  const top = topN(items, 2);\n  const total = sum(items);\n  return { total: total, top: top };\n}\nfunction topN(list, n) {\n  const sorted = [...list].sort(desc);\n  const result = sorted.slice(0, n);\n  return result;\n}\nfunction sum(values) {\n  let s = 0;\n  for (let i = 1; i < values.length; i++) {\n    s = s + values[i];\n  }\n  return s;\n}",
+          "trace": [
+            {
+              "line": 2,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {}
+                }
+              ]
+            },
+            {
+              "line": 3,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 7,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[120, 80, 45, 200]"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 12,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "topN",
+                  "vars": {
+                    "list": "[120, 80, 45, 200]",
+                    "n": "2"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 13,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "topN",
+                  "vars": {
+                    "list": "[120, 80, 45, 200]",
+                    "n": "2",
+                    "sorted": "[200, 120, 80, 45]"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 14,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "topN",
+                  "vars": {
+                    "list": "[120, 80, 45, 200]",
+                    "n": "2",
+                    "sorted": "[200, 120, 80, 45]",
+                    "result": "[200, 120]"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 8,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[120, 80, 45, 200]",
+                    "top": "[200, 120]"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 17,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[120, 80, 45, 200]",
+                    "top": "[200, 120]"
+                  }
+                },
+                {
+                  "fn": "sum",
+                  "vars": {
+                    "values": "[120, 80, 45, 200]"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 18,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[120, 80, 45, 200]",
+                    "top": "[200, 120]"
+                  }
+                },
+                {
+                  "fn": "sum",
+                  "vars": {
+                    "values": "[120, 80, 45, 200]",
+                    "s": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 19,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[120, 80, 45, 200]",
+                    "top": "[200, 120]"
+                  }
+                },
+                {
+                  "fn": "sum",
+                  "vars": {
+                    "values": "[120, 80, 45, 200]",
+                    "s": "0",
+                    "i": "1"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 18,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[120, 80, 45, 200]",
+                    "top": "[200, 120]"
+                  }
+                },
+                {
+                  "fn": "sum",
+                  "vars": {
+                    "values": "[120, 80, 45, 200]",
+                    "s": "80",
+                    "i": "1"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 19,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[120, 80, 45, 200]",
+                    "top": "[200, 120]"
+                  }
+                },
+                {
+                  "fn": "sum",
+                  "vars": {
+                    "values": "[120, 80, 45, 200]",
+                    "s": "80",
+                    "i": "2"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 18,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[120, 80, 45, 200]",
+                    "top": "[200, 120]"
+                  }
+                },
+                {
+                  "fn": "sum",
+                  "vars": {
+                    "values": "[120, 80, 45, 200]",
+                    "s": "125",
+                    "i": "2"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 19,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[120, 80, 45, 200]",
+                    "top": "[200, 120]"
+                  }
+                },
+                {
+                  "fn": "sum",
+                  "vars": {
+                    "values": "[120, 80, 45, 200]",
+                    "s": "125",
+                    "i": "3"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 18,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[120, 80, 45, 200]",
+                    "top": "[200, 120]"
+                  }
+                },
+                {
+                  "fn": "sum",
+                  "vars": {
+                    "values": "[120, 80, 45, 200]",
+                    "s": "325",
+                    "i": "3"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 21,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[120, 80, 45, 200]",
+                    "top": "[200, 120]"
+                  }
+                },
+                {
+                  "fn": "sum",
+                  "vars": {
+                    "values": "[120, 80, 45, 200]",
+                    "s": "325",
+                    "i": "4"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 9,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[120, 80, 45, 200]",
+                    "top": "[200, 120]",
+                    "total": "325"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 4,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]",
+                    "report": "{total:325,top:[200,120]}"
+                  }
+                }
+              ]
+            }
+          ],
+          "answer": 18
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "DebugTrace",
+          "title": "Tổng bị thiếu",
+          "task": "Bản này in 245 thay vì 445, và `top` cũng sai. Dùng breakpoint, call stack và watch để tìm dòng đầu tiên làm dữ liệu sai. Gợi ý: chọn frame `main` và watch `orders`.",
+          "code": "function main() {\n  const orders = [120, 80, 45, 200];\n  const report = buildReport(orders);\n  print(report.total);\n}\nfunction buildReport(items) {\n  const top = topN(items, 2);\n  const total = sum(items);\n  return { total: total, top: top };\n}\nfunction topN(list, n) {\n  const sorted = [...list].sort(desc);\n  const result = list.splice(0, n);\n  return result;\n}\nfunction sum(values) {\n  let s = 0;\n  for (let i = 0; i < values.length; i++) {\n    s = s + values[i];\n  }\n  return s;\n}",
+          "trace": [
+            {
+              "line": 2,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {}
+                }
+              ]
+            },
+            {
+              "line": 3,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 7,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[120, 80, 45, 200]"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 12,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "topN",
+                  "vars": {
+                    "list": "[120, 80, 45, 200]",
+                    "n": "2"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 13,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[120, 80, 45, 200]"
+                  }
+                },
+                {
+                  "fn": "topN",
+                  "vars": {
+                    "list": "[120, 80, 45, 200]",
+                    "n": "2",
+                    "sorted": "[200, 120, 80, 45]"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 14,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[45, 200]"
+                  }
+                },
+                {
+                  "fn": "topN",
+                  "vars": {
+                    "list": "[45, 200]",
+                    "n": "2",
+                    "sorted": "[200, 120, 80, 45]",
+                    "result": "[120, 80]"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 8,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[45, 200]",
+                    "top": "[120, 80]"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 17,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[45, 200]",
+                    "top": "[120, 80]"
+                  }
+                },
+                {
+                  "fn": "sum",
+                  "vars": {
+                    "values": "[45, 200]"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 18,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[45, 200]",
+                    "top": "[120, 80]"
+                  }
+                },
+                {
+                  "fn": "sum",
+                  "vars": {
+                    "values": "[45, 200]",
+                    "s": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 19,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[45, 200]",
+                    "top": "[120, 80]"
+                  }
+                },
+                {
+                  "fn": "sum",
+                  "vars": {
+                    "values": "[45, 200]",
+                    "s": "0",
+                    "i": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 18,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[45, 200]",
+                    "top": "[120, 80]"
+                  }
+                },
+                {
+                  "fn": "sum",
+                  "vars": {
+                    "values": "[45, 200]",
+                    "s": "45",
+                    "i": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 19,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[45, 200]",
+                    "top": "[120, 80]"
+                  }
+                },
+                {
+                  "fn": "sum",
+                  "vars": {
+                    "values": "[45, 200]",
+                    "s": "45",
+                    "i": "1"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 18,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[45, 200]",
+                    "top": "[120, 80]"
+                  }
+                },
+                {
+                  "fn": "sum",
+                  "vars": {
+                    "values": "[45, 200]",
+                    "s": "245",
+                    "i": "1"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 21,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[45, 200]",
+                    "top": "[120, 80]"
+                  }
+                },
+                {
+                  "fn": "sum",
+                  "vars": {
+                    "values": "[45, 200]",
+                    "s": "245",
+                    "i": "2"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 9,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[45, 200]"
+                  }
+                },
+                {
+                  "fn": "buildReport",
+                  "vars": {
+                    "items": "[45, 200]",
+                    "top": "[120, 80]",
+                    "total": "245"
+                  }
+                }
+              ]
+            },
+            {
+              "line": 4,
+              "stack": [
+                {
+                  "fn": "main",
+                  "vars": {
+                    "orders": "[45, 200]",
+                    "report": "{total:245,top:[120,80]}"
+                  }
+                }
+              ]
+            }
+          ],
+          "answer": 13
+        },
+        {
+          "c": "Quiz",
+          "title": "Kiểm tra lại",
+          "items": [
+            {
+              "q": "Vì sao `orders` ở `main` bị đổi dù `main` không hề gán lại nó?",
+              "choices": [
+                "`items`, `list` và `orders` là cùng một mảng; `splice` sửa mảng gốc",
+                "Debugger hiển thị sai giá trị",
+                "`sum` ghi đè lên `orders`"
+              ],
+              "answer": 0,
+              "why": "Truyền mảng vào hàm là truyền tham chiếu. Watch trên frame ngoài cùng cho thấy nó đổi ngay sau dòng 13."
+            },
+            {
+              "q": "Breakpoint dừng nhầm dòng, biến hiện `<optimized out>`. Nên làm gì trước?",
+              "choices": [
+                "Build lại với debug symbol và tắt tối ưu (`-g`, `-O0`)",
+                "Thêm `print` vào mọi hàm",
+                "Đổi sang debugger khác"
+              ],
+              "answer": 0,
+              "why": "Khi tối ưu, compiler gộp / bỏ dòng và biến, nên debugger không ánh xạ đúng về mã nguồn."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Đi ngược từ triệu chứng",
+              "text": "Dừng ở chỗ thấy sai, rồi đi lên call stack để hỏi: ai truyền giá trị này vào?"
+            },
+            {
+              "title": "Step over trước, step into khi nghi",
+              "text": "Bước qua hàm không liên quan; chỉ đi vào hàm mà dữ liệu vào đúng, ra sai."
+            },
+            {
+              "title": "Watchpoint thay cho đoán",
+              "text": "Khi không biết ai sửa biến, để debugger dừng ngay lúc nó đổi."
+            },
+            {
+              "title": "Chạy tay để kiểm chứng",
+              "text": "Trước khi sửa, tự chạy đoạn nghi ngờ trên giấy với dữ liệu thật để chắc giả thuyết."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Effective Debugging · Item 4, 28, 29, 30, 32, 33, 38."
+        }
+      ]
+    }
+  ]
+}

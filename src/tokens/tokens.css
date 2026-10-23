@@ -11,6 +11,12 @@
   --c-primary: #1f5fa8;
   --c-primary-text: #ffffff;
   --c-code-bg: #f1f3f7;
+  /* terminal stays dark in both themes */
+  --c-term-bg: #12161c;
+  --c-term-text: #b9c2cd;
+  --c-term-cmd: #ffffff;
+  --c-term-prompt: #7fb2ee;
+  --c-term-err: #ff8a80;
 
   /* tones (text + soft background): danger=must, warn=should, neutral=imo */
   --c-danger: #c2362b;   --c-danger-bg: #fbeceb;
