@@ -1,6 +1,6 @@
-// Skill manifest = one interactive course (e.g. ML Viz, Test Viz): tracks of lessons, served by a
-// prebuilt single-file app that routes lessons by `#/<lesson id>`. skills/<id>.json, written by
-// scripts/import-skill.ts and checked by the build, `npm run check` and the tests.
+// Skill manifest = one course: tracks of lessons. skills/<id>.json, checked by the build, `npm run check` and the tests.
+// A lesson is either a page spec built from the catalog (skills/<id>/<lesson slug>.json, same format as a task)
+// or, for imported lesson apps (scripts/import-skill.ts), a route `#/<lesson id>` of a prebuilt single-file app.
 import { z } from 'zod';
 import { issues } from './page.ts';
 
@@ -17,8 +17,8 @@ const lessonSchema = z.object({
 export const skillSchema = z.object({
   title: z.string(),
   summary: z.string().optional(),
-  /** The app file in public/skills/<skill id>/. */
-  app: z.string().default('app.html'),
+  /** Prebuilt app in public/skills/<skill id>/; omit when every lesson is a page spec. */
+  app: z.string().optional(),
   /** Where it was imported from and when (written by import-skill). */
   source: z.string().optional(),
   importedAt: z.string().optional(),

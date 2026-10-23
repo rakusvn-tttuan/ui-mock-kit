@@ -11,7 +11,7 @@ for (const id of await listTasks()) {
   }
 }
 for (const id of await listSkills()) {
-  const result = checkSkill(await readSkill(id), id);
+  const result = await checkSkill(await readSkill(id), id);
   if (!result.ok) {
     failed++;
     console.error(`✗ skills/${id}.json\n  ${result.errors.join('\n  ')}`);

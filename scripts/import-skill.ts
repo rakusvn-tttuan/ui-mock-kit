@@ -42,7 +42,7 @@ const spec = {
 };
 
 await copyApp(id, html);
-const result = checkSkill(spec, id);
+const result = await checkSkill(spec, id);
 if (!result.ok) {
   console.error(`✗ skills/${id}.json\n  ${result.errors.join('\n  ')}`);
   process.exit(1);

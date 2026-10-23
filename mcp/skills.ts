@@ -4,8 +4,8 @@ import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { validateSkill, type SkillSpec, type SkillValidation } from '../src/catalog/index.ts';
-import { ROOT } from './repo.ts';
+import { lessonSlug, lessonsOf, validateSkill, type SkillSpec, type SkillValidation } from '../src/catalog/index.ts';
+import { checkTask, ROOT } from './repo.ts';
 
 export const SKILLS = join(ROOT, 'skills');
 const APPS = join(ROOT, 'public', 'skills');
@@ -25,12 +25,26 @@ export async function readSkill(id: string): Promise<unknown> {
   return JSON.parse(await readFile(join(SKILLS, `${checkId(id)}.json`), 'utf8'));
 }
 
-/** Manifest validation + the app file it points at must exist. */
-export function checkSkill(spec: unknown, id: string): SkillValidation {
+/**
+ * Manifest validation, plus: the app file (if any) exists, every lesson page spec skills/<id>/<slug>.json
+ * passes the catalog, and a ready lesson without a page spec has an app to fall back on.
+ */
+export async function checkSkill(spec: unknown, id: string): Promise<SkillValidation> {
   const result = validateSkill(spec);
   if (!result.ok) return result;
-  const app = join(APPS, checkId(id), result.skill.app);
-  return existsSync(app) ? result : { ok: false, errors: [`app: "public/skills/${id}/${result.skill.app}" not found`] };
+  const { app } = result.skill;
+  const errors: string[] = [];
+  if (app && !existsSync(join(APPS, checkId(id), app))) errors.push(`app: "public/skills/${id}/${app}" not found`);
+  for (const lesson of lessonsOf(result.skill)) {
+    const file = join(SKILLS, checkId(id), `${lessonSlug(lesson.id)}.json`);
+    if (!existsSync(file)) {
+      if (!app && lesson.ready) errors.push(`lesson ${lesson.id}: skills/${id}/${lessonSlug(lesson.id)}.json not found (skill has no app)`);
+      continue;
+    }
+    const page = checkTask(JSON.parse(await readFile(file, 'utf8')));
+    if (!page.ok) errors.push(...page.errors.map((e) => `skills/${id}/${lessonSlug(lesson.id)}.json ${e}`));
+  }
+  return errors.length ? { ok: false, errors } : result;
 }
 
 export async function writeSkill(id: string, spec: SkillSpec): Promise<void> {

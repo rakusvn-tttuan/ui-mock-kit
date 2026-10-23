@@ -9,7 +9,7 @@ const skill = (lessons: unknown[]) => ({ title: 'S', tracks: [{ title: 'T', less
 test('valid skill passes, defaults filled in', () => {
   const r = validateSkill(skill([{ id: 'A1', title: 'x' }, { id: 'A2', title: 'y', deps: ['A1'] }]));
   assert.ok(r.ok, JSON.stringify(r));
-  assert.equal(r.ok && r.skill.app, 'app.html');
+  assert.equal(r.ok && r.skill.app, undefined);
   assert.deepEqual(r.ok && lessonsOf(r.skill).map((l) => [l.id, l.ready, l.track]), [['A1', true, 0], ['A2', true, 0]]);
 });
 
