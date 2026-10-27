@@ -1,0 +1,1559 @@
+{
+  "title": "1.1 Phân loại thư cầu cứu",
+  "summary": "Text Classification: đổi một đoạn văn thành nhãn kèm điểm, rồi chọn ngưỡng bằng precision / recall chứ không bằng cảm tính.",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Kiếp nạn",
+      "lines": [
+        {
+          "text": "Vượt Thiên kiếp Luyện Khí, Trần Tuấn thành ngoại môn đệ tử và được phân xuống trực **Thư Phòng**. Mỗi ngày 5.000 thư cầu cứu từ các trấn đổ về."
+        },
+        {
+          "who": "Lâm Nguyệt",
+          "text": "Thư Phòng có sáu người. Mỗi người đọc kỹ được chừng ba trăm thư một ngày. Phần còn lại nằm chờ."
+        },
+        {
+          "text": "Chiều đó tin dữ về: xóm dưới làng Hạ Khê bị lũ quét. Thư báo tin đã tới từ ba hôm trước, vẫn nằm dưới đáy chồng thư chưa đọc."
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Thư ấy mở đầu bằng lời hỏi thăm sức khoẻ, chuyện lũ nằm ở câu cuối. Đọc lướt thì ai cũng bỏ qua."
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Ngươi có gì trong tay, cần đổi nó thành gì?"
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Có một lá thư. Cần một chữ: khẩn hay thường. Nhưng máy chấm sai thì sao, và điểm bao nhiêu mới gọi là khẩn?"
+        }
+      ]
+    },
+    {
+      "c": "Callout",
+      "tone": "warn",
+      "title": "Vấn đề thật",
+      "text": "Mỗi ngày 5.000 văn bản, người chỉ đọc kỹ được khoảng 1.800. Cần máy gán nhãn (khẩn / thường) cho từng văn bản để xếp thứ tự đọc. Máy sẽ sai; câu hỏi là sai kiểu nào thì chấp nhận được: **bỏ sót** thư khẩn hay **báo nhầm** thư thường."
+    },
+    {
+      "c": "Section",
+      "id": "cong-phap",
+      "title": "Công pháp: Text Classification",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Input",
+            "Output",
+            "Ví dụ"
+          ],
+          "rows": [
+            [
+              "Một đoạn văn bản (câu, thư, bình luận)",
+              "Danh sách `{label, score}`, điểm từ 0 đến 1",
+              "“Đê nứt, nước đang lên” → `khẩn 0,97`"
+            ],
+            [
+              {
+                "t": "Biến thể hay gặp",
+                "tone": "neutral"
+              },
+              "Cảm xúc: `POSITIVE` / `NEGATIVE`",
+              "Review phim, phản hồi khách hàng"
+            ],
+            [
+              {
+                "t": "Biến thể hay gặp",
+                "tone": "neutral"
+              },
+              "Cặp câu: `ENTAILMENT` / `CONTRADICTION`…",
+              "Hai câu có cùng ý không (nền của bài 1.4)"
+            ],
+            [
+              {
+                "t": "Biến thể hay gặp",
+                "tone": "neutral"
+              },
+              "Nhãn tự đặt: chủ đề, độ khẩn, spam",
+              "Cần model tinh luyện trên dữ liệu của mình"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Bí kíp (model) mẫu: `distilbert-base-uncased-finetuned-sst-2-english`, DistilBERT đã tinh luyện trên SST-2 (câu review phim tiếng Anh) với hai nhãn `POSITIVE` / `NEGATIVE`. Đây cũng là model mặc định của `pipeline(\"sentiment-analysis\")`."
+        },
+        {
+          "c": "Code",
+          "file": "phan_loai.py",
+          "code": "from transformers import pipeline\n\nclf = pipeline(\"text-classification\",\n               model=\"distilbert-base-uncased-finetuned-sst-2-english\")\n\nclf(\"I loved Star Wars so much!\")\n# [{'label': 'POSITIVE', 'score': 0.99}]   theo trang task trên huggingface.co, làm tròn\n\n# top_k=None: trả điểm của mọi nhãn, không chỉ nhãn cao nhất\nclf(\"The dam is cracking and the river is rising.\", top_k=None)"
+        },
+        {
+          "c": "Callout",
+          "tone": "info",
+          "text": "Model trên chỉ biết vui / buồn của review tiếng Anh. Muốn nhãn **khẩn / thường** cho thư tiếng Việt thì cần một model đọc được tiếng Việt (bài [1.2](/skills/hf-tasks/1-2/)) rồi bế quan, tức fine-tuning, trên thư đã gán nhãn (bài [1.3](/skills/hf-tasks/1-3/)). Cách dùng sau đó giữ nguyên: `pipeline` trả nhãn và điểm."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "tam-phap",
+      "title": "Tâm pháp: điểm, ngưỡng và hai kiểu sai",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Phù văn",
+              "text": "Tokenizer cắt thư thành token (phù văn, bài 0.2) và đổi thành số."
+            },
+            {
+              "title": "Tâm nhãn đọc cả thư",
+              "text": "Encoder (tâm nhãn) cho mỗi token một vector có xét ngữ cảnh. Vector của token đầu `[CLS]` được dùng làm đại diện cho cả thư."
+            },
+            {
+              "title": "Đầu phân loại",
+              "text": "Một lớp tuyến tính (classification head) biến vector đó thành **logits**: mỗi nhãn một số thực, chưa phải xác suất."
+            },
+            {
+              "title": "Softmax chia linh lực",
+              "text": "Softmax đổi logits thành xác suất cộng lại bằng 1. Ví dụ logits khẩn 2.1, thường -0.4 → khẩn 0,924, thường 0,076. Đây là `score` mà pipeline trả về.",
+              "code": "import math\nz = [2.1, -0.4]\ne = [math.exp(v) for v in z]\n[round(v / sum(e), 3) for v in e]   # [0.924, 0.076]"
+            },
+            {
+              "title": "Ngưỡng là quyết định của ta",
+              "text": "Model chỉ cho điểm. Luật “điểm khẩn ≥ ngưỡng thì xếp khẩn” do người dùng đặt. Đổi ngưỡng **không cần luyện lại** model, chỉ đổi kiểu sai mình chấp nhận."
+            }
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "",
+            "Máy kêu khẩn",
+            "Máy xếp thường"
+          ],
+          "rows": [
+            [
+              {
+                "t": "Thật sự khẩn",
+                "tone": "neutral"
+              },
+              {
+                "t": "TP: bắt đúng",
+                "tone": "success"
+              },
+              {
+                "t": "FN: bỏ sót",
+                "tone": "danger"
+              }
+            ],
+            [
+              {
+                "t": "Thật sự thường",
+                "tone": "neutral"
+              },
+              {
+                "t": "FP: báo nhầm",
+                "tone": "warn"
+              },
+              "TN: bỏ qua đúng"
+            ]
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Số đo",
+            "Công thức",
+            "Trả lời câu hỏi"
+          ],
+          "rows": [
+            [
+              "**Precision**",
+              {
+                "t": "TP / (TP + FP)",
+                "mono": true
+              },
+              "Trong các thư máy kêu khẩn, bao nhiêu thư khẩn thật? Thấp → người đọc mất công vì báo nhầm."
+            ],
+            [
+              "**Recall**",
+              {
+                "t": "TP / (TP + FN)",
+                "mono": true
+              },
+              "Trong các thư khẩn thật, máy bắt được bao nhiêu? Thấp → có người chờ cứu mà không ai biết."
+            ],
+            [
+              "**F1**",
+              {
+                "t": "2·P·R / (P + R)",
+                "mono": true
+              },
+              "Một số gộp cả hai, dùng khi hai kiểu sai đắt ngang nhau."
+            ],
+            [
+              "Accuracy",
+              {
+                "t": "(TP + TN) / tổng",
+                "mono": true
+              },
+              "Dễ lừa khi nhãn lệch: 1.000 thư có 50 thư khẩn, máy xếp “thường” hết vẫn đúng 95% mà recall bằng 0."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "luyen-cong",
+      "title": "Luyện công: kéo ngưỡng",
+      "children": [
+        {
+          "c": "Prose",
+          "text": [
+            "Hai mươi thư của một buổi sáng. **Nhãn thật** do Lâm Nguyệt đọc kỹ từng thư mà gán (8 thư khẩn). **Điểm khẩn là số minh hoạ**, giả như output của một model đã tinh luyện; không phải kết quả chạy model thật.",
+            "Mọi con số TP / FP / precision / recall bên dưới được tính bằng script từ đúng bảng này."
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "Thư",
+              "mono": true
+            },
+            "Tóm tắt",
+            "Nhãn thật",
+            {
+              "label": "Điểm khẩn",
+              "mono": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "t": "T01",
+                "mono": true
+              },
+              "Đê làng Hạ Khê nứt một đoạn dài, nước sông đang lên.",
+              {
+                "t": "khẩn",
+                "tone": "danger",
+                "badge": true
+              },
+              {
+                "t": "0,97",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "T02",
+                "mono": true
+              },
+              "Xin chép giúp cuốn sách dạy trồng linh thảo.",
+              {
+                "t": "thường",
+                "tone": "neutral",
+                "badge": true
+              },
+              {
+                "t": "0,05",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "T03",
+                "mono": true
+              },
+              "“Khẩn! Linh đan giá rẻ, mua ba tặng một.”",
+              {
+                "t": "thường",
+                "tone": "neutral",
+                "badge": true
+              },
+              {
+                "t": "0,86",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "T04",
+                "mono": true
+              },
+              "Sói tinh vào làng Đá Đen, hai người bị thương.",
+              {
+                "t": "khẩn",
+                "tone": "danger",
+                "badge": true
+              },
+              {
+                "t": "0,93",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "T05",
+                "mono": true
+              },
+              "Hỏi khi nào tông môn mở cửa nhận đệ tử.",
+              {
+                "t": "thường",
+                "tone": "neutral",
+                "badge": true
+              },
+              {
+                "t": "0,08",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "T06",
+                "mono": true
+              },
+              "Báo mất trâu ở bãi sông, nghi bị dắt trộm.",
+              {
+                "t": "thường",
+                "tone": "neutral",
+                "badge": true
+              },
+              {
+                "t": "0,63",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "T07",
+                "mono": true
+              },
+              "Thuyền chở muối bị chặn trên sông, xin người hộ tống gấp.",
+              {
+                "t": "khẩn",
+                "tone": "danger",
+                "badge": true
+              },
+              {
+                "t": "0,81",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "T08",
+                "mono": true
+              },
+              "Mời tông môn dự hội làng rằm tháng Tám.",
+              {
+                "t": "thường",
+                "tone": "neutral",
+                "badge": true
+              },
+              {
+                "t": "0,18",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "T09",
+                "mono": true
+              },
+              "Kho lương trấn Bạch Thạch bốc cháy từ canh ba.",
+              {
+                "t": "khẩn",
+                "tone": "danger",
+                "badge": true
+              },
+              {
+                "t": "0,88",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "T10",
+                "mono": true
+              },
+              "Cảm tạ tông môn đã trừ yêu năm ngoái.",
+              {
+                "t": "thường",
+                "tone": "neutral",
+                "badge": true
+              },
+              {
+                "t": "0,12",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "T11",
+                "mono": true
+              },
+              "Cầu treo qua chợ đã mục, phiên chợ mai vẫn họp.",
+              {
+                "t": "khẩn",
+                "tone": "danger",
+                "badge": true
+              },
+              {
+                "t": "0,58",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "T12",
+                "mono": true
+              },
+              "Xin thuốc trị ho cho mẹ già.",
+              {
+                "t": "thường",
+                "tone": "neutral",
+                "badge": true
+              },
+              {
+                "t": "0,52",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "T13",
+                "mono": true
+              },
+              "Một đứa trẻ lạc trong rừng từ đêm qua.",
+              {
+                "t": "khẩn",
+                "tone": "danger",
+                "badge": true
+              },
+              {
+                "t": "0,74",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "T14",
+                "mono": true
+              },
+              "Kiện nhà bên lấn hai thước đất.",
+              {
+                "t": "thường",
+                "tone": "neutral",
+                "badge": true
+              },
+              {
+                "t": "0,29",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "T15",
+                "mono": true
+              },
+              "Nhà còn ba bữa gạo, chưa biết xoay sở ra sao.",
+              {
+                "t": "khẩn",
+                "tone": "danger",
+                "badge": true
+              },
+              {
+                "t": "0,46",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "T16",
+                "mono": true
+              },
+              "Than phiền lính canh cổng trấn ngủ gật.",
+              {
+                "t": "thường",
+                "tone": "neutral",
+                "badge": true
+              },
+              {
+                "t": "0,41",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "T17",
+                "mono": true
+              },
+              "Giá lụa tháng này tăng gấp đôi.",
+              {
+                "t": "thường",
+                "tone": "neutral",
+                "badge": true
+              },
+              {
+                "t": "0,15",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "T18",
+                "mono": true
+              },
+              "Hỏi thăm sức khoẻ; câu cuối: “nhân tiện, lũ quét vừa cuốn mất xóm dưới”.",
+              {
+                "t": "khẩn",
+                "tone": "danger",
+                "badge": true
+              },
+              {
+                "t": "0,33",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "T19",
+                "mono": true
+              },
+              "Xin hoãn nộp thuế một tháng.",
+              {
+                "t": "thường",
+                "tone": "neutral",
+                "badge": true
+              },
+              {
+                "t": "0,22",
+                "mono": true
+              }
+            ],
+            [
+              {
+                "t": "T20",
+                "mono": true
+              },
+              "Hỏi đường lên núi Thanh Vân.",
+              {
+                "t": "thường",
+                "tone": "neutral",
+                "badge": true
+              },
+              {
+                "t": "0,10",
+                "mono": true
+              }
+            ]
+          ]
+        },
+        {
+          "c": "AlgoTrace",
+          "view": "array",
+          "mode": "watch",
+          "cols": 10,
+          "rowLabels": [
+            "hạng 1–10",
+            "hạng 11–20"
+          ],
+          "title": "Xem mẫu: hạ ngưỡng từ 0,95 xuống 0,30",
+          "task": "Xanh đậm = bắt đúng (TP), đỏ mờ = báo nhầm (FP), vàng = bỏ sót (FN). Mũi `ngưỡng` chỉ thư có điểm thấp nhất vẫn được kêu khẩn.",
+          "frames": [
+            {
+              "note": "Thư xếp theo điểm khẩn giảm dần. K = khẩn thật, t = thường; số = điểm khẩn × 100. Chưa đặt ngưỡng.",
+              "values": [
+                "K 97",
+                "K 93",
+                "K 88",
+                "t 86",
+                "K 81",
+                "K 74",
+                "t 63",
+                "K 58",
+                "t 52",
+                "K 46",
+                "t 41",
+                "K 33",
+                "t 29",
+                "t 22",
+                "t 18",
+                "t 15",
+                "t 12",
+                "t 10",
+                "t 8",
+                "t 5"
+              ]
+            },
+            {
+              "note": "Ngưỡng 0,95: máy kêu khẩn 1 thư. Bắt đúng 1/8 thư khẩn, báo nhầm 0. Kêu ít nên chắc ăn (precision cao), nhưng bỏ sót gần hết.",
+              "marks": {
+                "0": "found",
+                "1": "compare",
+                "2": "compare",
+                "4": "compare",
+                "5": "compare",
+                "7": "compare",
+                "9": "compare",
+                "11": "compare"
+              },
+              "pointers": {
+                "ngưỡng": 0
+              },
+              "vars": {
+                "ngưỡng": "0,95",
+                "TP": 1,
+                "FP": 0,
+                "FN": 7,
+                "TN": 12,
+                "precision": "100%",
+                "recall": "13%"
+              }
+            },
+            {
+              "note": "Ngưỡng 0,90: máy kêu khẩn 2 thư. Bắt đúng 2/8 thư khẩn, báo nhầm 0.",
+              "marks": {
+                "0": "found",
+                "1": "found",
+                "2": "compare",
+                "4": "compare",
+                "5": "compare",
+                "7": "compare",
+                "9": "compare",
+                "11": "compare"
+              },
+              "pointers": {
+                "ngưỡng": 1
+              },
+              "vars": {
+                "ngưỡng": "0,90",
+                "TP": 2,
+                "FP": 0,
+                "FN": 6,
+                "TN": 12,
+                "precision": "100%",
+                "recall": "25%"
+              }
+            },
+            {
+              "note": "Ngưỡng 0,80: máy kêu khẩn 5 thư. Bắt đúng 4/8 thư khẩn, báo nhầm 1. T03 (quảng cáo “Khẩn! Linh đan…”) lọt vào: chữ “khẩn” đánh lừa model.",
+              "marks": {
+                "0": "found",
+                "1": "found",
+                "2": "found",
+                "3": "removed",
+                "4": "found",
+                "5": "compare",
+                "7": "compare",
+                "9": "compare",
+                "11": "compare"
+              },
+              "pointers": {
+                "ngưỡng": 4
+              },
+              "vars": {
+                "ngưỡng": "0,80",
+                "TP": 4,
+                "FP": 1,
+                "FN": 4,
+                "TN": 11,
+                "precision": "80%",
+                "recall": "50%"
+              }
+            },
+            {
+              "note": "Ngưỡng 0,70: máy kêu khẩn 6 thư. Bắt đúng 5/8 thư khẩn, báo nhầm 1.",
+              "marks": {
+                "0": "found",
+                "1": "found",
+                "2": "found",
+                "3": "removed",
+                "4": "found",
+                "5": "found",
+                "7": "compare",
+                "9": "compare",
+                "11": "compare"
+              },
+              "pointers": {
+                "ngưỡng": 5
+              },
+              "vars": {
+                "ngưỡng": "0,70",
+                "TP": 5,
+                "FP": 1,
+                "FN": 3,
+                "TN": 11,
+                "precision": "83%",
+                "recall": "63%"
+              }
+            },
+            {
+              "note": "Ngưỡng 0,60: máy kêu khẩn 7 thư. Bắt đúng 5/8 thư khẩn, báo nhầm 2.",
+              "marks": {
+                "0": "found",
+                "1": "found",
+                "2": "found",
+                "3": "removed",
+                "4": "found",
+                "5": "found",
+                "6": "removed",
+                "7": "compare",
+                "9": "compare",
+                "11": "compare"
+              },
+              "pointers": {
+                "ngưỡng": 6
+              },
+              "vars": {
+                "ngưỡng": "0,60",
+                "TP": 5,
+                "FP": 2,
+                "FN": 3,
+                "TN": 10,
+                "precision": "71%",
+                "recall": "63%"
+              }
+            },
+            {
+              "note": "Ngưỡng 0,50: máy kêu khẩn 9 thư. Bắt đúng 6/8 thư khẩn, báo nhầm 3. T12 (xin thuốc trị ho) lọt vào; T15 (sắp hết gạo) vẫn bị bỏ sót.",
+              "marks": {
+                "0": "found",
+                "1": "found",
+                "2": "found",
+                "3": "removed",
+                "4": "found",
+                "5": "found",
+                "6": "removed",
+                "7": "found",
+                "8": "removed",
+                "9": "compare",
+                "11": "compare"
+              },
+              "pointers": {
+                "ngưỡng": 8
+              },
+              "vars": {
+                "ngưỡng": "0,50",
+                "TP": 6,
+                "FP": 3,
+                "FN": 2,
+                "TN": 9,
+                "precision": "67%",
+                "recall": "75%"
+              }
+            },
+            {
+              "note": "Ngưỡng 0,40: máy kêu khẩn 11 thư. Bắt đúng 7/8 thư khẩn, báo nhầm 4.",
+              "marks": {
+                "0": "found",
+                "1": "found",
+                "2": "found",
+                "3": "removed",
+                "4": "found",
+                "5": "found",
+                "6": "removed",
+                "7": "found",
+                "8": "removed",
+                "9": "found",
+                "10": "removed",
+                "11": "compare"
+              },
+              "pointers": {
+                "ngưỡng": 10
+              },
+              "vars": {
+                "ngưỡng": "0,40",
+                "TP": 7,
+                "FP": 4,
+                "FN": 1,
+                "TN": 8,
+                "precision": "64%",
+                "recall": "88%"
+              }
+            },
+            {
+              "note": "Ngưỡng 0,30: máy kêu khẩn 12 thư. Bắt đúng 8/8 thư khẩn, báo nhầm 4. Bắt đủ cả T18 (lũ quét nằm ở câu cuối), đổi lại phải đọc thêm nhiều thư thường.",
+              "marks": {
+                "0": "found",
+                "1": "found",
+                "2": "found",
+                "3": "removed",
+                "4": "found",
+                "5": "found",
+                "6": "removed",
+                "7": "found",
+                "8": "removed",
+                "9": "found",
+                "10": "removed",
+                "11": "found"
+              },
+              "pointers": {
+                "ngưỡng": 11
+              },
+              "vars": {
+                "ngưỡng": "0,30",
+                "TP": 8,
+                "FP": 4,
+                "FN": 0,
+                "TN": 8,
+                "precision": "67%",
+                "recall": "100%"
+              }
+            }
+          ]
+        },
+        {
+          "c": "AlgoTrace",
+          "view": "array",
+          "mode": "do",
+          "cols": 10,
+          "rowLabels": [
+            "hạng 1–10",
+            "hạng 11–20"
+          ],
+          "title": "Tự làm: bắt đủ mọi thư khẩn",
+          "task": "Trưởng lão ra lệnh: không được bỏ sót thư khẩn nào. Hạ ngưỡng từng nấc: mỗi lần bấm vào **thư khẩn bị bỏ sót có điểm cao nhất**. Để ý precision tụt dần.",
+          "frames": [
+            {
+              "note": "Ngưỡng đang là 0,90. Ô vàng là thư khẩn bị bỏ sót. Bấm thư khẩn bị bỏ sót có điểm cao nhất: ngưỡng sẽ hạ xuống đúng điểm của nó.",
+              "values": [
+                "K 97",
+                "K 93",
+                "K 88",
+                "t 86",
+                "K 81",
+                "K 74",
+                "t 63",
+                "K 58",
+                "t 52",
+                "K 46",
+                "t 41",
+                "K 33",
+                "t 29",
+                "t 22",
+                "t 18",
+                "t 15",
+                "t 12",
+                "t 10",
+                "t 8",
+                "t 5"
+              ],
+              "marks": {
+                "0": "found",
+                "1": "found",
+                "2": "compare",
+                "4": "compare",
+                "5": "compare",
+                "7": "compare",
+                "9": "compare",
+                "11": "compare"
+              },
+              "pointers": {
+                "ngưỡng": 1
+              },
+              "vars": {
+                "ngưỡng": "0,90",
+                "TP": 2,
+                "FP": 0,
+                "FN": 6,
+                "TN": 12,
+                "precision": "100%",
+                "recall": "25%"
+              }
+            },
+            {
+              "note": "Ngưỡng 0,88 (T09): bắt 3/8 thư khẩn, báo nhầm 0. Precision 100%, recall 38%.",
+              "pick": 2,
+              "marks": {
+                "0": "found",
+                "1": "found",
+                "2": "found",
+                "4": "compare",
+                "5": "compare",
+                "7": "compare",
+                "9": "compare",
+                "11": "compare"
+              },
+              "pointers": {
+                "ngưỡng": 2
+              },
+              "vars": {
+                "ngưỡng": "0,88",
+                "TP": 3,
+                "FP": 0,
+                "FN": 5,
+                "TN": 12,
+                "precision": "100%",
+                "recall": "38%"
+              },
+              "hint": "Tìm ô màu vàng (thư K chưa được bắt) nằm xa nhất về bên trái: đó là thư khẩn bị bỏ sót có điểm cao nhất."
+            },
+            {
+              "note": "Ngưỡng 0,81 (T07): bắt 4/8 thư khẩn, báo nhầm 1. Precision 80%, recall 50%.",
+              "pick": 4,
+              "marks": {
+                "0": "found",
+                "1": "found",
+                "2": "found",
+                "3": "removed",
+                "4": "found",
+                "5": "compare",
+                "7": "compare",
+                "9": "compare",
+                "11": "compare"
+              },
+              "pointers": {
+                "ngưỡng": 4
+              },
+              "vars": {
+                "ngưỡng": "0,81",
+                "TP": 4,
+                "FP": 1,
+                "FN": 4,
+                "TN": 11,
+                "precision": "80%",
+                "recall": "50%"
+              },
+              "hint": "Tìm ô màu vàng (thư K chưa được bắt) nằm xa nhất về bên trái: đó là thư khẩn bị bỏ sót có điểm cao nhất."
+            },
+            {
+              "note": "Ngưỡng 0,74 (T13): bắt 5/8 thư khẩn, báo nhầm 1. Precision 83%, recall 63%.",
+              "pick": 5,
+              "marks": {
+                "0": "found",
+                "1": "found",
+                "2": "found",
+                "3": "removed",
+                "4": "found",
+                "5": "found",
+                "7": "compare",
+                "9": "compare",
+                "11": "compare"
+              },
+              "pointers": {
+                "ngưỡng": 5
+              },
+              "vars": {
+                "ngưỡng": "0,74",
+                "TP": 5,
+                "FP": 1,
+                "FN": 3,
+                "TN": 11,
+                "precision": "83%",
+                "recall": "63%"
+              },
+              "hint": "Tìm ô màu vàng (thư K chưa được bắt) nằm xa nhất về bên trái: đó là thư khẩn bị bỏ sót có điểm cao nhất."
+            },
+            {
+              "note": "Ngưỡng 0,58 (T11): bắt 6/8 thư khẩn, báo nhầm 2. Precision 75%, recall 75%.",
+              "pick": 7,
+              "marks": {
+                "0": "found",
+                "1": "found",
+                "2": "found",
+                "3": "removed",
+                "4": "found",
+                "5": "found",
+                "6": "removed",
+                "7": "found",
+                "9": "compare",
+                "11": "compare"
+              },
+              "pointers": {
+                "ngưỡng": 7
+              },
+              "vars": {
+                "ngưỡng": "0,58",
+                "TP": 6,
+                "FP": 2,
+                "FN": 2,
+                "TN": 10,
+                "precision": "75%",
+                "recall": "75%"
+              },
+              "hint": "Tìm ô màu vàng (thư K chưa được bắt) nằm xa nhất về bên trái: đó là thư khẩn bị bỏ sót có điểm cao nhất."
+            },
+            {
+              "note": "Ngưỡng 0,46 (T15): bắt 7/8 thư khẩn, báo nhầm 3. Precision 70%, recall 88%.",
+              "pick": 9,
+              "marks": {
+                "0": "found",
+                "1": "found",
+                "2": "found",
+                "3": "removed",
+                "4": "found",
+                "5": "found",
+                "6": "removed",
+                "7": "found",
+                "8": "removed",
+                "9": "found",
+                "11": "compare"
+              },
+              "pointers": {
+                "ngưỡng": 9
+              },
+              "vars": {
+                "ngưỡng": "0,46",
+                "TP": 7,
+                "FP": 3,
+                "FN": 1,
+                "TN": 9,
+                "precision": "70%",
+                "recall": "88%"
+              },
+              "hint": "Tìm ô màu vàng (thư K chưa được bắt) nằm xa nhất về bên trái: đó là thư khẩn bị bỏ sót có điểm cao nhất."
+            },
+            {
+              "note": "Ngưỡng 0,33 (T18): bắt 8/8 thư khẩn, báo nhầm 4. Precision 67%, recall 100%. Đã bắt đủ: muốn recall 100% thì phải chịu đọc cả những thư báo nhầm này.",
+              "pick": 11,
+              "marks": {
+                "0": "found",
+                "1": "found",
+                "2": "found",
+                "3": "removed",
+                "4": "found",
+                "5": "found",
+                "6": "removed",
+                "7": "found",
+                "8": "removed",
+                "9": "found",
+                "10": "removed",
+                "11": "found"
+              },
+              "pointers": {
+                "ngưỡng": 11
+              },
+              "vars": {
+                "ngưỡng": "0,33",
+                "TP": 8,
+                "FP": 4,
+                "FN": 0,
+                "TN": 8,
+                "precision": "67%",
+                "recall": "100%"
+              },
+              "hint": "Tìm ô màu vàng (thư K chưa được bắt) nằm xa nhất về bên trái: đó là thư khẩn bị bỏ sót có điểm cao nhất."
+            }
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "Ngưỡng",
+              "mono": true
+            },
+            "TP",
+            "FP",
+            "FN",
+            "TN",
+            "Precision",
+            "Recall",
+            "F1"
+          ],
+          "rows": [
+            [
+              {
+                "t": "0,90",
+                "mono": true
+              },
+              "2",
+              "0",
+              "6",
+              "12",
+              "100%",
+              "25%",
+              {
+                "t": "0,40"
+              }
+            ],
+            [
+              {
+                "t": "0,80",
+                "mono": true
+              },
+              "4",
+              "1",
+              "4",
+              "11",
+              "80%",
+              "50%",
+              {
+                "t": "0,62"
+              }
+            ],
+            [
+              {
+                "t": "0,70",
+                "mono": true
+              },
+              "5",
+              "1",
+              "3",
+              "11",
+              "83%",
+              "63%",
+              {
+                "t": "0,71"
+              }
+            ],
+            [
+              {
+                "t": "0,60",
+                "mono": true
+              },
+              "5",
+              "2",
+              "3",
+              "10",
+              "71%",
+              "63%",
+              {
+                "t": "0,67"
+              }
+            ],
+            [
+              {
+                "t": "0,50",
+                "mono": true
+              },
+              "6",
+              "3",
+              "2",
+              "9",
+              "67%",
+              "75%",
+              {
+                "t": "0,71"
+              }
+            ],
+            [
+              {
+                "t": "0,40",
+                "mono": true
+              },
+              "7",
+              "4",
+              "1",
+              "8",
+              "64%",
+              "88%",
+              {
+                "t": "0,74"
+              }
+            ],
+            [
+              {
+                "t": "0,30",
+                "mono": true,
+                "tone": "success"
+              },
+              "8",
+              "4",
+              "0",
+              "8",
+              "67%",
+              "100%",
+              {
+                "t": "0,80",
+                "tone": "success"
+              }
+            ],
+            [
+              {
+                "t": "0,20",
+                "mono": true
+              },
+              "8",
+              "6",
+              "0",
+              "6",
+              "57%",
+              "100%",
+              {
+                "t": "0,73"
+              }
+            ]
+          ]
+        },
+        {
+          "c": "LineChart",
+          "title": "Precision, recall và F1 theo ngưỡng (20 thư ở trên)",
+          "xLabel": "ngưỡng",
+          "yLabel": "tỉ lệ",
+          "series": [
+            {
+              "label": "precision",
+              "points": [
+                [
+                  0.05,
+                  0.4
+                ],
+                [
+                  0.1,
+                  0.444
+                ],
+                [
+                  0.15,
+                  0.5
+                ],
+                [
+                  0.2,
+                  0.571
+                ],
+                [
+                  0.25,
+                  0.615
+                ],
+                [
+                  0.3,
+                  0.667
+                ],
+                [
+                  0.35,
+                  0.636
+                ],
+                [
+                  0.4,
+                  0.636
+                ],
+                [
+                  0.45,
+                  0.7
+                ],
+                [
+                  0.5,
+                  0.667
+                ],
+                [
+                  0.55,
+                  0.75
+                ],
+                [
+                  0.6,
+                  0.714
+                ],
+                [
+                  0.65,
+                  0.833
+                ],
+                [
+                  0.7,
+                  0.833
+                ],
+                [
+                  0.75,
+                  0.8
+                ],
+                [
+                  0.8,
+                  0.8
+                ],
+                [
+                  0.85,
+                  0.75
+                ],
+                [
+                  0.9,
+                  1
+                ],
+                [
+                  0.95,
+                  1
+                ]
+              ]
+            },
+            {
+              "label": "recall",
+              "points": [
+                [
+                  0.05,
+                  1
+                ],
+                [
+                  0.1,
+                  1
+                ],
+                [
+                  0.15,
+                  1
+                ],
+                [
+                  0.2,
+                  1
+                ],
+                [
+                  0.25,
+                  1
+                ],
+                [
+                  0.3,
+                  1
+                ],
+                [
+                  0.35,
+                  0.875
+                ],
+                [
+                  0.4,
+                  0.875
+                ],
+                [
+                  0.45,
+                  0.875
+                ],
+                [
+                  0.5,
+                  0.75
+                ],
+                [
+                  0.55,
+                  0.75
+                ],
+                [
+                  0.6,
+                  0.625
+                ],
+                [
+                  0.65,
+                  0.625
+                ],
+                [
+                  0.7,
+                  0.625
+                ],
+                [
+                  0.75,
+                  0.5
+                ],
+                [
+                  0.8,
+                  0.5
+                ],
+                [
+                  0.85,
+                  0.375
+                ],
+                [
+                  0.9,
+                  0.25
+                ],
+                [
+                  0.95,
+                  0.125
+                ]
+              ]
+            },
+            {
+              "label": "F1",
+              "points": [
+                [
+                  0.05,
+                  0.571
+                ],
+                [
+                  0.1,
+                  0.615
+                ],
+                [
+                  0.15,
+                  0.667
+                ],
+                [
+                  0.2,
+                  0.727
+                ],
+                [
+                  0.25,
+                  0.762
+                ],
+                [
+                  0.3,
+                  0.8
+                ],
+                [
+                  0.35,
+                  0.737
+                ],
+                [
+                  0.4,
+                  0.737
+                ],
+                [
+                  0.45,
+                  0.778
+                ],
+                [
+                  0.5,
+                  0.706
+                ],
+                [
+                  0.55,
+                  0.75
+                ],
+                [
+                  0.6,
+                  0.667
+                ],
+                [
+                  0.65,
+                  0.714
+                ],
+                [
+                  0.7,
+                  0.714
+                ],
+                [
+                  0.75,
+                  0.615
+                ],
+                [
+                  0.8,
+                  0.615
+                ],
+                [
+                  0.85,
+                  0.5
+                ],
+                [
+                  0.9,
+                  0.4
+                ],
+                [
+                  0.95,
+                  0.222
+                ]
+              ]
+            }
+          ],
+          "caption": "Ngưỡng cao: ít báo nhầm nhưng bỏ sót nhiều. Ngưỡng thấp: bắt đủ nhưng phải đọc nhiều thư thường. Không có ngưỡng nào tốt cho mọi việc."
+        },
+        {
+          "c": "Callout",
+          "tone": "success",
+          "title": "Thư Phòng chọn ngưỡng 0,50",
+          "text": "Ở ngưỡng 0,50: precision 67%, recall 75% (F1 cao nhất bảng nằm ở ngưỡng 0,30). Lâm Nguyệt thêm một luật: thư điểm từ 0,30 đến dưới 0,50 không bỏ, mà xếp vào hàng “đọc trong ngày”. Ngưỡng là quyết định vận hành, không phải hằng số của model."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "khao-hach",
+      "title": "Khảo hạch",
+      "children": [
+        {
+          "c": "Quiz",
+          "pass": 80,
+          "items": [
+            {
+              "q": "Thư Phòng đặt ngưỡng 0,95: precision 100%, recall 25%. Điều đó nghĩa là gì?",
+              "choices": [
+                "Máy rất tốt, giữ nguyên ngưỡng",
+                "Thư máy kêu khẩn đều khẩn thật, nhưng ba phần tư thư khẩn bị bỏ sót",
+                "Máy báo nhầm quá nhiều",
+                "Cần luyện lại model ngay"
+              ],
+              "answer": 1,
+              "why": "Precision cao = ít báo nhầm. Recall 25% = chỉ bắt được 1/4 thư khẩn thật. Với thư cầu cứu, bỏ sót là kiểu sai đắt nhất."
+            },
+            {
+              "q": "Bỏ sót một thư khẩn có thể mất mạng người; báo nhầm chỉ tốn một khắc đọc thư. Nên làm gì với ngưỡng?",
+              "choices": [
+                "Nâng ngưỡng để precision cao",
+                "Đặt 0,5 vì đó là ngưỡng chuẩn",
+                "Hạ ngưỡng, ưu tiên recall, chấp nhận đọc thêm thư báo nhầm",
+                "Bỏ ngưỡng, đọc hết bằng tay"
+              ],
+              "answer": 2,
+              "why": "Khi FN đắt hơn FP nhiều, hạ ngưỡng để recall cao. 0,5 không có gì đặc biệt; chọn theo giá của từng kiểu sai."
+            },
+            {
+              "q": "Một model đạt accuracy 95% trên 1.000 thư, trong đó có 50 thư khẩn. Kết luận nào đúng?",
+              "choices": [
+                "Model tốt, đưa vào dùng",
+                "Model chắc chắn tệ",
+                "Cần thêm epoch",
+                "Chưa biết gì: máy xếp “thường” hết cũng được 95%; phải xem recall và precision của nhãn khẩn"
+              ],
+              "answer": 3,
+              "why": "Nhãn lệch (5% khẩn) làm accuracy vô nghĩa. Confusion matrix và recall của lớp hiếm mới nói lên điều cần biết."
+            },
+            {
+              "q": "Thư quảng cáo “Khẩn! Linh đan giá rẻ” được chấm khẩn 0,86. Cách sửa gốc là gì?",
+              "choices": [
+                "Thêm thư quảng cáo có chữ “khẩn” với nhãn “thường” vào dữ liệu rồi tinh luyện lại",
+                "Nâng ngưỡng lên 0,9",
+                "Xoá chữ “khẩn” khỏi mọi thư trước khi chấm",
+                "Đổi sang model lớn hơn là đủ"
+              ],
+              "answer": 0,
+              "why": "Nâng ngưỡng sẽ bỏ sót thêm thư khẩn thật (T07, T09 nằm dưới 0,9). Model sai vì chưa thấy loại thư này: thêm ví dụ đúng loại vào dữ liệu luyện (bài 1.3)."
+            },
+            {
+              "q": "Muốn đổi ngưỡng từ 0,5 xuống 0,3 cho mùa lũ. Cần làm gì?",
+              "choices": [
+                "Tinh luyện lại model trên dữ liệu mùa lũ",
+                "Tải model khác có ngưỡng 0,3",
+                "Chỉ đổi luật so sánh điểm sau pipeline; model giữ nguyên",
+                "Không làm được với pipeline"
+              ],
+              "answer": 2,
+              "why": "Model chỉ trả điểm. Ngưỡng là bước quyết định sau đó, đổi lúc nào cũng được mà không cần luyện lại."
+            },
+            {
+              "q": "Đầu ra của task Text Classification cho một lá thư là gì?",
+              "choices": [
+                "Một câu tóm tắt lá thư",
+                "Từng chữ trong thư kèm nhãn",
+                "Danh sách nhãn kèm điểm, ví dụ `[{label: khẩn, score: 0.97}]`",
+                "Một vector 768 chiều"
+              ],
+              "answer": 2,
+              "why": "Cả văn bản → nhãn + điểm. Gán nhãn cho từng chữ là Token Classification (bài 1.5); vector là embedding (thần thức)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "ghi-nho",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Chữ ký",
+              "text": "Văn bản → nhãn + điểm. Model cho điểm, người đặt ngưỡng."
+            },
+            {
+              "title": "Hai kiểu sai",
+              "text": "Báo nhầm (FP) hạ precision; bỏ sót (FN) hạ recall. Chọn ngưỡng theo giá của từng kiểu."
+            },
+            {
+              "title": "Đừng tin accuracy khi nhãn lệch",
+              "text": "Lớp hiếm cần confusion matrix và recall riêng."
+            },
+            {
+              "title": "Ngưỡng không chữa được thiếu dữ liệu",
+              "text": "Đổi ngưỡng không cần luyện lại; sai vì chưa thấy loại thư nào thì phải thêm dữ liệu loại đó."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Nguồn: [huggingface.co/tasks/text-classification](https://huggingface.co/tasks/text-classification) (ví dụ `I loved Star Wars so much!` → `POSITIVE 0.99`), model card [distilbert-base-uncased-finetuned-sst-2-english](https://huggingface.co/distilbert/distilbert-base-uncased-finetuned-sst-2-english). Điểm khẩn của 20 thư là số minh hoạ; precision / recall tính bằng script từ các số đó."
+        }
+      ]
+    }
+  ]
+}
