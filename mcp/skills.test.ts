@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readLessonProject } from './skills.ts';
+import { readLessonProject, storyCast } from './skills.ts';
 
 function project(): string {
   const dir = mkdtempSync(join(tmpdir(), 'lesson-project-'));
@@ -44,4 +44,10 @@ test('reads tracks from the curriculum and readiness from the registry', async (
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('story cast = bold names opening the rows of the Nhân vật table only', () => {
+  const md = '# S\n\n## Nhân vật\n\n| Tên | Vai |\n|---|---|\n| **Trần Tuấn** | chính |\n| **Lâm Nguyệt** | phụ |\n\nNhắc tới: **Đoàn Thất**.\n\n## Nơi chốn\n\n| **Thư Phòng** | x |\n';
+  assert.deepEqual([...storyCast(md)], ['Trần Tuấn', 'Lâm Nguyệt']);
+  assert.deepEqual([...storyCast('# no table')], []);
 });

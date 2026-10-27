@@ -158,6 +158,15 @@ export function hasPassMark(nodes: Node[]): boolean {
   return nodes.some((n) => (n.c === 'Quiz' && n.pass !== undefined) || (Array.isArray(n.children) && hasPassMark(n.children)));
 }
 
+/** Distinct speakers (`who`) of every Dialogue in the tree, in order of first appearance. */
+export function speakersOf(nodes: Node[]): string[] {
+  const walk = (list: Node[]): string[] => list.flatMap((n) => [
+    ...(n.c === 'Dialogue' && Array.isArray(n.lines) ? (n.lines as { who?: string }[]).flatMap((l) => (l.who ? [l.who] : [])) : []),
+    ...(Array.isArray(n.children) ? walk(n.children) : []),
+  ]);
+  return [...new Set(walk(nodes))];
+}
+
 /** Every `source` value found anywhere in a block's props. */
 function sourceRefs(value: unknown): string[] {
   if (Array.isArray(value)) return value.flatMap(sourceRefs);

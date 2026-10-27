@@ -144,6 +144,7 @@ Khai báo `toc` trên page và trên Section/Ticket thì kit tự sinh mục l�
 |---|---|
 | `skills/<skill>.json` | manifest: tiêu đề, mô tả, `gated` (khoá bài, xem dưới), nhóm → bài (`id`, `title`, `deps`, `ready`). Validate bằng `src/catalog/skill.ts` lúc build, `npm run check` và test |
 | `skills/<skill>/<slug bài>.json` | **cách chính**: mỗi bài là một page spec giống task (slug `1.3` → `1-3`), dựng từ catalog. `npm run check` validate từng bài |
+| `skills/<skill>/STORY.md` | tuỳ chọn, cho skill kể theo truyện: bảng nhân vật, nơi chốn, dòng thời gian. `npm run check` báo lỗi khi `Dialogue` có người nói không nằm trong bảng **Nhân vật** |
 | `public/skills/<skill>/app.html` | cách cũ (ML Viz, Test Viz): app một file build sẵn, bài mở bằng `app.html?embed#/<id bài>` trong khung |
 
 ### Block cho bài học

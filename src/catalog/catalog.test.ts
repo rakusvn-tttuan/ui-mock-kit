@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { catalogText, hasPassMark, signature, tocOf, usesInteractive, validatePage } from './index.ts';
+import { catalogText, hasPassMark, signature, speakersOf, tocOf, usesInteractive, validatePage } from './index.ts';
 
 const page = (body: unknown[], data: Record<string, unknown> = { orders: [] }) => ({ title: 'T', data, body });
 
@@ -122,4 +122,12 @@ test('Dialogue is static; a Quiz pass mark is a percent and is found inside cont
   assert.ok(exam.ok && hasPassMark(exam.page.body), JSON.stringify(exam));
   const practice = validatePage(doc([quiz]));
   assert.ok(practice.ok && !hasPassMark(practice.page.body));
+});
+
+test('speakersOf lists Dialogue speakers once, including inside containers', () => {
+  const r = validatePage({ title: 'T', body: [
+    { c: 'Dialogue', lines: [{ text: 'Đêm mưa.' }, { who: 'A', text: 'x' }, { who: 'B', text: 'y' }] },
+    { c: 'Section', title: 'S', children: [{ c: 'Dialogue', lines: [{ who: 'A', text: 'z' }, { who: 'C', text: 'w' }] }] },
+  ] });
+  assert.ok(r.ok && JSON.stringify(speakersOf(r.page.body)) === '["A","B","C"]', JSON.stringify(r));
 });
