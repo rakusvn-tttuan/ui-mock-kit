@@ -48,6 +48,13 @@ export const blocks = {
     doc: 'Highlighted message box',
     props: z.object({ tone: tone.optional(), title: z.string().optional(), text }),
   },
+  Dialogue: {
+    doc: 'Story scene: lines spoken by named characters; a line without who is narration',
+    props: z.object({
+      title: z.string().optional(),
+      lines: z.array(z.object({ who: z.string().optional(), text: z.string() })).min(1),
+    }),
+  },
   Cards: {
     doc: 'Grid of small titled cards (key points, mechanisms)',
     props: z.object({ items: z.array(z.object({ title: z.string(), text: z.string() })).min(1) }),
@@ -131,9 +138,10 @@ export const blocks = {
   },
   Quiz: {
     interactive: true,
-    doc: 'Multiple-choice questions graded on click; answer = index of the right choice',
+    doc: 'Multiple-choice questions graded on click; answer = index of the right choice; pass = percent right that passes the lesson (gated skills)',
     props: z.object({
       title: z.string().optional(),
+      pass: z.number().int().min(1).max(100).optional(),
       items: z.array(z.object({
         q: z.string(), choices: z.array(z.string()).min(2), answer: z.number().int().min(0), why: z.string().optional(),
       })).min(1),

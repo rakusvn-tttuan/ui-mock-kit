@@ -36,7 +36,9 @@ export type SkillNav = {
   id: string;
   title: string;
   href: string;
-  tracks: { title: string; lessons: { id: string; title: string; href: string; ready: boolean }[] }[];
+  /** Lessons unlock as their deps are passed (see lib/progress). */
+  gated: boolean;
+  tracks: { title: string; lessons: { id: string; title: string; href: string; ready: boolean; deps: string[] }[] }[];
 };
 
 function loadPage(skill: string, slug: string): LessonPage | undefined {
@@ -78,9 +80,10 @@ export function navOf(skills: Skill[]): SkillNav[] {
     id: s.id,
     title: s.spec.title,
     href: s.href,
+    gated: !!s.spec.gated,
     tracks: s.spec.tracks.map((t, i) => ({
       title: t.title,
-      lessons: s.lessons.filter((l) => l.track === i).map(({ id, title, href, ready }) => ({ id, title, href, ready })),
+      lessons: s.lessons.filter((l) => l.track === i).map(({ id, title, href, ready, deps }) => ({ id, title, href, ready, deps })),
     })),
   }));
 }

@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { lessonSlug, lessonsOf, validateSkill, type SkillSpec, type SkillValidation } from '../src/catalog/index.ts';
+import { hasPassMark, lessonSlug, lessonsOf, validateSkill, type SkillSpec, type SkillValidation } from '../src/catalog/index.ts';
 import { checkTask, ROOT } from './repo.ts';
 
 export const SKILLS = join(ROOT, 'skills');
@@ -27,14 +27,16 @@ export async function readSkill(id: string): Promise<unknown> {
 
 /**
  * Manifest validation, plus: the app file (if any) exists, every lesson page spec skills/<id>/<slug>.json
- * passes the catalog, and a ready lesson without a page spec has an app to fall back on.
+ * passes the catalog, a ready lesson without a page spec has an app to fall back on, and in a gated skill every
+ * ready lesson page has a Quiz with a pass mark (otherwise the lessons after it could never open).
  */
 export async function checkSkill(spec: unknown, id: string): Promise<SkillValidation> {
   const result = validateSkill(spec);
   if (!result.ok) return result;
-  const { app } = result.skill;
+  const { app, gated } = result.skill;
   const errors: string[] = [];
   if (app && !existsSync(join(APPS, checkId(id), app))) errors.push(`app: "public/skills/${id}/${app}" not found`);
+  if (app && gated) errors.push('gated: lessons of a prebuilt app cannot be passed (use page-spec lessons)');
   for (const lesson of lessonsOf(result.skill)) {
     const file = join(SKILLS, checkId(id), `${lessonSlug(lesson.id)}.json`);
     if (!existsSync(file)) {
@@ -43,6 +45,9 @@ export async function checkSkill(spec: unknown, id: string): Promise<SkillValida
     }
     const page = checkTask(JSON.parse(await readFile(file, 'utf8')));
     if (!page.ok) errors.push(...page.errors.map((e) => `skills/${id}/${lessonSlug(lesson.id)}.json ${e}`));
+    else if (gated && lesson.ready && !hasPassMark(page.page.body)) {
+      errors.push(`skills/${id}/${lessonSlug(lesson.id)}.json: gated skill needs a Quiz with "pass" on every ready lesson`);
+    }
   }
   return errors.length ? { ok: false, errors } : result;
 }

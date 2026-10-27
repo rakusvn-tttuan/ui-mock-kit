@@ -1,5 +1,6 @@
 ---
-// /skills/<id>/: one skill's learning path — tracks with their goal and lessons in order.
+// /skills/<id>/: one skill's learning path — tracks with their goal and lessons in order. In a gated skill each
+// card shows open / locked / passed (classes set by the layout from the progress kept in the browser).
 import SkillLayout from '../../../layouts/SkillLayout.astro';
 import { loadSkills, navOf, type Skill } from '../../../renderer/skills.ts';
 import { inline } from '../../../lib/inline.ts';
@@ -19,7 +20,10 @@ const byId = new Map(skill.lessons.map((l) => [l.id, l]));
       <div class="eyebrow"><a href={`${import.meta.env.BASE_URL}skills/`}>Skills</a></div>
       <h1>{spec.title}</h1>
       {spec.summary && <p class="lede" set:html={inline(spec.summary)} />}
-      <p class="muted">{skill.lessons.length} bài · học theo thứ tự từ trên xuống; mỗi bài ghi rõ bài cần học trước.</p>
+      <p class="muted">
+        {skill.lessons.length} bài · học theo thứ tự từ trên xuống; mỗi bài ghi rõ bài cần học trước.
+        {spec.gated && ' Bài chỉ mở khi đã qua khảo hạch của mọi bài cần học trước (tiến độ lưu trong trình duyệt này).'}
+      </p>
     </header>
     {spec.tracks.map((t, i) => (
       <section>
@@ -27,11 +31,16 @@ const byId = new Map(skill.lessons.map((l) => [l.id, l]));
         {t.goal && <p class="goal">Mục tiêu: {t.goal}</p>}
         <ol>
           {skill.lessons.filter((l) => l.track === i).map((l) => (
-            <li class:list={{ soon: !l.ready }}>
+            <li
+              class:list={{ soon: !l.ready }}
+              {...(spec.gated ? { 'data-skill': skill.id, 'data-lesson': l.id, 'data-deps': l.deps.join(' ') } : {})}
+            >
               <a href={l.href}>
                 <span class="id">{l.id}</span>
                 <span class="title">{l.title}</span>
-                <span class="status">{l.ready ? 'Mở bài →' : 'Sắp có'}</span>
+                {l.ready
+                  ? <span class="status"><span class="open">Mở bài →</span><span class="lock">🔒 Chưa mở</span><span class="done">✓ Đã qua · ôn lại →</span></span>
+                  : <span class="status">Sắp có</span>}
               </a>
               <span class="deps">
                 {l.deps.length
@@ -64,4 +73,8 @@ const byId = new Map(skill.lessons.map((l) => [l.id, l]));
   .id { font: 700 var(--fs-sm) var(--font-mono); color: var(--c-primary); }
   .title { font-weight: 600; }
   .status, .deps { font-size: 13px; color: var(--c-text-muted); }
+  .status .lock, .status .done, .locked .status .open, .passed .status .open { display: none; }
+  .locked .status .lock, .passed .status .done { display: inline; }
+  li.locked { opacity: 0.6; }
+  .passed .status .done { color: var(--c-success); font-weight: 600; }
 </style>

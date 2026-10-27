@@ -1,7 +1,28 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 # mock-kit — rules for Claude
 
 Goal: one consistent static page per task, generated from a small JSON spec. Two page kinds share one catalog:
 **app mocks** (data + interactive blocks) and **documents** (reports: sections, tickets, tables, code, screenshots).
+
+## Commands
+
+Node ≥ 22.18 runs the `.ts` files directly (type stripping, no compile step), so use only erasable TS syntax (no
+`enum`/`namespace`/parameter properties) and write relative imports with the `.ts` extension.
+
+```bash
+npm run dev                          # Astro dev server, http://localhost:4321 (no auth layer)
+npm run build                        # dist/ (static HTML per task/template/skill/lesson)
+npm run check                        # layer boundaries + validate every tasks/, templates/, skills/ spec
+npm test                             # node --test over src/, mcp/, test/
+node --test src/lib/bisect.test.ts   # one test file (add --test-name-pattern="…" for one case)
+npm run build && npm run serve       # middleware + /api/rows + embedded PGlite, http://localhost:8787, password "dev"
+npm run mcp                          # the mock-kit MCP server (normally started by Claude Code via .mcp.json)
+```
+
+Vercel runs `npm run check && npm run db:migrate && npm run build` (`vercel.json`); `db:migrate` is a no-op without `DATABASE_URL`.
 
 ## Making / editing a task page (default workflow)
 
@@ -24,9 +45,11 @@ Never read raw HTML with base64 into context: use `inspect_html` + `import_asset
 
 `/skills/<skill>/` = manifest `skills/<skill>.json` (schema `src/catalog/skill.ts`: tracks → lessons) + one lesson per page.
 **New skills: write each lesson as a page spec `skills/<skill>/<lesson slug>.json`** (same format as a task; slug `1.3` → `1-3`),
-built from the catalog like any task — walkthrough blocks (Steps, Terminal, Code, Table, Cards) and practice blocks
+built from the catalog like any task — walkthrough blocks (Steps, Terminal, Code, Table, Cards, Dialogue for story scenes) and practice blocks
 (Quiz, Bisect, Reduce, Shell, Threads, DebugTrace, AlgoTrace; pages using them hydrate) and LineChart for charts.
 Missing interaction → add a generic block, not a page-specific app.
+`"gated": true` in a manifest locks each lesson until its deps are passed: every ready lesson needs a `Quiz` with `pass`
+(percent); progress lives in the browser (`src/lib/progress.ts`, applied by `SkillLayout`), so the lock is soft.
 Legacy: ML Viz / Test Viz are prebuilt apps imported with `node scripts/import-skill.ts <project dir> --id <skill> [--build]`
 (manifest `app` + `public/skills/<skill>/app.html`, lessons shown in a frame); re-import instead of hand-editing their lists.
 
@@ -48,6 +71,14 @@ Layers, imports allowed only downward (enforced by `npm run check`):
 | `api/*.js`, root `middleware.js` | – (npm packages only) | **deploy entrypoints**: plain JS + JSDoc, self-contained (Vercel compiles them one by one; relative `.ts` imports break at runtime). Tests in `test/` |
 
 New block = entry in `src/catalog/blocks.ts` + component in `src/blocks/` + line in `src/renderer/registry.ts`.
+
+How a page gets built: `src/renderer/load.ts` (task/template routes `src/pages/[kind]/[id].astro`) and `src/renderer/skills.ts`
+(lesson routes) glob the spec JSON at build time, validate it with the catalog (an invalid spec fails the build with the
+same path-style errors MCP returns) and resolve `data` refs from `tasks/mock/`. A page hydrates (`<Render client:load>`)
+only if it has data sources or uses a block marked `interactive: true` in `blocks.ts`; otherwise it ships as static
+HTML and `astro.config.mjs` strips all HTML comments from it. Blocks sharing a `source` share state via `src/stores/`.
+Interactive practice blocks keep their logic as a pure state machine in `src/lib/<name>.ts` with a co-located
+`*.test.ts` (see `bisect.ts`, `ddmin.ts`, `shell.ts`); the Svelte component only renders it.
 Catalog props describe content, never styling. Styles: only `var(--…)` from tokens, scoped `<style>`.
 New recurring page kind → `templates/<kind>.json` (validated by tests).
 Document pages (no `data`) are NOT hydrated: a block used there must render correctly as static HTML

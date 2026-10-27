@@ -142,7 +142,7 @@ Khai báo `toc` trên page và trên Section/Ticket thì kit tự sinh mục l�
 
 | File | Nội dung |
 |---|---|
-| `skills/<skill>.json` | manifest: tiêu đề, mô tả, nhóm → bài (`id`, `title`, `deps`, `ready`). Validate bằng `src/catalog/skill.ts` lúc build, `npm run check` và test |
+| `skills/<skill>.json` | manifest: tiêu đề, mô tả, `gated` (khoá bài, xem dưới), nhóm → bài (`id`, `title`, `deps`, `ready`). Validate bằng `src/catalog/skill.ts` lúc build, `npm run check` và test |
 | `skills/<skill>/<slug bài>.json` | **cách chính**: mỗi bài là một page spec giống task (slug `1.3` → `1-3`), dựng từ catalog. `npm run check` validate từng bài |
 | `public/skills/<skill>/app.html` | cách cũ (ML Viz, Test Viz): app một file build sẵn, bài mở bằng `app.html?embed#/<id bài>` trong khung |
 
@@ -152,7 +152,8 @@ Khai báo `toc` trên page và trên Section/Ticket thì kit tự sinh mục l�
 |---|---|---|
 | `Steps` | tĩnh | các bước có đánh số, kèm code / output |
 | `Terminal` | tĩnh | transcript dòng lệnh: `$ ` = lệnh, `! ` = lỗi |
-| `Quiz` | tương tác | câu hỏi trắc nghiệm, chấm ngay, có giải thích |
+| `Dialogue` | tĩnh | cảnh truyện: lời thoại của từng nhân vật (huy hiệu chữ cái đầu, màu theo nhân vật), dòng không có `who` là lời dẫn |
+| `Quiz` | tương tác | câu hỏi trắc nghiệm, chấm ngay, có giải thích; `pass` = % đúng để qua bài (khảo hạch của skill `gated`) |
 | `Bisect` | tương tác | tìm phần tử lỗi đầu tiên trong một dãy có thứ tự (git bisect, các bước xử lý) |
 | `Reduce` | tương tác | delta debugging: rút gọn input / tập khác biệt về tập nhỏ nhất vẫn lỗi |
 | `Shell` | tương tác | mini shell (`grep`, `cut`, `awk`, `sort`, `uniq`… nối bằng `\|`) trên file, có câu hỏi chấm điểm |
@@ -162,6 +163,15 @@ Khai báo `toc` trên page và trên Section/Ticket thì kit tự sinh mục l�
 | `LineChart` | tĩnh | biểu đồ đường SVG nhiều series, trục y tuyến tính hoặc log (tăng trưởng Big-O, số phép so sánh đếm được) |
 
 Trang nào dùng block tương tác thì tự hydrate (kể cả khi không có `data`); còn lại vẫn là HTML tĩnh.
+
+### Khoá bài (`"gated": true`)
+
+Skill có `gated` thì bài chỉ mở khi mọi bài trong `deps` đã qua khảo hạch:
+
+- Qua khảo hạch = làm hết một `Quiz` có `pass` trên trang bài và đúng từ `pass`% trở lên. Quiz phát sự kiện `quiz-pass`; layout skill ghi bài đó vào `localStorage` (`skills-progress`).
+- Sidebar và trang tổng quan skill hiện 🔒 / ✓ cho từng bài; trang bài chưa mở chỉ hiện danh sách bài cần qua trước.
+- Tiến độ nằm trong trình duyệt của người học (không theo tài khoản, xoá dữ liệu trình duyệt là mất), nên đây là khoá mềm.
+- `npm run check` báo lỗi nếu một bài đã sẵn sàng của skill `gated` không có Quiz `pass` (bài sau sẽ không bao giờ mở được).
 
 ### Skill dạng app build sẵn (cách cũ)
 

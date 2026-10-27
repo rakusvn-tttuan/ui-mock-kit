@@ -17,6 +17,11 @@ const lessonSchema = z.object({
 export const skillSchema = z.object({
   title: z.string(),
   summary: z.string().optional(),
+  /**
+   * Lessons stay locked until every lesson in their deps is passed (Quiz with `pass` on the lesson page;
+   * progress is kept in the learner's browser). Every ready lesson then needs such a Quiz (`npm run check`).
+   */
+  gated: z.boolean().optional(),
   /** Prebuilt app in public/skills/<skill id>/; omit when every lesson is a page spec. */
   app: z.string().optional(),
   /** Where it was imported from and when (written by import-skill). */
