@@ -64,7 +64,7 @@
           "deps": [
             "1.2"
           ],
-          "ready": false
+          "ready": true
         },
         {
           "id": "1.4",
