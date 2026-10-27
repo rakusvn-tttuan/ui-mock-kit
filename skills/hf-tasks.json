@@ -120,7 +120,7 @@
           "deps": [
             "2.2"
           ],
-          "ready": false
+          "ready": true
         },
         {
           "id": "2.4",

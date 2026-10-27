@@ -1,0 +1,1281 @@
+{
+  "title": "2.3 Sàng lọc tinh hoa",
+  "summary": "Text Ranking: thần thức (bi-encoder) tìm nhanh top-k, rồi cross-encoder đọc từng cặp câu hỏi + trang sách để xếp lại cho đúng.",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Kiếp nạn",
+      "lines": [
+        {
+          "text": "Tàng Kinh Các. Thần thức tìm kiếm (embedding, bài 2.1) và việc gom câu hỏi trùng (bài 2.2) đã giúp Trần Tuấn trả lời nhanh gấp mười."
+        },
+        {
+          "who": "Tiểu Lục",
+          "text": "Thủ thư ơi, đệ tử bị rết ngàn chân cắn, giải độc thế nào? Top-10 thần thức đưa ra, quyển đầu dạy… nuôi rết làm linh thú!"
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Mười quyển này đều “gần” câu hỏi, nhưng gần về chủ đề rết, không phải về chuyện giải độc. Quyển có lá thuốc lại đứng cuối."
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Thần thức nhìn từng quyển một mình, chưa từng đặt câu hỏi cạnh trang sách. Ta có gì trong tay, cần đổi thành gì?"
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Có một câu hỏi và mười quyển. Cần một thứ tự đúng. Nhưng đọc kỹ từng quyển cùng câu hỏi thì chậm, đọc kỹ cả một triệu quyển thì không bao giờ xong…"
+        }
+      ]
+    },
+    {
+      "c": "Callout",
+      "tone": "warn",
+      "title": "Vấn đề thật",
+      "text": [
+        "Bi-encoder nén câu hỏi và tài liệu thành hai vector **riêng rẽ** rồi so cosine. Nhanh, nhưng mất chi tiết: tài liệu cùng chủ đề mà không trả lời câu hỏi vẫn được điểm cao.",
+        "Kết quả: recall của top-100 tốt (quyển đúng có mặt), nhưng **precision ở đầu danh sách kém** (quyển đúng không đứng đầu)."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Công pháp: Text Ranking",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "",
+            "Nội dung"
+          ],
+          "rows": [
+            [
+              "Input",
+              "Một câu hỏi (query) + danh sách tài liệu ứng viên"
+            ],
+            [
+              "Output",
+              "Một điểm liên quan cho mỗi cặp (query, tài liệu) → danh sách đã sắp lại"
+            ],
+            [
+              "Model mẫu",
+              "`cross-encoder/ms-marco-MiniLM-L6-v2` (train trên MS MARCO, tiếng Anh)"
+            ],
+            [
+              "Tên khác",
+              "reranker, cross-encoder, “retrieve & rerank”"
+            ]
+          ]
+        },
+        {
+          "c": "Code",
+          "file": "rerank_demo.py",
+          "code": "from sentence_transformers import CrossEncoder\n\nmodel = CrossEncoder(\"cross-encoder/ms-marco-MiniLM-L6-v2\")\nscores = model.predict([\n    (\"How many people live in Berlin?\", \"Berlin had a population of 3,520,031 registered inhabitants in an area of 891.82 square kilometers.\"),\n    (\"How many people live in Berlin?\", \"Berlin is well known for its museums.\"),\n])\nprint(scores)\n# [ 8.607138 -4.320078]   ← output ghi trên model card"
+        },
+        {
+          "c": "Prose",
+          "text": "Điểm là **logit** (số thực, không phải xác suất): cao hơn = liên quan hơn. Cả hai đoạn đều nói về Berlin, nhưng chỉ đoạn đầu trả lời “bao nhiêu người”."
+        },
+        {
+          "c": "Code",
+          "file": "retrieve_rerank.py",
+          "code": "from sentence_transformers import SentenceTransformer, CrossEncoder, util\n\nretriever = SentenceTransformer(\"sentence-transformers/all-MiniLM-L6-v2\")   # bi-encoder (2.1, 2.2)\nreranker = CrossEncoder(\"cross-encoder/ms-marco-MiniLM-L6-v2\")\n\ndocs = [...]                                              # các đoạn sách trong kho\ndoc_emb = retriever.encode(docs, convert_to_tensor=True)  # làm MỘT lần, lưu lại\n\ndef search(query, k=100, top=3):\n    q = retriever.encode(query, convert_to_tensor=True)\n    hits = util.semantic_search(q, doc_emb, top_k=k)[0]   # bước 1: retrieve\n    pairs = [(query, docs[h[\"corpus_id\"]]) for h in hits]\n    scores = reranker.predict(pairs)                      # bước 2: rerank k cặp\n    ranked = sorted(zip(scores, pairs), key=lambda x: -x[0])\n    return [(float(s), d) for s, (_, d) in ranked[:top]]",
+          "add": [
+            11,
+            13
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Hai model trên học tiếng Anh. Với tiếng Việt, chọn model đa ngữ, ví dụ retriever `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` và reranker `BAAI/bge-reranker-v2-m3`; đọc model card để biết ngôn ngữ đã học."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tâm pháp",
+      "children": [
+        {
+          "c": "Diagram",
+          "title": "Bi-encoder và cross-encoder",
+          "width": 840,
+          "height": 300,
+          "groups": [
+            {
+              "x": 10,
+              "y": 10,
+              "w": 400,
+              "h": 280,
+              "label": "Bi-encoder: mã hóa riêng (2.1, 2.2)",
+              "tone": "info"
+            },
+            {
+              "x": 430,
+              "y": 10,
+              "w": 400,
+              "h": 280,
+              "label": "Cross-encoder: đọc chung (2.3)",
+              "tone": "success"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "q",
+              "x": 110,
+              "y": 70,
+              "label": "Câu hỏi"
+            },
+            {
+              "id": "d",
+              "x": 110,
+              "y": 230,
+              "label": "Trang sách"
+            },
+            {
+              "id": "eq",
+              "x": 310,
+              "y": 70,
+              "label": "Encoder → vector q",
+              "tag": "mỗi truy vấn"
+            },
+            {
+              "id": "ed",
+              "x": 310,
+              "y": 230,
+              "label": "Encoder → vector d",
+              "tag": "làm trước",
+              "style": "ext"
+            },
+            {
+              "id": "cos",
+              "x": 310,
+              "y": 150,
+              "label": "cosine(q, d)",
+              "style": "hub"
+            },
+            {
+              "id": "pair",
+              "x": 630,
+              "y": 70,
+              "label": "Câu hỏi + trang sách",
+              "tag": "[CLS] q [SEP] d"
+            },
+            {
+              "id": "ce",
+              "x": 630,
+              "y": 150,
+              "label": "Transformer",
+              "tag": "attention chéo"
+            },
+            {
+              "id": "sc",
+              "x": 630,
+              "y": 230,
+              "label": "Điểm liên quan",
+              "style": "done"
+            }
+          ],
+          "edges": [
+            {
+              "from": "q",
+              "to": "eq"
+            },
+            {
+              "from": "d",
+              "to": "ed"
+            },
+            {
+              "from": "eq",
+              "to": "cos"
+            },
+            {
+              "from": "ed",
+              "to": "cos"
+            },
+            {
+              "from": "pair",
+              "to": "ce"
+            },
+            {
+              "from": "ce",
+              "to": "sc"
+            }
+          ],
+          "caption": "Bi-encoder: vector tài liệu tính trước, mỗi truy vấn chỉ chạy model 1 lần. Cross-encoder: chữ của câu hỏi “nhìn thấy” chữ của tài liệu (thần niệm quét = attention), nên chấm chính xác hơn, nhưng mỗi cặp phải chạy model 1 lần."
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "",
+            "Bi-encoder (thần thức)",
+            "Cross-encoder (reranker)"
+          ],
+          "rows": [
+            [
+              "Chạy model",
+              "1 lần / truy vấn (+ N lần làm trước cho kho)",
+              "N lần / truy vấn (1 lần mỗi cặp)"
+            ],
+            [
+              "Tính trước được?",
+              "Có: lưu vector cả kho",
+              "Không: điểm phụ thuộc cặp (q, d)"
+            ],
+            [
+              "Độ chính xác đầu danh sách",
+              "Khá",
+              "Cao hơn"
+            ],
+            [
+              "Dùng ở bước",
+              "1. Retrieve: kho → top-k",
+              "2. Rerank: top-k → top-3"
+            ]
+          ]
+        },
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Làm trước (offline)",
+              "text": "Bi-encoder mã hóa cả kho N đoạn, lưu vector (một lần)."
+            },
+            {
+              "title": "Retrieve",
+              "text": "Mã hóa câu hỏi, lấy top-k đoạn có cosine cao nhất (k ≈ 50–100). Mục tiêu: **recall**, đoạn đúng phải lọt vào k."
+            },
+            {
+              "title": "Rerank",
+              "text": "Cross-encoder chấm k cặp (câu hỏi, đoạn). Mục tiêu: **precision**, đoạn đúng lên đầu."
+            },
+            {
+              "title": "Giới hạn",
+              "text": "Reranker chỉ sắp lại những gì retrieve đưa cho. Đoạn đúng nằm ngoài top-k thì reranker không cứu được: khi đó tăng k hoặc sửa retriever."
+            }
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Số đoạn trong kho (N)",
+            "Chỉ cross-encoder: cặp / truy vấn",
+            "Thời gian",
+            "Retrieve + rerank k = 100: cặp / truy vấn",
+            "Thời gian"
+          ],
+          "rows": [
+            [
+              "1.000",
+              "1.000",
+              "0,556 giây",
+              "100",
+              "0,056 giây"
+            ],
+            [
+              "10.000",
+              "10.000",
+              "5,6 giây",
+              "100",
+              "0,056 giây"
+            ],
+            [
+              "100.000",
+              "100.000",
+              "55,6 giây",
+              "100",
+              "0,056 giây"
+            ],
+            [
+              "1.000.000",
+              "1.000.000",
+              "9,3 phút",
+              "100",
+              "0,056 giây"
+            ]
+          ]
+        },
+        {
+          "c": "LineChart",
+          "title": "Thời gian chấm điểm cho một truy vấn",
+          "xLabel": "log₁₀ N (số đoạn trong kho)",
+          "yLabel": "giây",
+          "log": true,
+          "series": [
+            {
+              "label": "Chỉ cross-encoder (N cặp)",
+              "points": [
+                [
+                  3,
+                  0.556
+                ],
+                [
+                  4,
+                  5.556
+                ],
+                [
+                  5,
+                  55.556
+                ],
+                [
+                  6,
+                  555.556
+                ]
+              ]
+            },
+            {
+              "label": "Retrieve + rerank (k = 100)",
+              "points": [
+                [
+                  3,
+                  0.056
+                ],
+                [
+                  4,
+                  0.056
+                ],
+                [
+                  5,
+                  0.056
+                ],
+                [
+                  6,
+                  0.056
+                ]
+              ]
+            }
+          ],
+          "caption": "Tính bằng tốc độ 1.800 cặp/giây của `cross-encoder/ms-marco-MiniLM-L6-v2` trên GPU V100 (model card). Chưa tính 1 lần mã hóa câu hỏi và tìm vector, vốn rất nhanh."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Luyện công",
+      "children": [
+        {
+          "c": "Callout",
+          "tone": "info",
+          "title": "Số minh họa",
+          "text": "Cosine và điểm reranker trong phần này là **số minh họa** (không phải output chạy model thật), đặt sao cho giống hành vi thường gặp. Các chỉ số P@3, MRR và chi phí thì tính thật từ chúng."
+        },
+        {
+          "c": "AlgoTrace",
+          "title": "Ví dụ: rerank 4 quyển cho câu “Lò đan nứt thì vá thế nào?”",
+          "view": "array",
+          "mode": "watch",
+          "cols": 4,
+          "rowLabels": [
+            "Quyển",
+            "cosine",
+            "reranker",
+            "hạng mới"
+          ],
+          "colLabels": [
+            "#1",
+            "#2",
+            "#3",
+            "#4"
+          ],
+          "frames": [
+            {
+              "note": "Thần thức (bi-encoder) trả 4 quyển theo cosine. Quyển cần tìm (“Vá lò nứt”) chỉ đứng thứ 2, sau một quyển nói về hỏa hầu.",
+              "values": [
+                "Hỏa hầu",
+                "Vá lò nứt",
+                "Đá luyện lò",
+                "Lò gặp nước",
+                "0,74",
+                "0,72",
+                "0,70",
+                "0,69",
+                "?",
+                "?",
+                "?",
+                "?",
+                "–",
+                "–",
+                "–",
+                "–"
+              ]
+            },
+            {
+              "note": "Cross-encoder đọc **cùng lúc** câu hỏi và quyển “Hỏa hầu”, chấm -1,8.",
+              "values": [
+                "Hỏa hầu",
+                "Vá lò nứt",
+                "Đá luyện lò",
+                "Lò gặp nước",
+                "0,74",
+                "0,72",
+                "0,70",
+                "0,69",
+                "-1,8",
+                "?",
+                "?",
+                "?",
+                "–",
+                "–",
+                "–",
+                "–"
+              ],
+              "marks": {
+                "0": "current",
+                "8": "current"
+              },
+              "vars": {
+                "cặp đã chấm": "1/4"
+              }
+            },
+            {
+              "note": "Cross-encoder đọc **cùng lúc** câu hỏi và quyển “Vá lò nứt”, chấm 6,9.",
+              "values": [
+                "Hỏa hầu",
+                "Vá lò nứt",
+                "Đá luyện lò",
+                "Lò gặp nước",
+                "0,74",
+                "0,72",
+                "0,70",
+                "0,69",
+                "-1,8",
+                "6,9",
+                "?",
+                "?",
+                "–",
+                "–",
+                "–",
+                "–"
+              ],
+              "marks": {
+                "1": "current",
+                "9": "current"
+              },
+              "vars": {
+                "cặp đã chấm": "2/4"
+              }
+            },
+            {
+              "note": "Cross-encoder đọc **cùng lúc** câu hỏi và quyển “Đá luyện lò”, chấm 0,4.",
+              "values": [
+                "Hỏa hầu",
+                "Vá lò nứt",
+                "Đá luyện lò",
+                "Lò gặp nước",
+                "0,74",
+                "0,72",
+                "0,70",
+                "0,69",
+                "-1,8",
+                "6,9",
+                "0,4",
+                "?",
+                "–",
+                "–",
+                "–",
+                "–"
+              ],
+              "marks": {
+                "2": "current",
+                "10": "current"
+              },
+              "vars": {
+                "cặp đã chấm": "3/4"
+              }
+            },
+            {
+              "note": "Cross-encoder đọc **cùng lúc** câu hỏi và quyển “Lò gặp nước”, chấm 2,3.",
+              "values": [
+                "Hỏa hầu",
+                "Vá lò nứt",
+                "Đá luyện lò",
+                "Lò gặp nước",
+                "0,74",
+                "0,72",
+                "0,70",
+                "0,69",
+                "-1,8",
+                "6,9",
+                "0,4",
+                "2,3",
+                "–",
+                "–",
+                "–",
+                "–"
+              ],
+              "marks": {
+                "3": "current",
+                "11": "current"
+              },
+              "vars": {
+                "cặp đã chấm": "4/4"
+              }
+            },
+            {
+              "note": "Sắp theo điểm reranker: “Vá lò nứt” lên đầu. Chỉ chạy model 4 lần cho 4 cặp, không phải cho cả kho.",
+              "values": [
+                "Hỏa hầu",
+                "Vá lò nứt",
+                "Đá luyện lò",
+                "Lò gặp nước",
+                "0,74",
+                "0,72",
+                "0,70",
+                "0,69",
+                "-1,8",
+                "6,9",
+                "0,4",
+                "2,3",
+                "4",
+                "1",
+                "3",
+                "2"
+              ],
+              "marks": {
+                "1": "found",
+                "13": "found"
+              },
+              "vars": {
+                "thứ tự mới": "Vá lò nứt → Lò gặp nước → Đá luyện lò → Hỏa hầu"
+              }
+            }
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "Mã",
+              "mono": true
+            },
+            "Top-8 của thần thức cho “Bị rết ngàn chân cắn thì giải độc thế nào?”",
+            "cosine",
+            "reranker"
+          ],
+          "rows": [
+            [
+              {
+                "t": "A",
+                "mono": true
+              },
+              "Linh Thú Ký: nuôi rết ngàn chân làm linh thú",
+              "0,71",
+              "-4,0"
+            ],
+            [
+              {
+                "t": "B",
+                "mono": true
+              },
+              "Bách Thảo Giải Độc Kinh, quyển 3: độc của rết và bọ cạp",
+              "0,69",
+              "6,8"
+            ],
+            [
+              {
+                "t": "C",
+                "mono": true
+              },
+              "Giải độc rắn hổ mang",
+              "0,68",
+              "-1,2"
+            ],
+            [
+              {
+                "t": "D",
+                "mono": true
+              },
+              "Rết ngàn chân: hình dạng và nơi ở",
+              "0,66",
+              "-3,4"
+            ],
+            [
+              {
+                "t": "E",
+                "mono": true
+              },
+              "Sơ cứu vết cắn của độc trùng",
+              "0,64",
+              "4,1"
+            ],
+            [
+              {
+                "t": "F",
+                "mono": true
+              },
+              "Thuốc mỡ trị ngứa do sâu róm",
+              "0,63",
+              "-5,1"
+            ],
+            [
+              {
+                "t": "G",
+                "mono": true
+              },
+              "Bắt rết ngàn chân mà không bị cắn",
+              "0,61",
+              "-2,5"
+            ],
+            [
+              {
+                "t": "H",
+                "mono": true
+              },
+              "Bị rết cắn: rửa nước muối, đắp lá khổ sâm",
+              "0,58",
+              "7,9"
+            ]
+          ]
+        },
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm: sắp lại theo điểm reranker",
+          "task": "Cột `#1…#8` là thứ hạng cũ của thần thức. Bấm mã quyển (hàng đầu) theo điểm reranker từ cao xuống thấp.",
+          "view": "array",
+          "mode": "do",
+          "cols": 8,
+          "rowLabels": [
+            "Mã",
+            "cosine",
+            "reranker",
+            "hạng mới"
+          ],
+          "colLabels": [
+            "#1",
+            "#2",
+            "#3",
+            "#4",
+            "#5",
+            "#6",
+            "#7",
+            "#8"
+          ],
+          "frames": [
+            {
+              "note": "Bấm mã quyển theo điểm reranker từ cao xuống thấp.",
+              "values": [
+                "A",
+                "B",
+                "C",
+                "D",
+                "E",
+                "F",
+                "G",
+                "H",
+                "0,71",
+                "0,69",
+                "0,68",
+                "0,66",
+                "0,64",
+                "0,63",
+                "0,61",
+                "0,58",
+                "-4,0",
+                "6,8",
+                "-1,2",
+                "-3,4",
+                "4,1",
+                "-5,1",
+                "-2,5",
+                "7,9",
+                "–",
+                "–",
+                "–",
+                "–",
+                "–",
+                "–",
+                "–",
+                "–"
+              ]
+            },
+            {
+              "note": "Hạng 1: H (7,9), trả lời đúng câu hỏi.",
+              "pick": 7,
+              "values": [
+                "A",
+                "B",
+                "C",
+                "D",
+                "E",
+                "F",
+                "G",
+                "H",
+                "0,71",
+                "0,69",
+                "0,68",
+                "0,66",
+                "0,64",
+                "0,63",
+                "0,61",
+                "0,58",
+                "-4,0",
+                "6,8",
+                "-1,2",
+                "-3,4",
+                "4,1",
+                "-5,1",
+                "-2,5",
+                "7,9",
+                "–",
+                "–",
+                "–",
+                "–",
+                "–",
+                "–",
+                "–",
+                "1"
+              ],
+              "marks": {
+                "7": "current",
+                "31": "current"
+              },
+              "vars": {
+                "thứ tự mới": "H"
+              },
+              "hint": "Tìm ô lớn nhất ở hàng “reranker” trong các quyển chưa xếp hạng (điểm âm vẫn so được: −1,2 > −2,5)."
+            },
+            {
+              "note": "Hạng 2: B (6,8), trả lời đúng câu hỏi.",
+              "pick": 1,
+              "values": [
+                "A",
+                "B",
+                "C",
+                "D",
+                "E",
+                "F",
+                "G",
+                "H",
+                "0,71",
+                "0,69",
+                "0,68",
+                "0,66",
+                "0,64",
+                "0,63",
+                "0,61",
+                "0,58",
+                "-4,0",
+                "6,8",
+                "-1,2",
+                "-3,4",
+                "4,1",
+                "-5,1",
+                "-2,5",
+                "7,9",
+                "–",
+                "2",
+                "–",
+                "–",
+                "–",
+                "–",
+                "–",
+                "1"
+              ],
+              "marks": {
+                "1": "current",
+                "7": "done",
+                "25": "current",
+                "31": "done"
+              },
+              "vars": {
+                "thứ tự mới": "H B"
+              },
+              "hint": "Tìm ô lớn nhất ở hàng “reranker” trong các quyển chưa xếp hạng (điểm âm vẫn so được: −1,2 > −2,5)."
+            },
+            {
+              "note": "Hạng 3: E (4,1), trả lời đúng câu hỏi.",
+              "pick": 4,
+              "values": [
+                "A",
+                "B",
+                "C",
+                "D",
+                "E",
+                "F",
+                "G",
+                "H",
+                "0,71",
+                "0,69",
+                "0,68",
+                "0,66",
+                "0,64",
+                "0,63",
+                "0,61",
+                "0,58",
+                "-4,0",
+                "6,8",
+                "-1,2",
+                "-3,4",
+                "4,1",
+                "-5,1",
+                "-2,5",
+                "7,9",
+                "–",
+                "2",
+                "–",
+                "–",
+                "3",
+                "–",
+                "–",
+                "1"
+              ],
+              "marks": {
+                "1": "done",
+                "4": "current",
+                "7": "done",
+                "25": "done",
+                "28": "current",
+                "31": "done"
+              },
+              "vars": {
+                "thứ tự mới": "H B E"
+              },
+              "hint": "Tìm ô lớn nhất ở hàng “reranker” trong các quyển chưa xếp hạng (điểm âm vẫn so được: −1,2 > −2,5)."
+            },
+            {
+              "note": "Hạng 4: C (-1,2), lạc đề.",
+              "pick": 2,
+              "values": [
+                "A",
+                "B",
+                "C",
+                "D",
+                "E",
+                "F",
+                "G",
+                "H",
+                "0,71",
+                "0,69",
+                "0,68",
+                "0,66",
+                "0,64",
+                "0,63",
+                "0,61",
+                "0,58",
+                "-4,0",
+                "6,8",
+                "-1,2",
+                "-3,4",
+                "4,1",
+                "-5,1",
+                "-2,5",
+                "7,9",
+                "–",
+                "2",
+                "4",
+                "–",
+                "3",
+                "–",
+                "–",
+                "1"
+              ],
+              "marks": {
+                "1": "done",
+                "2": "current",
+                "4": "done",
+                "7": "done",
+                "25": "done",
+                "26": "current",
+                "28": "done",
+                "31": "done"
+              },
+              "vars": {
+                "thứ tự mới": "H B E C"
+              },
+              "hint": "Tìm ô lớn nhất ở hàng “reranker” trong các quyển chưa xếp hạng (điểm âm vẫn so được: −1,2 > −2,5)."
+            },
+            {
+              "note": "Hạng 5: G (-2,5), lạc đề.",
+              "pick": 6,
+              "values": [
+                "A",
+                "B",
+                "C",
+                "D",
+                "E",
+                "F",
+                "G",
+                "H",
+                "0,71",
+                "0,69",
+                "0,68",
+                "0,66",
+                "0,64",
+                "0,63",
+                "0,61",
+                "0,58",
+                "-4,0",
+                "6,8",
+                "-1,2",
+                "-3,4",
+                "4,1",
+                "-5,1",
+                "-2,5",
+                "7,9",
+                "–",
+                "2",
+                "4",
+                "–",
+                "3",
+                "–",
+                "5",
+                "1"
+              ],
+              "marks": {
+                "1": "done",
+                "2": "done",
+                "4": "done",
+                "6": "current",
+                "7": "done",
+                "25": "done",
+                "26": "done",
+                "28": "done",
+                "30": "current",
+                "31": "done"
+              },
+              "vars": {
+                "thứ tự mới": "H B E C G"
+              },
+              "hint": "Tìm ô lớn nhất ở hàng “reranker” trong các quyển chưa xếp hạng (điểm âm vẫn so được: −1,2 > −2,5)."
+            },
+            {
+              "note": "Hạng 6: D (-3,4), lạc đề.",
+              "pick": 3,
+              "values": [
+                "A",
+                "B",
+                "C",
+                "D",
+                "E",
+                "F",
+                "G",
+                "H",
+                "0,71",
+                "0,69",
+                "0,68",
+                "0,66",
+                "0,64",
+                "0,63",
+                "0,61",
+                "0,58",
+                "-4,0",
+                "6,8",
+                "-1,2",
+                "-3,4",
+                "4,1",
+                "-5,1",
+                "-2,5",
+                "7,9",
+                "–",
+                "2",
+                "4",
+                "6",
+                "3",
+                "–",
+                "5",
+                "1"
+              ],
+              "marks": {
+                "1": "done",
+                "2": "done",
+                "3": "current",
+                "4": "done",
+                "6": "done",
+                "7": "done",
+                "25": "done",
+                "26": "done",
+                "27": "current",
+                "28": "done",
+                "30": "done",
+                "31": "done"
+              },
+              "vars": {
+                "thứ tự mới": "H B E C G D"
+              },
+              "hint": "Tìm ô lớn nhất ở hàng “reranker” trong các quyển chưa xếp hạng (điểm âm vẫn so được: −1,2 > −2,5)."
+            },
+            {
+              "note": "Hạng 7: A (-4,0), lạc đề.",
+              "pick": 0,
+              "values": [
+                "A",
+                "B",
+                "C",
+                "D",
+                "E",
+                "F",
+                "G",
+                "H",
+                "0,71",
+                "0,69",
+                "0,68",
+                "0,66",
+                "0,64",
+                "0,63",
+                "0,61",
+                "0,58",
+                "-4,0",
+                "6,8",
+                "-1,2",
+                "-3,4",
+                "4,1",
+                "-5,1",
+                "-2,5",
+                "7,9",
+                "7",
+                "2",
+                "4",
+                "6",
+                "3",
+                "–",
+                "5",
+                "1"
+              ],
+              "marks": {
+                "0": "current",
+                "1": "done",
+                "2": "done",
+                "3": "done",
+                "4": "done",
+                "6": "done",
+                "7": "done",
+                "24": "current",
+                "25": "done",
+                "26": "done",
+                "27": "done",
+                "28": "done",
+                "30": "done",
+                "31": "done"
+              },
+              "vars": {
+                "thứ tự mới": "H B E C G D A"
+              },
+              "hint": "Tìm ô lớn nhất ở hàng “reranker” trong các quyển chưa xếp hạng (điểm âm vẫn so được: −1,2 > −2,5)."
+            },
+            {
+              "note": "Hạng 8: F (-5,1), lạc đề.",
+              "pick": 5,
+              "values": [
+                "A",
+                "B",
+                "C",
+                "D",
+                "E",
+                "F",
+                "G",
+                "H",
+                "0,71",
+                "0,69",
+                "0,68",
+                "0,66",
+                "0,64",
+                "0,63",
+                "0,61",
+                "0,58",
+                "-4,0",
+                "6,8",
+                "-1,2",
+                "-3,4",
+                "4,1",
+                "-5,1",
+                "-2,5",
+                "7,9",
+                "7",
+                "2",
+                "4",
+                "6",
+                "3",
+                "8",
+                "5",
+                "1"
+              ],
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "2": "done",
+                "3": "done",
+                "4": "done",
+                "5": "current",
+                "6": "done",
+                "7": "done",
+                "24": "done",
+                "25": "done",
+                "26": "done",
+                "27": "done",
+                "28": "done",
+                "29": "current",
+                "30": "done",
+                "31": "done"
+              },
+              "vars": {
+                "thứ tự mới": "H B E C G D A F"
+              },
+              "hint": "Tìm ô lớn nhất ở hàng “reranker” trong các quyển chưa xếp hạng (điểm âm vẫn so được: −1,2 > −2,5)."
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Đọc kết quả",
+          "items": [
+            {
+              "q": "Trong 8 quyển có 3 quyển trả lời đúng (B, E, H). Precision@3 (tỉ lệ quyển đúng trong 3 quyển đầu) trước và sau rerank là bao nhiêu?",
+              "choices": [
+                "1/3 → 2/3",
+                "2/3 → 3/3",
+                "1/3 → 3/3",
+                "0 → 1"
+              ],
+              "answer": 2,
+              "why": "Trước: top-3 là A, B, C, chỉ B đúng → 0,33. Sau: H, B, E đều đúng → 1."
+            },
+            {
+              "q": "MRR lấy 1 / (hạng của quyển đúng đầu tiên). MRR trước và sau rerank?",
+              "choices": [
+                "0,33 → 1",
+                "0,5 → 1",
+                "1 → 1",
+                "0,5 → 0,5"
+              ],
+              "answer": 1,
+              "why": "Trước: quyển đúng đầu tiên là B ở hạng 2 → 0,5. Sau: H ở hạng 1 → 1."
+            },
+            {
+              "q": "Tiểu Lục chỉ đọc một quyển. Đưa quyển nào?",
+              "choices": [
+                "H: điểm reranker cao nhất",
+                "A: cosine cao nhất",
+                "B: tên sách có chữ “giải độc”",
+                "Đưa cả 8 quyển"
+              ],
+              "answer": 0,
+              "why": "H chứa đúng việc cần làm (rửa nước muối, đắp lá khổ sâm). Cosine cao của A chỉ vì cùng chủ đề rết."
+            },
+            {
+              "q": "Kho có 1.000.000 đoạn, mỗi ngày 2.000 câu hỏi. Dùng retrieve + rerank với k = 100 thì reranker chấm bao nhiêu cặp mỗi ngày?",
+              "choices": [
+                "100",
+                "2.000.000.000",
+                "1.200.000",
+                "200.000"
+              ],
+              "answer": 3,
+              "why": "2.000 × 100 = 200.000 cặp (≈ 111,1 giây GPU). Chỉ dùng cross-encoder: 2.000 × 1.000.000 = 2.000.000.000 cặp (≈ 12,9 ngày GPU). Bi-encoder mã hóa 1.000.000 đoạn một lần, không phải mỗi ngày."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Khảo hạch",
+      "children": [
+        {
+          "c": "Quiz",
+          "pass": 80,
+          "items": [
+            {
+              "q": "Kho 2 triệu đoạn, phải trả lời trong dưới 1 giây, cần 3 kết quả đầu thật chính xác. Chọn cách nào?",
+              "choices": [
+                "Cross-encoder chấm cả 2 triệu đoạn",
+                "Cross-encoder lấy top-100, bi-encoder chấm lại",
+                "Chỉ bi-encoder, lấy top-3",
+                "Bi-encoder lấy top-100, cross-encoder chấm lại 100 đoạn đó"
+              ],
+              "answer": 3,
+              "why": "Cross-encoder chậm theo số cặp: 2 triệu cặp ≈ 18,5 phút mỗi truy vấn. Bi-encoder chỉ chạy 1 lần cho câu hỏi; 100 cặp rerank ≈ 0,056 giây."
+            },
+            {
+              "q": "Sau khi thêm reranker, câu hỏi về “trị bỏng lửa” vẫn trả sai. Kiểm tra thì quyển đúng đứng hạng 340 trong kết quả của bi-encoder (k = 100). Sửa ở đâu?",
+              "choices": [
+                "Đổi reranker mạnh hơn",
+                "Giảm k xuống 10 cho nhanh",
+                "Tăng k hoặc cải thiện bước retrieve (model embedding tốt hơn, thêm tìm theo từ khóa)",
+                "Tăng ngưỡng điểm reranker"
+              ],
+              "answer": 2,
+              "why": "Reranker chỉ sắp lại 100 đoạn được đưa cho. Quyển đúng không có trong đó thì reranker nào cũng không thấy. Đây là lỗi recall của bước retrieve."
+            },
+            {
+              "q": "Một đồng môn đề xuất: “Tính trước điểm cross-encoder cho cả kho rồi lưu lại, như vector của bi-encoder.” Vì sao không được?",
+              "choices": [
+                "Điểm cross-encoder là số thực, không lưu được",
+                "Điểm phụ thuộc cả cặp (câu hỏi, đoạn); chưa biết câu hỏi thì chưa chấm được",
+                "Cross-encoder không có trên Hub",
+                "Lưu được, chỉ tốn ổ cứng"
+              ],
+              "answer": 1,
+              "why": "Cross-encoder đọc câu hỏi và đoạn cùng lúc. Không có “vector của đoạn” để tính trước; mỗi câu hỏi mới là một loạt cặp mới."
+            },
+            {
+              "q": "Câu hỏi “thuốc nào **không** dùng cho người đang sốt?”. Bi-encoder xếp đầu đoạn “thuốc dùng cho người đang sốt”. Vì sao cross-encoder thường xếp đúng hơn?",
+              "choices": [
+                "Chữ của câu hỏi và của đoạn đi qua attention cùng nhau, nên chữ “không” ảnh hưởng trực tiếp tới điểm của cặp",
+                "Cross-encoder có từ điển phủ định",
+                "Cross-encoder dùng cosine chính xác hơn",
+                "Cross-encoder chạy trên GPU"
+              ],
+              "answer": 0,
+              "why": "Bi-encoder nén mỗi bên thành một vector; hai câu chỉ khác chữ “không” cho ra hai vector rất gần. Cross-encoder so từng chữ của hai bên với nhau."
+            },
+            {
+              "q": "Câu hỏi X: đoạn tốt nhất được 3,2 điểm. Câu hỏi Y: đoạn tốt nhất được 8,5. Kết luận nào đúng?",
+              "choices": [
+                "Đoạn cho Y chắc chắn đúng hơn đoạn cho X",
+                "Điểm càng thấp càng liên quan",
+                "Phải loại X vì dưới 5 điểm",
+                "Điểm (logit) dùng để sắp các đoạn của **cùng** câu hỏi; so giữa hai câu hỏi khác nhau thì không đáng tin"
+              ],
+              "answer": 3,
+              "why": "Model ms-marco được train để xếp hạng đoạn cho một câu hỏi. Muốn dùng ngưỡng tuyệt đối (ví dụ “dưới 0 thì báo không tìm thấy”) phải thử trên dữ liệu của mình trước."
+            },
+            {
+              "q": "Tàng Kinh Các toàn sách tiếng Việt. Đồng môn định dùng `cross-encoder/ms-marco-MiniLM-L6-v2` làm reranker. Nên làm gì trước?",
+              "choices": [
+                "Dùng luôn, model nào cũng hiểu mọi tiếng",
+                "Dịch cả kho sang tiếng Anh trước",
+                "Đọc model card: model này train trên MS MARCO tiếng Anh; chọn reranker đa ngữ (như `BAAI/bge-reranker-v2-m3`) và thử trên vài chục câu hỏi thật",
+                "Bỏ reranker, chỉ dùng bi-encoder"
+              ],
+              "answer": 2,
+              "why": "Ngôn ngữ train nằm trên model card. Chọn model đúng ngôn ngữ rồi đo P@3 / MRR trên mẫu câu hỏi của chính mình."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Hai bước",
+              "text": "Retrieve (bi-encoder, nhanh, lo recall) → rerank (cross-encoder, chậm, lo precision ở đầu danh sách)."
+            },
+            {
+              "title": "Cross-encoder đọc cặp",
+              "text": "Câu hỏi và tài liệu đi qua model cùng lúc, nên chấm chính xác hơn; nhưng không tính trước được, mỗi cặp một lần chạy."
+            },
+            {
+              "title": "Chi phí theo số cặp",
+              "text": "k = 100 cặp mỗi truy vấn thay vì N. Với 1.800 cặp/giây: 1 triệu cặp ≈ 9,3 phút, 100 cặp ≈ 0,056 giây."
+            },
+            {
+              "title": "Reranker không cứu được recall",
+              "text": "Đoạn đúng không lọt top-k thì sửa bước retrieve hoặc tăng k. Đo bằng P@k, MRR trên câu hỏi thật."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": [
+            "Nguồn: trang task [Text Ranking](https://huggingface.co/tasks/text-ranking); model card [cross-encoder/ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) (ví dụ Berlin, tốc độ 1800 docs/giây trên V100); [Retrieve & Re-Rank](https://sbert.net/examples/sentence_transformer/applications/retrieve_rerank/README.html) của Sentence Transformers.",
+            "Cosine, điểm reranker của 12 quyển trong phần Luyện công là số minh họa."
+          ]
+        }
+      ]
+    }
+  ]
+}
