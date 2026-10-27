@@ -7,11 +7,11 @@
       "title": "Kiếp nạn",
       "lines": [
         {
-          "text": "Nhờ thần thức (bài 2.1), Trần Tuấn tìm ra ngay quyển “Bách Thảo Giải Độc Kinh”. Tiểu Lục, đệ tử Dược Phòng, ôm quyển sách mà mặt méo xệch."
+          "text": "Hôm trước Tiểu Mộc ôm quyển “Giải xà độc” 300 trang tới hỏi đoạn trị vết cắn nằm ở trang nào. Hôm nay lại một ca mới: thần thức (bài 2.1) tìm ra ngay “Bách Thảo Giải Độc Kinh”, và Tiểu Mộc lại ôm sách mà mặt méo xệch."
         },
         {
-          "who": "Tiểu Lục",
-          "text": "Sách dày 300 trang. Bạn đồng môn bị rết cắn đang chờ, đệ tử chỉ cần biết: đắp lá gì?"
+          "who": "Tiểu Mộc",
+          "text": "Lại một quyển 300 trang! Bạn đồng môn bị rết cắn đang chờ, đệ tử chỉ cần biết: đắp lá gì?"
         },
         {
           "who": "Trần Tuấn",
@@ -534,7 +534,7 @@
               "why": "Model distil…-squad train trên SQuAD 1.1, nơi câu nào cũng có đáp án, nên nó luôn chọn một span. SQuAD 2.0 có gần nửa số câu không có đáp án; model học đẩy điểm vào [CLS]."
             },
             {
-              "q": "Tiểu Lục đưa nguyên quyển 300 trang làm context. Chuyện gì xảy ra và nên làm gì?",
+              "q": "Tiểu Mộc đưa nguyên quyển 300 trang làm context. Chuyện gì xảy ra và nên làm gì?",
               "choices": [
                 "Model đọc một lần là xong",
                 "Tăng `max_answer_len` lên 300",

@@ -7,15 +7,15 @@
       "title": "Kiếp nạn",
       "lines": [
         {
-          "text": "Tàng Kinh Các. Thần thức tìm kiếm (embedding, bài 2.1) và việc gom câu hỏi trùng (bài 2.2) đã giúp Trần Tuấn trả lời nhanh gấp mười."
+          "text": "Tàng Kinh Các. Hôm trước tìm top-10 cho câu “Bị rắn cắn thì làm gì?”, thần thức xếp “Xà độc bí lục”, quyển chép sai phương thuốc, đứng thứ ba. Trần Tuấn chưa hết lo thì Tiểu Mộc của Dược Đường lại chạy tới."
         },
         {
-          "who": "Tiểu Lục",
+          "who": "Tiểu Mộc",
           "text": "Thủ thư ơi, đệ tử bị rết ngàn chân cắn, giải độc thế nào? Top-10 thần thức đưa ra, quyển đầu dạy… nuôi rết làm linh thú!"
         },
         {
           "who": "Trần Tuấn",
-          "text": "Mười quyển này đều “gần” câu hỏi, nhưng gần về chủ đề rết, không phải về chuyện giải độc. Quyển có lá thuốc lại đứng cuối."
+          "text": "Lần trước là rắn, lần này là rết. Mười quyển đều “gần” câu hỏi, nhưng gần về chủ đề rết, không phải về chuyện giải độc. Quyển có lá thuốc lại đứng cuối."
         },
         {
           "who": "Trưởng lão Vân Hạc",
@@ -1139,7 +1139,7 @@
               "why": "Trước: quyển đúng đầu tiên là B ở hạng 2 → 0,5. Sau: H ở hạng 1 → 1."
             },
             {
-              "q": "Tiểu Lục chỉ đọc một quyển. Đưa quyển nào?",
+              "q": "Tiểu Mộc chỉ đọc một quyển. Đưa quyển nào?",
               "choices": [
                 "H: điểm reranker cao nhất",
                 "A: cosine cao nhất",
