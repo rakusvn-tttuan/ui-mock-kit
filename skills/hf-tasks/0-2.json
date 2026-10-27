@@ -1,0 +1,654 @@
+{
+  "title": "Phù văn: token & tokenizer",
+  "summary": "Đan lô (GPU) chỉ đọc số: tokenizer cắt chữ thành token, tra mỗi token ra một id; cách cắt quyết định độ dài chuỗi và vì sao tiếng Việt tốn token hơn.",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Kiếp nạn: đan lô không biết chữ",
+      "lines": [
+        {
+          "text": "Ngày đầu ở **Tàng Kinh Các**. Trưởng lão Vân Hạc đưa Trần Tuấn một lá thư, chỉ vào chiếc **đan lô** (GPU) đang đỏ lửa giữa phòng."
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Đưa thư cho đan lô đọc."
+        },
+        {
+          "text": "Trần Tuấn đặt lá thư vào. Đan lô im lặng, lửa không đổi màu."
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Sao nó không phản ứng gì?"
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Đan lô chỉ nuốt số. Ta có chữ trong tay, cần đổi thành gì?"
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Thành số... Đánh số từng chữ cái? Hay đánh số cả từ, như mục lục?"
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Từng chữ cái thì lá thư dài gấp năm. Cả từ thì gặp tên một trấn lạ là bó tay. Khắc thế nào cho vừa ngắn, vừa không sót?"
+        }
+      ]
+    },
+    {
+      "c": "Callout",
+      "tone": "warn",
+      "title": "Vấn đề thật",
+      "text": [
+        "Model chỉ nhận dãy số nguyên. Trước khi chạy, văn bản phải được cắt thành mảnh (**token**) và mỗi mảnh tra ra một số (**id**) trong một bảng từ vựng cố định (**vocab**).",
+        "Cách cắt quyết định hai thứ: chuỗi dài bao nhiêu (càng dài càng chậm, càng dễ chạm giới hạn 512 token của BERT) và từ lạ có bị biến thành `[UNK]` (không rõ) hay không."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Công pháp: Tokenizer",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Tokenizer không phải một task riêng trên trang [Tasks](https://huggingface.co/tasks): nó là bước đầu của **mọi** task văn bản. Ẩn dụ của sách: token = **phù văn**, tokenizer = người khắc phù văn. Mỗi model có tokenizer riêng, lưu cùng repo (`tokenizer.json`, `vocab.txt`): model nào thì dùng tokenizer của đúng model đó."
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Chiều",
+            "Input",
+            "Output"
+          ],
+          "rows": [
+            [
+              "encode (`tokenizer(text)`)",
+              "chuỗi văn bản",
+              "`input_ids`: dãy id; `attention_mask`: 1 = token thật, 0 = đệm"
+            ],
+            [
+              "decode (`tokenizer.decode(ids)`)",
+              "dãy id",
+              "chuỗi văn bản (đã chuẩn hoá: ví dụ viết thường)"
+            ]
+          ]
+        },
+        {
+          "c": "Code",
+          "file": "phu_van.py",
+          "code": "from transformers import AutoTokenizer\n\ntok = AutoTokenizer.from_pretrained(\"distilbert/distilbert-base-uncased-finetuned-sst-2-english\")\nenc = tok(\"Tran Tuan reads the scrolls of Thanh Van Sect.\")\nprint(enc[\"input_ids\"])\n# [101, 25283, 10722, 2319, 9631, 1996, 23074, 1997, 2084, 2232, 3158, 17831, 1012, 102]\nprint(tok.convert_ids_to_tokens(enc[\"input_ids\"]))\n# ['[CLS]', 'tran', 'tu', '##an', 'reads', 'the', 'scrolls', 'of', 'than', '##h', 'van', 'sect', '.', '[SEP]']\n\nbatch = tok([\"Tran Tuan reads.\", \"This elixir is wonderful!\"], padding=True)\nprint(batch[\"input_ids\"])\n# [[101, 25283, 10722, 2319, 9631, 1012, 102, 0, 0], [101, 2023, 12005, 9048, 2099, 2003, 6919, 999, 102]]\nprint(batch[\"attention_mask\"])\n# [[1, 1, 1, 1, 1, 1, 1, 0, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1]]"
+        },
+        {
+          "c": "Prose",
+          "text": "Output trên được tính bằng chính file `tokenizer.json` của model này (chạy qua tokenizers.js, cùng thuật toán với thư viện Python).",
+          "note": true
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tâm pháp",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Ba cách khắc phù văn cho cùng câu `Tran Tuan reads the scrolls of Thanh Van Sect.`:"
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Cắt theo",
+            "Số mảnh",
+            "Vocab cần",
+            "Gặp từ lạ"
+          ],
+          "rows": [
+            [
+              "ký tự",
+              "46",
+              "nhỏ (vài trăm)",
+              "không bao giờ lạ, nhưng chuỗi rất dài"
+            ],
+            [
+              "từ",
+              "10",
+              "rất lớn (mọi từ, mọi tên riêng)",
+              "thành `[UNK]`: mất thông tin"
+            ],
+            [
+              {
+                "t": "subword (token)",
+                "tone": "success"
+              },
+              "12",
+              "vừa phải (30.522 với model này)",
+              "cắt thành mảnh quen: `tuan` → `tu` `##an`"
+            ]
+          ]
+        },
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Chuẩn hoá (normalize)",
+              "text": "Model `uncased` viết thường và **bỏ dấu**: `Tran Tuan` → `tran tuan`. Với tiếng Việt, bỏ dấu là mất nghĩa (xem phần Luyện công)."
+            },
+            {
+              "title": "Tách sơ bộ (pre-tokenize)",
+              "text": "Tách theo khoảng trắng và dấu câu: `tran` `tuan` `reads` … `sect` `.`"
+            },
+            {
+              "title": "Cắt subword theo vocab",
+              "text": "WordPiece lấy mảnh dài nhất có trong vocab, từ trái sang. Mảnh nối tiếp mang tiền tố `##`.",
+              "code": "tuan  → tu ##an\nthanh → than ##h"
+            },
+            {
+              "title": "Thêm token đặc biệt, tra id",
+              "text": "`[CLS]` ở đầu, `[SEP]` ở cuối, rồi tra từng token ra id.",
+              "code": "[CLS]=101 tran=25283 tu=10722 ##an=2319 reads=9631 the=1996 scrolls=23074 of=1997 than=2084 ##h=2232 van=3158 sect=17831 .=1012 [SEP]=102"
+            },
+            {
+              "title": "Đệm khi chạy theo lô (padding)",
+              "text": "Các câu trong một lô phải dài bằng nhau: câu ngắn được thêm `[PAD]` (id 0) và `attention_mask` = 0 ở đó để model bỏ qua.",
+              "code": "input_ids      [101,25283,10722,2319,9631,1012,102,0,0]\nattention_mask [1,1,1,1,1,1,1,0,0]"
+            }
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Token đặc biệt",
+            {
+              "label": "id",
+              "mono": true
+            },
+            "Dùng để"
+          ],
+          "rows": [
+            [
+              "`[CLS]`",
+              "101",
+              "đầu câu; vector ở vị trí này dùng để phân loại cả câu"
+            ],
+            [
+              "`[SEP]`",
+              "102",
+              "cuối câu, ngăn cách hai câu"
+            ],
+            [
+              "`[PAD]`",
+              "0",
+              "đệm cho bằng độ dài"
+            ],
+            [
+              "`[UNK]`",
+              "100",
+              "mảnh không có trong vocab"
+            ],
+            [
+              "`[MASK]`",
+              "103",
+              "ô bị che, model đoán lại (task Fill-Mask)"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "id trên của vocab BERT/DistilBERT `uncased`. Model khác có token và id khác (RoBERTa dùng `<s>` `</s>` `<pad>`).",
+          "note": true
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Thuật toán",
+            "Học vocab thế nào",
+            "Dấu hiệu nhận ra",
+            "Model dùng"
+          ],
+          "rows": [
+            [
+              "BPE (byte-level)",
+              "Từ ký tự (hoặc byte), gộp dần cặp kề nhau **xuất hiện nhiều nhất**",
+              "`Ġ` = có khoảng trắng phía trước",
+              "GPT-2, RoBERTa, Qwen"
+            ],
+            [
+              "WordPiece",
+              "Cũng gộp cặp, nhưng chọn cặp làm tăng xác suất của corpus nhiều nhất",
+              "`##` = nối vào mảnh trước",
+              "BERT, DistilBERT"
+            ],
+            [
+              "Unigram (SentencePiece)",
+              "Bắt đầu từ vocab rất lớn, bỏ dần mảnh ít có ích",
+              "`▁` = đầu một từ",
+              "XLM-R, T5"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Luyện công",
+      "children": [
+        {
+          "c": "Part",
+          "label": "BPE học vocab thế nào",
+          "children": [
+            {
+              "c": "Prose",
+              "text": "Bắt đầu từ từng ký tự. Lặp lại: đếm mọi cặp token kề nhau trong từng từ, gộp cặp **nhiều nhất** thành một token mới, ghi lại phép gộp. Hoà thì lấy cặp xuất hiện trước. Dưới đây là một cài đặt BPE đầy đủ chạy trên đúng một câu (BPE thật chạy trên hàng triệu câu, dừng khi vocab đủ cỡ, ví dụ 50.000)."
+            },
+            {
+              "c": "AlgoTrace",
+              "view": "array",
+              "cols": 5,
+              "title": "Làm mẫu: BPE trên một câu",
+              "task": "Câu: `Linh thạch linh dược nuôi linh căn, linh căn sinh linh lực.`. Bảng chỉ hiện các cặp xuất hiện từ 2 lần, theo thứ tự gặp trong câu.",
+              "frames": [
+                {
+                  "note": "Bước 1: đếm các cặp kề nhau. Nhiều nhất là **i+n** (6 lần), hoà với 1 cặp khác nên lấy cặp đứng trước → gộp thành phù văn mới `in`.",
+                  "values": [
+                    "l+i ×5",
+                    "i+n ×6",
+                    "n+h ×6",
+                    "c+ă ×2",
+                    "ă+n ×2"
+                  ],
+                  "marks": {
+                    "1": "found"
+                  },
+                  "vars": {
+                    "đang có": "l|i|n|h t|h|ạ|c|h l|i|n|h d|ư|ợ|c n|u|ô|i l|i|n|h c|ă|n l|i|n|h c|ă|n s|i|n|h l|i|n|h l|ự|c",
+                    "số token": 46,
+                    "đã gộp": "—"
+                  }
+                },
+                {
+                  "note": "Bước 2: đếm các cặp kề nhau. Nhiều nhất là **in+h** (6 lần) → gộp thành phù văn mới `inh`.",
+                  "values": [
+                    "l+in ×5",
+                    "in+h ×6",
+                    "c+ă ×2",
+                    "ă+n ×2"
+                  ],
+                  "marks": {
+                    "1": "found"
+                  },
+                  "vars": {
+                    "đang có": "l|in|h t|h|ạ|c|h l|in|h d|ư|ợ|c n|u|ô|i l|in|h c|ă|n l|in|h c|ă|n s|in|h l|in|h l|ự|c",
+                    "số token": 40,
+                    "đã gộp": "in"
+                  }
+                },
+                {
+                  "note": "Bước 3: đếm các cặp kề nhau. Nhiều nhất là **l+inh** (5 lần) → gộp thành phù văn mới `linh`.",
+                  "values": [
+                    "l+inh ×5",
+                    "c+ă ×2",
+                    "ă+n ×2"
+                  ],
+                  "marks": {
+                    "0": "found"
+                  },
+                  "vars": {
+                    "đang có": "l|inh t|h|ạ|c|h l|inh d|ư|ợ|c n|u|ô|i l|inh c|ă|n l|inh c|ă|n s|inh l|inh l|ự|c",
+                    "số token": 34,
+                    "đã gộp": "in, inh"
+                  }
+                },
+                {
+                  "note": "Bước 4: đếm các cặp kề nhau. Nhiều nhất là **c+ă** (2 lần), hoà với 1 cặp khác nên lấy cặp đứng trước → gộp thành phù văn mới `că`.",
+                  "values": [
+                    "c+ă ×2",
+                    "ă+n ×2"
+                  ],
+                  "marks": {
+                    "0": "found"
+                  },
+                  "vars": {
+                    "đang có": "linh t|h|ạ|c|h linh d|ư|ợ|c n|u|ô|i linh c|ă|n linh c|ă|n s|inh linh l|ự|c",
+                    "số token": 29,
+                    "đã gộp": "in, inh, linh"
+                  }
+                },
+                {
+                  "note": "Bước 5: đếm các cặp kề nhau. Nhiều nhất là **că+n** (2 lần) → gộp thành phù văn mới `căn`.",
+                  "values": [
+                    "că+n ×2"
+                  ],
+                  "marks": {
+                    "0": "found"
+                  },
+                  "vars": {
+                    "đang có": "linh t|h|ạ|c|h linh d|ư|ợ|c n|u|ô|i linh că|n linh că|n s|inh linh l|ự|c",
+                    "số token": 27,
+                    "đã gộp": "in, inh, linh, că"
+                  }
+                },
+                {
+                  "note": "Sau 5 lần gộp: câu còn **25** token (lúc đầu 46 ký tự). Bảng từ vựng có thêm `in`, `inh`, `linh`, `că`, `căn`.",
+                  "values": [
+                    "(hết cặp ≥ 2 lần)"
+                  ],
+                  "vars": {
+                    "đang có": "linh t|h|ạ|c|h linh d|ư|ợ|c n|u|ô|i linh căn linh căn s|inh linh l|ự|c",
+                    "số token": 25,
+                    "đã gộp": "in, inh, linh, că, căn"
+                  }
+                }
+              ]
+            },
+            {
+              "c": "AlgoTrace",
+              "view": "array",
+              "cols": 5,
+              "mode": "do",
+              "title": "Tự làm: chọn cặp gộp",
+              "task": "Câu: `Thanh Khê trấn nhỏ, thanh danh nhỏ, nhưng thanh niên trấn Thanh Khê tinh anh.`. Mỗi bước, bấm vào cặp mà BPE sẽ gộp.",
+              "frames": [
+                {
+                  "note": "Câu có 60 ký tự (bỏ khoảng trắng, dấu câu). Bấm cặp sẽ được gộp đầu tiên.",
+                  "values": [
+                    "t+h ×4",
+                    "h+a ×4",
+                    "a+n ×6",
+                    "n+h ×10",
+                    "k+h ×2",
+                    "h+ê ×2",
+                    "t+r ×2",
+                    "r+ấ ×2",
+                    "ấ+n ×2",
+                    "h+ỏ ×2"
+                  ],
+                  "vars": {
+                    "đang có": "t|h|a|n|h k|h|ê t|r|ấ|n n|h|ỏ t|h|a|n|h d|a|n|h n|h|ỏ n|h|ư|n|g t|h|a|n|h n|i|ê|n t|r|ấ|n t|h|a|n|h k|h|ê t|i|n|h a|n|h",
+                    "số token": 60,
+                    "đã gộp": "—"
+                  }
+                },
+                {
+                  "note": "Đúng: gộp **n+h** → `nh` (10 lần). Còn 50 token. Bấm cặp gộp tiếp theo.",
+                  "pick": 3,
+                  "values": [
+                    "t+h ×4",
+                    "h+a ×4",
+                    "a+nh ×6",
+                    "k+h ×2",
+                    "h+ê ×2",
+                    "t+r ×2",
+                    "r+ấ ×2",
+                    "ấ+n ×2",
+                    "nh+ỏ ×2"
+                  ],
+                  "vars": {
+                    "đang có": "t|h|a|nh k|h|ê t|r|ấ|n nh|ỏ t|h|a|nh d|a|nh nh|ỏ nh|ư|n|g t|h|a|nh n|i|ê|n t|r|ấ|n t|h|a|nh k|h|ê t|i|nh a|nh",
+                    "số token": 50,
+                    "đã gộp": "nh"
+                  },
+                  "hint": "Chọn ô có số lần lớn nhất; hoà thì lấy ô đứng trước (cặp xuất hiện trước trong câu)."
+                },
+                {
+                  "note": "Đúng: gộp **a+nh** → `anh` (6 lần). Còn 44 token. Bấm cặp gộp tiếp theo.",
+                  "pick": 2,
+                  "values": [
+                    "t+h ×4",
+                    "h+anh ×4",
+                    "k+h ×2",
+                    "h+ê ×2",
+                    "t+r ×2",
+                    "r+ấ ×2",
+                    "ấ+n ×2",
+                    "nh+ỏ ×2"
+                  ],
+                  "vars": {
+                    "đang có": "t|h|anh k|h|ê t|r|ấ|n nh|ỏ t|h|anh d|anh nh|ỏ nh|ư|n|g t|h|anh n|i|ê|n t|r|ấ|n t|h|anh k|h|ê t|i|nh anh",
+                    "số token": 44,
+                    "đã gộp": "nh, anh"
+                  },
+                  "hint": "Chọn ô có số lần lớn nhất; hoà thì lấy ô đứng trước (cặp xuất hiện trước trong câu)."
+                },
+                {
+                  "note": "Đúng: gộp **t+h** → `th` (4 lần). Còn 40 token. Bấm cặp gộp tiếp theo.",
+                  "pick": 0,
+                  "values": [
+                    "th+anh ×4",
+                    "k+h ×2",
+                    "h+ê ×2",
+                    "t+r ×2",
+                    "r+ấ ×2",
+                    "ấ+n ×2",
+                    "nh+ỏ ×2"
+                  ],
+                  "vars": {
+                    "đang có": "th|anh k|h|ê t|r|ấ|n nh|ỏ th|anh d|anh nh|ỏ nh|ư|n|g th|anh n|i|ê|n t|r|ấ|n th|anh k|h|ê t|i|nh anh",
+                    "số token": 40,
+                    "đã gộp": "nh, anh, th"
+                  },
+                  "hint": "Chọn ô có số lần lớn nhất; hoà thì lấy ô đứng trước (cặp xuất hiện trước trong câu)."
+                },
+                {
+                  "note": "Đúng: gộp **th+anh** → `thanh` (4 lần). Còn 36 token. Xong 4 lần gộp: từ 60 xuống 36 token. Các cặp còn lại chỉ xuất hiện 2 lần và hoà nhau rất nhiều: BPE thật chạy trên hàng triệu câu nên ít khi hoà.",
+                  "pick": 0,
+                  "values": [
+                    "k+h ×2",
+                    "h+ê ×2",
+                    "t+r ×2",
+                    "r+ấ ×2",
+                    "ấ+n ×2",
+                    "nh+ỏ ×2"
+                  ],
+                  "vars": {
+                    "đang có": "thanh k|h|ê t|r|ấ|n nh|ỏ thanh d|anh nh|ỏ nh|ư|n|g thanh n|i|ê|n t|r|ấ|n thanh k|h|ê t|i|nh anh",
+                    "số token": 36,
+                    "đã gộp": "nh, anh, th, thanh"
+                  },
+                  "hint": "Chọn ô có số lần lớn nhất; hoà thì lấy ô đứng trước (cặp xuất hiện trước trong câu)."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "Đếm phù văn: tiếng Anh và tiếng Việt",
+          "children": [
+            {
+              "c": "Prose",
+              "text": "Hai cặp câu cùng nghĩa (`Thầy giáo già dặn học trò đọc hết mọi cuốn sách trong thư viện trước kỳ thi.` / `Đêm qua trời mưa rất to và nước sông tràn vào ruộng lúa.` và bản tiếng Anh), đếm token bằng tokenizer thật của từng model (không tính token đặc biệt):"
+            },
+            {
+              "c": "Table",
+              "cols": [
+                {
+                  "label": "Tokenizer",
+                  "mono": true
+                },
+                "Kiểu",
+                "Tiếng Anh",
+                "Tiếng Việt",
+                "Việt / Anh"
+              ],
+              "rows": [
+                [
+                  "openai-community/gpt2",
+                  "byte-level BPE · GPT-2, gần như chỉ học tiếng Anh",
+                  "31",
+                  "121",
+                  {
+                    "t": "×3,90",
+                    "tone": "danger"
+                  }
+                ],
+                [
+                  "google-bert/bert-base-uncased",
+                  "WordPiece, bỏ dấu · BERT tiếng Anh",
+                  "30",
+                  "52",
+                  {
+                    "t": "×1,73",
+                    "tone": "warn"
+                  }
+                ],
+                [
+                  "google-bert/bert-base-multilingual-cased",
+                  "WordPiece · BERT 104 ngôn ngữ",
+                  "33",
+                  "40",
+                  {
+                    "t": "×1,21",
+                    "tone": "success"
+                  }
+                ],
+                [
+                  "FacebookAI/xlm-roberta-base",
+                  "SentencePiece (Unigram) · XLM-R 100 ngôn ngữ",
+                  "36",
+                  "38",
+                  {
+                    "t": "×1,06",
+                    "tone": "success"
+                  }
+                ],
+                [
+                  "Qwen/Qwen2.5-0.5B",
+                  "byte-level BPE · LLM đa ngôn ngữ đời mới",
+                  "31",
+                  "39",
+                  {
+                    "t": "×1,26",
+                    "tone": "success"
+                  }
+                ]
+              ]
+            },
+            {
+              "c": "Code",
+              "file": "Đêm qua trời mưa rất to và nước sông tràn vào ruộng lúa.",
+              "code": "# gpt2: 48 token\n[\"Ä\",\"Ĳ\",\"Ãª\",\"m\",\"Ġqu\",\"a\",\"Ġtr\",\"á\",\"»\",\"Ŀ\",\"i\",\"Ġm\",\"Æ\",\"°\",\"a\",\"Ġr\",\"á\",\"º\",\"¥\",\"t\",\"Ġto\",\"Ġv\",\"Ãł\",\"Ġn\",\"Æ\",\"°\",\"á\",\"»\",\"Ľ\",\"c\",\"Ġs\",\"Ã´\",\"ng\",\"Ġtr\",\"Ãł\",\"n\",\"Ġv\",\"Ãł\",\"o\",\"Ġru\",\"á\",\"»\",\"Ļ\",\"ng\",\"Ġl\",\"Ãº\",\"a\",\".\"]\n# xlm-roberta-base: 18 token\n[\"▁Đ\",\"êm\",\"▁qua\",\"▁trời\",\"▁mưa\",\"▁rất\",\"▁to\",\"▁và\",\"▁nước\",\"▁sông\",\"▁tràn\",\"▁vào\",\"▁ru\",\"ộ\",\"ng\",\"▁lú\",\"a\",\".\"]\n# bert-base-uncased với \"ma má mà mả mã mạ\":\n[\"ma\",\"ma\",\"ma\",\"ma\",\"ma\",\"ma\"]"
+            },
+            {
+              "c": "Callout",
+              "tone": "info",
+              "title": "Vì sao tiếng Việt tốn token hơn",
+              "text": [
+                "**Vocab học từ corpus gì thì giỏi chữ đó.** GPT-2 học gần như toàn tiếng Anh: chữ có dấu không có trong vocab, nên bị cắt thành từng **byte** UTF-8 (`ư` = 2 byte, `ộ` = 3 byte). Hai câu tiếng Việt trên có 133 ký tự nhưng 177 byte, và tốn gấp 3,9 lần token so với tiếng Anh.",
+                "`bert-base-uncased` không tốn nhiều token bằng, nhưng **bỏ dấu**: `ma má mà mả mã mạ` thành sáu chữ `ma` giống hệt. Ít token mà mất nghĩa.",
+                "Tokenizer đa ngôn ngữ (XLM-R, mBERT, Qwen2.5) có sẵn nhiều âm tiết tiếng Việt nên gần ngang tiếng Anh. Token nhiều hơn nghĩa là chậm hơn, tốn tiền hơn (API tính theo token) và lá thư dài sớm chạm giới hạn độ dài của model."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Khảo hạch",
+      "children": [
+        {
+          "c": "Quiz",
+          "pass": 80,
+          "title": "Khảo hạch phù văn",
+          "items": [
+            {
+              "q": "Trần Tuấn tải model `FacebookAI/xlm-roberta-base` nhưng lười tải tokenizer, dùng luôn tokenizer của `bert-base-uncased` có sẵn. Chuyện gì xảy ra?",
+              "choices": [
+                "Báo lỗi ngay khi chạy",
+                "Chạy được nhưng output vô nghĩa: id 101 với BERT là `[CLS]`, với XLM-R là một mảnh chữ khác",
+                "Chạy đúng vì tokenizer nào cũng ra cùng id",
+                "Chỉ chậm hơn một chút"
+              ],
+              "answer": 1,
+              "why": "id chỉ có nghĩa trong vocab đã sinh ra nó. Model nhận số hợp lệ nên thường không báo lỗi, nhưng đọc sai hết. Luôn tải tokenizer và model từ cùng một checkpoint."
+            },
+            {
+              "q": "Thư Phòng cần phân loại thư tiếng Việt: `ma` (ma quỷ) và `má` (mẹ) phải khác nhau. Tokenizer nào **không** dùng được?",
+              "choices": [
+                "`bert-base-multilingual-cased`",
+                "`bert-base-uncased`",
+                "`Qwen/Qwen2.5-0.5B`",
+                "`xlm-roberta-base`"
+              ],
+              "answer": 1,
+              "why": "Model `uncased` bỏ dấu khi chuẩn hoá: `ma`, `má`, `mà`… đều thành `ma` trước khi model kịp nhìn thấy."
+            },
+            {
+              "q": "BPE đang ở bảng đếm: `t+h ×3`, `n+h ×5`, `a+n ×2`, `i+nh ×5`. Cặp nào được gộp tiếp?",
+              "choices": [
+                "`i+nh`",
+                "`a+n`",
+                "`t+h`",
+                "`n+h`"
+              ],
+              "answer": 3,
+              "why": "`n+h` và `i+nh` cùng 5 lần, hoà thì lấy cặp đứng trước: `n+h`."
+            },
+            {
+              "q": "Một lá thư tiếng Anh dài 400 token với tokenizer GPT-2. Bản dịch tiếng Việt cùng nội dung, cùng tokenizer, khoảng bao nhiêu token (theo bảng đo ở trên)?",
+              "choices": [
+                "khoảng 1600",
+                "khoảng 100, vì tiếng Việt ngắn hơn",
+                "khoảng 400",
+                "khoảng 500"
+              ],
+              "answer": 0,
+              "why": "Bảng đo cho tỉ lệ ×3,90 với GPT-2. Model giới hạn 1.024 token như GPT-2 sẽ không nhận hết bản tiếng Việt."
+            },
+            {
+              "q": "Chạy theo lô hai câu dài 4 và 9 token. Câu ngắn được đệm 5 `[PAD]`. Điều gì giữ cho 5 ô đệm không làm sai kết quả?",
+              "choices": [
+                "Không gì cả, kết quả sai lệch nhẹ là bình thường",
+                "`[SEP]` chặn chúng lại",
+                "`attention_mask` = 0 ở các ô đó, model bỏ qua chúng",
+                "Model tự nhận ra id 0"
+              ],
+              "answer": 2,
+              "why": "`attention_mask` đánh dấu 1 = token thật, 0 = đệm. Quên truyền `attention_mask` là lỗi hay gặp khi tự gọi model."
+            },
+            {
+              "q": "Tên trấn `Thanh Khe` bị `bert-base-uncased` cắt thành `than ##h k ##he`. Điều này nói gì?",
+              "choices": [
+                "Phải thêm `Thanh Khe` vào vocab thì mới chạy được",
+                "Tokenizer hỏng, cần báo lỗi",
+                "Từ không có trong vocab nên được ghép từ mảnh quen, `##` là mảnh nối vào mảnh trước; không thành `[UNK]`",
+                "Model sẽ hiểu `Thanh` là `than` (than đá)"
+              ],
+              "answer": 2,
+              "why": "Đây là lợi thế của subword: tên lạ vẫn khắc được bằng mảnh nhỏ. Nghĩa của nó do model học từ ngữ cảnh, không chỉ từ từng mảnh."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Chữ → token → id",
+              "text": "Model chỉ thấy id. Tokenizer và model là một cặp: tải cùng checkpoint."
+            },
+            {
+              "title": "Subword là thế cân bằng",
+              "text": "Ngắn hơn cắt ký tự, không sót như cắt cả từ. BPE gộp cặp nhiều nhất; WordPiece dùng `##`; Unigram dùng `▁`."
+            },
+            {
+              "title": "Token đặc biệt và mask",
+              "text": "`[CLS]` `[SEP]` `[PAD]`; `attention_mask` = 0 ở ô đệm."
+            },
+            {
+              "title": "Tiếng Việt: xem tokenizer trước",
+              "text": "Đếm token thử trên văn bản của mình. Tránh model `uncased` và tokenizer chỉ học tiếng Anh."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Nguồn: [Summary of the tokenizers](https://huggingface.co/docs/transformers/tokenizer_summary), [LLM Course chương 6](https://huggingface.co/learn/llm-course/chapter6/1), model card [bert-base-uncased](https://huggingface.co/google-bert/bert-base-uncased) (bản uncased bỏ dấu). Mọi số token, id và bước BPE trong bài được tính bằng script với `tokenizer.json` thật của từng model và một cài đặt BPE đầy đủ.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}
