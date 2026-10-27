@@ -80,7 +80,7 @@
           "deps": [
             "1.1"
           ],
-          "ready": false
+          "ready": true
         },
         {
           "id": "1.K",
