@@ -1,11 +1,13 @@
 ---
 // Shell of the /skills/ pages: full-width, with a sidebar of every skill → track → lesson as
 // nested <details> (open/close without JS). The current skill and the current lesson's track start open.
+// Gated skills: elements with data-skill / data-lesson / data-deps (sidebar links, lesson cards, the lesson page)
+// get the class `passed` or `locked` from the progress kept in this browser; pages style those classes.
 import '../tokens/tokens.css';
 import '../tokens/base.css';
 
-type NavLesson = { id: string; title: string; href: string; ready: boolean };
-type NavSkill = { id: string; title: string; href: string; tracks: { title: string; lessons: NavLesson[] }[] };
+type NavLesson = { id: string; title: string; href: string; ready: boolean; deps: string[] };
+type NavSkill = { id: string; title: string; href: string; gated: boolean; tracks: { title: string; lessons: NavLesson[] }[] };
 interface Props {
   title: string;
   nav: NavSkill[];
@@ -62,6 +64,7 @@ const total = nav.reduce((n, s) => n + s.tracks.reduce((m, t) => m + t.lessons.l
                         href={l.href}
                         class:list={{ soon: !l.ready }}
                         aria-current={s.id === skill && l.id === lesson ? 'page' : undefined}
+                        {...(s.gated ? { 'data-skill': s.id, 'data-lesson': l.id, 'data-deps': l.deps.join(' ') } : {})}
                       >
                         <span class="id">{l.id}</span>
                         <span>{l.title}</span>
@@ -93,6 +96,30 @@ const total = nav.reduce((n, s) => n + s.tracks.reduce((m, t) => m + t.lessons.l
         const cur = aside?.querySelector('[aria-current="page"]');
         if (aside && cur) aside.scrollTop = cur.offsetTop - aside.clientHeight / 2;
       })();
+    </script>
+    <script>
+      import { PROGRESS_KEY, lessonKey, missingDeps, parseProgress, serializeProgress } from '../lib/progress.ts';
+
+      const load = () => {
+        try { return parseProgress(localStorage.getItem(PROGRESS_KEY)); } catch { return new Set<string>(); }
+      };
+      let passed = load();
+      const apply = () => document.querySelectorAll<HTMLElement>('[data-lesson]').forEach((el) => {
+        const { skill = '', lesson = '', deps = '' } = el.dataset;
+        const done = passed.has(lessonKey(skill, lesson));
+        el.classList.toggle('passed', done);
+        el.classList.toggle('locked', !done && missingDeps(skill, deps.split(' ').filter(Boolean), passed).length > 0);
+      });
+      // A Quiz with a pass mark reached its mark: the lesson on this page (data-gate) is passed.
+      document.addEventListener('quiz-pass', () => {
+        const gate = document.querySelector<HTMLElement>('[data-gate]');
+        if (!gate?.dataset.skill || !gate.dataset.lesson) return;
+        passed.add(lessonKey(gate.dataset.skill, gate.dataset.lesson));
+        try { localStorage.setItem(PROGRESS_KEY, serializeProgress(passed)); } catch {}
+        apply();
+      });
+      window.addEventListener('storage', (e) => { if (e.key === PROGRESS_KEY) { passed = load(); apply(); } });
+      apply();
     </script>
   </body>
 </html>
@@ -140,6 +167,9 @@ const total = nav.reduce((n, s) => n + s.tracks.reduce((m, t) => m + t.lessons.l
   ul { list-style: none; margin: 0 0 var(--s-1); padding: 0 0 0 var(--s-4); display: grid; gap: 1px; }
   li a { display: grid; grid-template-columns: 3.2em 1fr; gap: var(--s-2); padding: 4px 8px; line-height: 1.35; }
   li a.soon { opacity: 0.55; }
+  li a.locked { opacity: 0.55; }
+  li a.locked > span:last-child::before { content: '🔒 '; }
+  li a.passed > span:last-child::before { content: '✓ '; color: var(--c-success); font-weight: 700; }
   .id { font: 600 12px var(--font-mono); color: var(--c-text-muted); padding-top: 2px; }
   [aria-current='page'] .id { color: inherit; }
 

@@ -31,6 +31,11 @@ test('unknown props and empty tracks are rejected', () => {
   assert.equal(validateSkill({ title: 'S', tracks: [{ title: 'T', lessons: [] }] }).ok, false);
 });
 
+test('gated is an optional flag', () => {
+  assert.ok(validateSkill({ ...skill([{ id: 'A1', title: 'x' }]), gated: true }).ok);
+  assert.equal(validateSkill({ ...skill([{ id: 'A1', title: 'x' }]), gated: 'yes' }).ok, false);
+});
+
 test('lesson slugs are URL-safe', () => {
   assert.equal(lessonSlug('0.1'), '0-1');
   assert.equal(lessonSlug('A3'), 'A3');

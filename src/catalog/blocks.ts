@@ -138,9 +138,10 @@ export const blocks = {
   },
   Quiz: {
     interactive: true,
-    doc: 'Multiple-choice questions graded on click; answer = index of the right choice',
+    doc: 'Multiple-choice questions graded on click; answer = index of the right choice; pass = percent right that passes the lesson (gated skills)',
     props: z.object({
       title: z.string().optional(),
+      pass: z.number().int().min(1).max(100).optional(),
       items: z.array(z.object({
         q: z.string(), choices: z.array(z.string()).min(2), answer: z.number().int().min(0), why: z.string().optional(),
       })).min(1),

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { catalogText, signature, tocOf, usesInteractive, validatePage } from './index.ts';
+import { catalogText, hasPassMark, signature, tocOf, usesInteractive, validatePage } from './index.ts';
 
 const page = (body: unknown[], data: Record<string, unknown> = { orders: [] }) => ({ title: 'T', data, body });
 
@@ -108,4 +108,18 @@ test('AlgoTrace / LineChart cross checks', () => {
   assert.ok(!chart.ok && chart.errors[0].includes('log scale'), JSON.stringify(chart));
   const ok = validatePage(doc([{ c: 'AlgoTrace', view: 'array', frames: [{ note: 'a', values: [1, 2], pointers: { lo: 0, hi: 1 } }] }]));
   assert.ok(ok.ok && usesInteractive(ok.page.body));
+});
+
+test('Dialogue is static; a Quiz pass mark is a percent and is found inside containers', () => {
+  const doc = (body: unknown[]) => ({ title: 'T', body });
+  const story = validatePage(doc([{ c: 'Dialogue', lines: [{ text: 'Đêm mưa.' }, { who: 'Trần Tuấn', text: 'Ai đó?' }] }]));
+  assert.ok(story.ok && !usesInteractive(story.page.body), JSON.stringify(story));
+  assert.equal(validatePage(doc([{ c: 'Dialogue', lines: [] }])).ok, false);
+  const quiz = { c: 'Quiz', items: [{ q: 'q', choices: ['a', 'b'], answer: 0 }] };
+  assert.equal(validatePage(doc([{ ...quiz, pass: 0 }])).ok, false);
+  assert.equal(validatePage(doc([{ ...quiz, pass: 120 }])).ok, false);
+  const exam = validatePage(doc([{ c: 'Section', title: 'S', children: [{ ...quiz, pass: 80 }] }]));
+  assert.ok(exam.ok && hasPassMark(exam.page.body), JSON.stringify(exam));
+  const practice = validatePage(doc([quiz]));
+  assert.ok(practice.ok && !hasPassMark(practice.page.body));
 });

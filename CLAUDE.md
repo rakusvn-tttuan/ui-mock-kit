@@ -24,7 +24,7 @@ Never read raw HTML with base64 into context: use `inspect_html` + `import_asset
 
 `/skills/<skill>/` = manifest `skills/<skill>.json` (schema `src/catalog/skill.ts`: tracks → lessons) + one lesson per page.
 **New skills: write each lesson as a page spec `skills/<skill>/<lesson slug>.json`** (same format as a task; slug `1.3` → `1-3`),
-built from the catalog like any task — walkthrough blocks (Steps, Terminal, Code, Table, Cards) and practice blocks
+built from the catalog like any task — walkthrough blocks (Steps, Terminal, Code, Table, Cards, Dialogue for story scenes) and practice blocks
 (Quiz, Bisect, Reduce, Shell, Threads, DebugTrace, AlgoTrace; pages using them hydrate) and LineChart for charts.
 Missing interaction → add a generic block, not a page-specific app.
 Legacy: ML Viz / Test Viz are prebuilt apps imported with `node scripts/import-skill.ts <project dir> --id <skill> [--build]`
@@ -48,6 +48,8 @@ Layers, imports allowed only downward (enforced by `npm run check`):
 | `api/*.js`, root `middleware.js` | – (npm packages only) | **deploy entrypoints**: plain JS + JSDoc, self-contained (Vercel compiles them one by one; relative `.ts` imports break at runtime). Tests in `test/` |
 
 New block = entry in `src/catalog/blocks.ts` + component in `src/blocks/` + line in `src/renderer/registry.ts`.
+`"gated": true` in a manifest locks each lesson until its deps are passed: every ready lesson needs a `Quiz` with `pass`
+(percent); progress lives in the browser (`src/lib/progress.ts`, applied by `SkillLayout`), so the lock is soft.
 Catalog props describe content, never styling. Styles: only `var(--…)` from tokens, scoped `<style>`.
 New recurring page kind → `templates/<kind>.json` (validated by tests).
 Document pages (no `data`) are NOT hydrated: a block used there must render correctly as static HTML

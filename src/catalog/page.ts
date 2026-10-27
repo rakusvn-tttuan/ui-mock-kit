@@ -153,6 +153,11 @@ export function usesInteractive(nodes: Node[]): boolean {
   return nodes.some((n) => interactiveBlocks.has(n.c) || (Array.isArray(n.children) && usesInteractive(n.children)));
 }
 
+/** True when the tree has a Quiz with a pass mark, i.e. the page can mark its lesson as passed. */
+export function hasPassMark(nodes: Node[]): boolean {
+  return nodes.some((n) => (n.c === 'Quiz' && n.pass !== undefined) || (Array.isArray(n.children) && hasPassMark(n.children)));
+}
+
 /** Every `source` value found anywhere in a block's props. */
 function sourceRefs(value: unknown): string[] {
   if (Array.isArray(value)) return value.flatMap(sourceRefs);
