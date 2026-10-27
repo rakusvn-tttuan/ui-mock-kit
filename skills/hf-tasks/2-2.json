@@ -1,0 +1,1120 @@
+{
+  "title": "Gom câu hỏi trùng",
+  "summary": "Sentence Similarity: chấm điểm giống nhau giữa các câu bằng bi-encoder, rồi chọn ngưỡng để gom câu trùng.",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Kiếp nạn",
+      "lines": [
+        {
+          "text": "Từ khi mục lục Tàng Kinh Các biết tìm theo nghĩa, Thư Phòng chuyển hết câu hỏi của dân các trấn sang cho thủ thư. Mỗi sáng một chồng thư cao ngang bàn."
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Nửa chồng này hỏi cùng vài chuyện: rắn cắn, tuyển đệ tử, giếng nhiễm độc. Đệ tử muốn gom câu trùng lại, mỗi nhóm trả lời một lần."
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Thần thức ngươi có rồi. Hai câu cùng ý thì vector nằm gần nhau."
+        },
+        {
+          "text": "“Bị rắn cắn thì làm gì?” và “Rắn độc cắn phải chữa thế nào?”: rất gần. Nhưng “Bị chó dại cắn chữa thế nào?” cũng gần không kém. Còn “Giếng làng bị nhiễm độc, phải làm sao?” với “Nước giếng có độc thì xử lý thế nào?” lại cách xa hơn."
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Gần bao nhiêu thì gọi là trùng? Đặt cao thì bỏ sót cặp giếng, đặt thấp thì gộp chó với rắn."
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Con số đó không chép được từ sách. Ngươi phải tự đo."
+        }
+      ]
+    },
+    {
+      "c": "Callout",
+      "tone": "warn",
+      "title": "Vấn đề thật",
+      "text": "Cùng một ý được viết theo nhiều cách (paraphrase). Cần một điểm tương đồng cho mọi cặp câu và một **ngưỡng**: điểm ≥ ngưỡng thì gộp. Ngưỡng sai gây hai loại lỗi: **gộp nhầm** (hai câu khác ý nhận chung một câu trả lời) và **bỏ sót** (câu trùng vẫn bị trả lời hai lần)."
+    },
+    {
+      "c": "Section",
+      "title": "Công pháp: Sentence Similarity",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "",
+            "Input",
+            "Output"
+          ],
+          "rows": [
+            [
+              "Task (API của Hub)",
+              "`{\"source_sentence\": \"…\", \"sentences\": [\"…\", \"…\"]}`",
+              "Mỗi câu trong `sentences` một điểm tương đồng với câu nguồn"
+            ],
+            [
+              "Gom câu trùng",
+              "Danh sách câu hỏi",
+              "Các cặp (cosine, câu i, câu j) xếp giảm dần; cắt ở ngưỡng"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Bên trong là Feature Extraction của bài 2.1 cộng cosine: mỗi câu thành một vector, so từng cặp. Model vẫn là [`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2), được luyện đúng cho việc nhận ra câu cùng ý (paraphrase). Thư viện `sentence-transformers` có sẵn hàm `paraphrase_mining` để tìm cặp gần nhau."
+        },
+        {
+          "c": "Code",
+          "file": "gom_cau_trung.py",
+          "code": "from sentence_transformers import SentenceTransformer, util\n\nmodel = SentenceTransformer(\"sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2\")\nquestions = [\n    \"Bị rắn cắn thì làm gì?\",\n    \"Rắn độc cắn phải chữa thế nào?\",\n    \"Thuốc giải nọc rắn mua ở đâu?\",\n    \"Khi nào tông môn nhận đệ tử mới?\",\n    \"Bao giờ mở đợt tuyển đệ tử?\",\n    \"Nhập môn tốn bao nhiêu linh thạch?\",\n    \"Giếng làng bị nhiễm độc, phải làm sao?\",\n    \"Nước giếng có độc thì xử lý thế nào?\",\n    \"Bị chó dại cắn chữa thế nào?\",\n]\npairs = util.paraphrase_mining(model, questions)  # [[cosine, i, j], ...], cao nhất trước\n\nTHRESHOLD = 0.80  # phải đo lại trên dữ liệu của mình\nfor score, i, j in pairs:\n    if score < THRESHOLD:\n        break\n    print(f\"{score:.2f}  {questions[i]}  ≈  {questions[j]}\")"
+        },
+        {
+          "c": "Prose",
+          "text": "Bài không in điểm của model thật vì không chạy model trong trang. Điểm trong phần Luyện công tính từ vector đồ chơi 10 chiều do người soạn tự đặt, để thấy rõ cách chọn ngưỡng.",
+          "note": true
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tâm pháp",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "**Bi-encoder**: mỗi câu đi qua encoder một mình, ra một vector; so hai câu = cosine hai vector. Cách còn lại là **cross-encoder**: đọc cả hai câu cùng lúc, ra thẳng một điểm (bài 2.3)."
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "",
+            "Bi-encoder",
+            "Cross-encoder"
+          ],
+          "rows": [
+            [
+              "Cách đọc",
+              "Mỗi câu một lượt, ra vector",
+              "Mỗi cặp một lượt, ra điểm"
+            ],
+            [
+              "9 câu hỏi",
+              "9 lượt encode, 36 cosine",
+              "36 lượt chạy model"
+            ],
+            [
+              "10 000 câu hỏi",
+              "10 000 lượt encode; cosine là phép nhân ma trận",
+              "49 995 000 lượt chạy model"
+            ],
+            [
+              "Lưu sẵn",
+              "Được: câu mới chỉ encode chính nó",
+              "Không: cặp mới phải chạy lại"
+            ],
+            [
+              "Độ tinh",
+              "Thô hơn",
+              "Tinh hơn"
+            ]
+          ]
+        },
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Dữ liệu: cặp dương",
+              "text": "Hàng triệu cặp (câu, câu cùng ý): câu hỏi trùng nhau, tiêu đề và tóm tắt, câu hỏi và câu trả lời."
+            },
+            {
+              "title": "Ví dụ âm có sẵn trong lô",
+              "text": "Một lô N cặp: với mỗi câu, bạn cặp của nó là đúng, N−1 câu của các cặp khác là sai (in-batch negatives). Không cần gán nhãn “không trùng”."
+            },
+            {
+              "title": "Kéo và đẩy (contrastive learning)",
+              "text": "Loss tăng cosine của cặp đúng, giảm cosine với các câu sai trong lô. Trong `sentence-transformers` đó là `MultipleNegativesRankingLoss`."
+            },
+            {
+              "title": "Hệ quả cho ngưỡng",
+              "text": "Điểm cosine phản ánh “cùng ý” theo kiểu cặp đã luyện, và mỗi model có phân bố điểm riêng. Ngưỡng tốt của model này không dùng được cho model khác."
+            }
+          ]
+        },
+        {
+          "c": "Callout",
+          "tone": "info",
+          "title": "Gộp theo cạnh thì bắc cầu",
+          "text": "Nối cạnh cho mọi cặp ≥ ngưỡng rồi lấy các câu nối được với nhau: A gần B, B gần C thì A, B, C chung nhóm dù A–C xa. Muốn chặt hơn: đòi mọi cặp trong nhóm đều ≥ ngưỡng, hoặc gom quanh một câu trung tâm như `util.community_detection` của `sentence-transformers`."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Luyện công",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "Câu",
+              "mono": true
+            },
+            "Câu hỏi gửi Thư Phòng",
+            "Trùng thật với"
+          ],
+          "rows": [
+            [
+              "Q1",
+              "Bị rắn cắn thì làm gì?",
+              "Q2"
+            ],
+            [
+              "Q2",
+              "Rắn độc cắn phải chữa thế nào?",
+              "Q1"
+            ],
+            [
+              "Q3",
+              "Thuốc giải nọc rắn mua ở đâu?",
+              "–"
+            ],
+            [
+              "Q4",
+              "Khi nào tông môn nhận đệ tử mới?",
+              "Q5"
+            ],
+            [
+              "Q5",
+              "Bao giờ mở đợt tuyển đệ tử?",
+              "Q4"
+            ],
+            [
+              "Q6",
+              "Nhập môn tốn bao nhiêu linh thạch?",
+              "–"
+            ],
+            [
+              "Q7",
+              "Giếng làng bị nhiễm độc, phải làm sao?",
+              "Q8"
+            ],
+            [
+              "Q8",
+              "Nước giếng có độc thì xử lý thế nào?",
+              "Q7"
+            ],
+            [
+              "Q9",
+              "Bị chó dại cắn chữa thế nào?",
+              "–"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Ma trận cosine ×100 (vector đồ chơi; dấu chấm = 0). Số đỏ: cặp có cosine ≥ 0,80, bị gộp ở ngưỡng 0,80. Khung đỏ: cặp trùng thật."
+        },
+        {
+          "c": "Matrix",
+          "rows": [
+            "Q1",
+            "Q2",
+            "Q3",
+            "Q4",
+            "Q5",
+            "Q6",
+            "Q7",
+            "Q8",
+            "Q9"
+          ],
+          "cols": [
+            "Q1",
+            "Q2",
+            "Q3",
+            "Q4",
+            "Q5",
+            "Q6",
+            "Q7",
+            "Q8",
+            "Q9"
+          ],
+          "corner": "cosine ×100",
+          "rings": [
+            [
+              "Q1",
+              "Q2"
+            ],
+            [
+              "Q4",
+              "Q5"
+            ],
+            [
+              "Q7",
+              "Q8"
+            ]
+          ],
+          "cells": [
+            [
+              "Q1",
+              "Q2",
+              93,
+              93
+            ],
+            [
+              "Q1",
+              "Q3",
+              57,
+              0
+            ],
+            [
+              "Q1",
+              "Q7",
+              10,
+              0
+            ],
+            [
+              "Q1",
+              "Q8",
+              29,
+              0
+            ],
+            [
+              "Q1",
+              "Q9",
+              84,
+              84
+            ],
+            [
+              "Q2",
+              "Q1",
+              93,
+              93
+            ],
+            [
+              "Q2",
+              "Q3",
+              72,
+              0
+            ],
+            [
+              "Q2",
+              "Q7",
+              23,
+              0
+            ],
+            [
+              "Q2",
+              "Q8",
+              52,
+              0
+            ],
+            [
+              "Q2",
+              "Q9",
+              79,
+              0
+            ],
+            [
+              "Q3",
+              "Q1",
+              57,
+              0
+            ],
+            [
+              "Q3",
+              "Q2",
+              72,
+              0
+            ],
+            [
+              "Q3",
+              "Q5",
+              14,
+              0
+            ],
+            [
+              "Q3",
+              "Q6",
+              44,
+              0
+            ],
+            [
+              "Q3",
+              "Q7",
+              25,
+              0
+            ],
+            [
+              "Q3",
+              "Q8",
+              44,
+              0
+            ],
+            [
+              "Q3",
+              "Q9",
+              38,
+              0
+            ],
+            [
+              "Q4",
+              "Q5",
+              94,
+              94
+            ],
+            [
+              "Q4",
+              "Q6",
+              62,
+              0
+            ],
+            [
+              "Q5",
+              "Q3",
+              14,
+              0
+            ],
+            [
+              "Q5",
+              "Q4",
+              94,
+              94
+            ],
+            [
+              "Q5",
+              "Q6",
+              71,
+              0
+            ],
+            [
+              "Q6",
+              "Q3",
+              44,
+              0
+            ],
+            [
+              "Q6",
+              "Q4",
+              62,
+              0
+            ],
+            [
+              "Q6",
+              "Q5",
+              71,
+              0
+            ],
+            [
+              "Q7",
+              "Q1",
+              10,
+              0
+            ],
+            [
+              "Q7",
+              "Q2",
+              23,
+              0
+            ],
+            [
+              "Q7",
+              "Q3",
+              25,
+              0
+            ],
+            [
+              "Q7",
+              "Q8",
+              74,
+              0
+            ],
+            [
+              "Q7",
+              "Q9",
+              16,
+              0
+            ],
+            [
+              "Q8",
+              "Q1",
+              29,
+              0
+            ],
+            [
+              "Q8",
+              "Q2",
+              52,
+              0
+            ],
+            [
+              "Q8",
+              "Q3",
+              44,
+              0
+            ],
+            [
+              "Q8",
+              "Q7",
+              74,
+              0
+            ],
+            [
+              "Q8",
+              "Q9",
+              37,
+              0
+            ],
+            [
+              "Q9",
+              "Q1",
+              84,
+              84
+            ],
+            [
+              "Q9",
+              "Q2",
+              79,
+              0
+            ],
+            [
+              "Q9",
+              "Q3",
+              38,
+              0
+            ],
+            [
+              "Q9",
+              "Q7",
+              16,
+              0
+            ],
+            [
+              "Q9",
+              "Q8",
+              37,
+              0
+            ]
+          ]
+        },
+        {
+          "c": "AlgoTrace",
+          "title": "Ví dụ: hạ dần ngưỡng",
+          "view": "graph",
+          "nodes": [
+            {
+              "id": "Q1",
+              "x": 80,
+              "y": 70
+            },
+            {
+              "id": "Q2",
+              "x": 200,
+              "y": 70
+            },
+            {
+              "id": "Q3",
+              "x": 200,
+              "y": 220
+            },
+            {
+              "id": "Q4",
+              "x": 320,
+              "y": 70
+            },
+            {
+              "id": "Q5",
+              "x": 440,
+              "y": 70
+            },
+            {
+              "id": "Q6",
+              "x": 380,
+              "y": 220
+            },
+            {
+              "id": "Q7",
+              "x": 540,
+              "y": 70
+            },
+            {
+              "id": "Q8",
+              "x": 540,
+              "y": 220
+            },
+            {
+              "id": "Q9",
+              "x": 80,
+              "y": 220
+            }
+          ],
+          "width": 620,
+          "height": 290,
+          "frames": [
+            {
+              "note": "Mỗi nút là một câu hỏi. Ngưỡng bắt đầu cao, chưa có cặp nào đủ gần. Hạ dần ngưỡng: cặp nào có cosine ≥ ngưỡng thì nối cạnh; các câu nối được với nhau thành một nhóm, trả lời chung một lần. Gộp nhầm / bỏ sót đếm theo cặp câu: mọi cặp trong cùng nhóm coi như đã gộp. Viền đứt = câu có bản trùng nhưng chưa được gộp.",
+              "edges": [],
+              "marks": {
+                "Q1": "frontier",
+                "Q2": "frontier",
+                "Q4": "frontier",
+                "Q5": "frontier",
+                "Q7": "frontier",
+                "Q8": "frontier"
+              },
+              "vars": {
+                "ngưỡng": "0,95",
+                "nhóm": "chưa gộp gì",
+                "gộp nhầm": 0,
+                "bỏ sót": 3
+              }
+            },
+            {
+              "note": "Ngưỡng 0,90: thêm Q4–Q5 (0,94), Q1–Q2 (0,93). Hai cặp trùng thật vào nhóm (xanh). Q7–Q8 cũng trùng nhưng hai câu viết khác nhau nhiều, cosine còn thấp: bỏ sót.",
+              "edges": [
+                [
+                  "Q4",
+                  "Q5"
+                ],
+                [
+                  "Q1",
+                  "Q2"
+                ]
+              ],
+              "marks": {
+                "Q1": "done",
+                "Q2": "done",
+                "Q4": "done",
+                "Q5": "done",
+                "Q7": "frontier",
+                "Q8": "frontier"
+              },
+              "path": [
+                [
+                  "Q4",
+                  "Q5"
+                ],
+                [
+                  "Q1",
+                  "Q2"
+                ]
+              ],
+              "vars": {
+                "ngưỡng": "0,90",
+                "nhóm": "{Q1, Q2} {Q4, Q5}",
+                "gộp nhầm": 0,
+                "bỏ sót": 1
+              }
+            },
+            {
+              "note": "Ngưỡng 0,80: thêm Q1–Q9 (0,84). Q1–Q9 vào: rắn cắn và chó dại cắn bị gộp chung (vàng). Gộp nhầm đầu tiên xuất hiện trước khi gom được Q7–Q8.",
+              "edges": [
+                [
+                  "Q4",
+                  "Q5"
+                ],
+                [
+                  "Q1",
+                  "Q2"
+                ],
+                [
+                  "Q1",
+                  "Q9"
+                ]
+              ],
+              "marks": {
+                "Q1": "compare",
+                "Q2": "compare",
+                "Q9": "compare",
+                "Q4": "done",
+                "Q5": "done",
+                "Q7": "frontier",
+                "Q8": "frontier"
+              },
+              "path": [
+                [
+                  "Q1",
+                  "Q9"
+                ]
+              ],
+              "vars": {
+                "ngưỡng": "0,80",
+                "nhóm": "{Q1, Q2, Q9} {Q4, Q5}",
+                "gộp nhầm": 2,
+                "bỏ sót": 1
+              }
+            },
+            {
+              "note": "Ngưỡng 0,75: thêm Q2–Q9 (0,79). Thêm cạnh Q2–Q9 nhưng nhóm không đổi: Q9 đã dính vào nhóm qua Q1. Gộp theo cạnh có tính **bắc cầu**: một cạnh nhầm kéo cả nhóm.",
+              "edges": [
+                [
+                  "Q4",
+                  "Q5"
+                ],
+                [
+                  "Q1",
+                  "Q2"
+                ],
+                [
+                  "Q1",
+                  "Q9"
+                ],
+                [
+                  "Q2",
+                  "Q9"
+                ]
+              ],
+              "marks": {
+                "Q1": "compare",
+                "Q2": "compare",
+                "Q9": "compare",
+                "Q4": "done",
+                "Q5": "done",
+                "Q7": "frontier",
+                "Q8": "frontier"
+              },
+              "path": [
+                [
+                  "Q2",
+                  "Q9"
+                ]
+              ],
+              "vars": {
+                "ngưỡng": "0,75",
+                "nhóm": "{Q1, Q2, Q9} {Q4, Q5}",
+                "gộp nhầm": 2,
+                "bỏ sót": 1
+              }
+            },
+            {
+              "note": "Ngưỡng 0,73: thêm Q7–Q8 (0,74). Q7–Q8 vào nhóm: hết bỏ sót, nhưng vẫn mang 2 cặp gộp nhầm từ nhóm rắn–chó.",
+              "edges": [
+                [
+                  "Q4",
+                  "Q5"
+                ],
+                [
+                  "Q1",
+                  "Q2"
+                ],
+                [
+                  "Q1",
+                  "Q9"
+                ],
+                [
+                  "Q2",
+                  "Q9"
+                ],
+                [
+                  "Q7",
+                  "Q8"
+                ]
+              ],
+              "marks": {
+                "Q1": "compare",
+                "Q2": "compare",
+                "Q9": "compare",
+                "Q4": "done",
+                "Q5": "done",
+                "Q7": "done",
+                "Q8": "done"
+              },
+              "path": [
+                [
+                  "Q7",
+                  "Q8"
+                ]
+              ],
+              "vars": {
+                "ngưỡng": "0,73",
+                "nhóm": "{Q1, Q2, Q9} {Q4, Q5} {Q7, Q8}",
+                "gộp nhầm": 2,
+                "bỏ sót": 0
+              }
+            },
+            {
+              "note": "Ngưỡng 0,70: thêm Q2–Q3 (0,72), Q5–Q6 (0,71). Q2–Q3 và Q5–Q6 vào: “mua thuốc giải” dính nhóm rắn cắn, “phí nhập môn” dính nhóm tuyển đệ tử. Gộp nhầm tăng vọt.",
+              "edges": [
+                [
+                  "Q4",
+                  "Q5"
+                ],
+                [
+                  "Q1",
+                  "Q2"
+                ],
+                [
+                  "Q1",
+                  "Q9"
+                ],
+                [
+                  "Q2",
+                  "Q9"
+                ],
+                [
+                  "Q7",
+                  "Q8"
+                ],
+                [
+                  "Q2",
+                  "Q3"
+                ],
+                [
+                  "Q5",
+                  "Q6"
+                ]
+              ],
+              "marks": {
+                "Q1": "compare",
+                "Q2": "compare",
+                "Q3": "compare",
+                "Q9": "compare",
+                "Q4": "compare",
+                "Q5": "compare",
+                "Q6": "compare",
+                "Q7": "done",
+                "Q8": "done"
+              },
+              "path": [
+                [
+                  "Q2",
+                  "Q3"
+                ],
+                [
+                  "Q5",
+                  "Q6"
+                ]
+              ],
+              "vars": {
+                "ngưỡng": "0,70",
+                "nhóm": "{Q1, Q2, Q3, Q9} {Q4, Q5, Q6} {Q7, Q8}",
+                "gộp nhầm": 7,
+                "bỏ sót": 0
+              }
+            }
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "Ngưỡng",
+              "mono": true
+            },
+            "Nhóm",
+            {
+              "label": "Cặp bị gộp",
+              "mono": true
+            },
+            {
+              "label": "Gộp nhầm",
+              "mono": true
+            },
+            {
+              "label": "Bỏ sót",
+              "mono": true
+            }
+          ],
+          "rows": [
+            [
+              "0,95",
+              "chưa gộp gì",
+              "0",
+              {
+                "t": "0",
+                "tone": "success"
+              },
+              {
+                "t": "3",
+                "tone": "warn"
+              }
+            ],
+            [
+              "0,90",
+              "{Q1, Q2} {Q4, Q5}",
+              "2",
+              {
+                "t": "0",
+                "tone": "success"
+              },
+              {
+                "t": "1",
+                "tone": "warn"
+              }
+            ],
+            [
+              "0,80",
+              "{Q1, Q2, Q9} {Q4, Q5}",
+              "4",
+              {
+                "t": "2",
+                "tone": "danger"
+              },
+              {
+                "t": "1",
+                "tone": "warn"
+              }
+            ],
+            [
+              "0,75",
+              "{Q1, Q2, Q9} {Q4, Q5}",
+              "4",
+              {
+                "t": "2",
+                "tone": "danger"
+              },
+              {
+                "t": "1",
+                "tone": "warn"
+              }
+            ],
+            [
+              "0,73",
+              "{Q1, Q2, Q9} {Q4, Q5} {Q7, Q8}",
+              "5",
+              {
+                "t": "2",
+                "tone": "danger"
+              },
+              {
+                "t": "0",
+                "tone": "success"
+              }
+            ],
+            [
+              "0,70",
+              "{Q1, Q2, Q3, Q9} {Q4, Q5, Q6} {Q7, Q8}",
+              "10",
+              {
+                "t": "7",
+                "tone": "danger"
+              },
+              {
+                "t": "0",
+                "tone": "success"
+              }
+            ]
+          ]
+        },
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm: đặt ngưỡng trên danh sách cặp",
+          "view": "array",
+          "mode": "do",
+          "cols": 8,
+          "colLabels": [
+            "Q4–Q5",
+            "Q1–Q2",
+            "Q1–Q9",
+            "Q2–Q9",
+            "Q7–Q8",
+            "Q2–Q3",
+            "Q5–Q6",
+            "Q4–Q6"
+          ],
+          "task": "Đây là 8 cặp gần nhau nhất, xếp như `paraphrase_mining` trả về. (1) Bấm cặp đầu tiên không cùng ý. (2) Bấm cặp trùng thật có cosine thấp nhất.",
+          "frames": [
+            {
+              "note": "Bước 1: đi từ trái sang phải (hạ dần ngưỡng), đọc hai câu của mỗi cặp ở bảng trên. Bấm cặp đầu tiên **không** cùng ý.",
+              "values": [
+                "0,94",
+                "0,93",
+                "0,84",
+                "0,79",
+                "0,74",
+                "0,72",
+                "0,71",
+                "0,62"
+              ]
+            },
+            {
+              "note": "Đúng: Q1–Q9 (0,84). Bị rắn cắn thì làm gì? / Bị chó dại cắn chữa thế nào?: cùng chuyện bị cắn nhưng khác loài, khác cách chữa. Ngưỡng phải trên 0,84 mới không gộp nhầm. Bước 2: bấm cặp trùng thật có cosine thấp nhất.",
+              "pick": 2,
+              "marks": {
+                "0": "found",
+                "1": "found",
+                "2": "removed"
+              },
+              "vars": {
+                "ngưỡng sạch nhất": "> 0,84"
+              },
+              "hint": "Đọc lại hai câu của từng cặp: cùng hỏi một việc không?"
+            },
+            {
+              "note": "Đúng: Q7–Q8 (0,74) trùng thật nhưng đứng sau 2 cặp sai. Không ngưỡng nào vừa đủ vừa sạch trên dữ liệu này: chọn ngưỡng là chọn chịu lỗi nào, tuỳ việc.",
+              "pick": 4,
+              "marks": {
+                "0": "found",
+                "1": "found",
+                "2": "removed",
+                "3": "removed",
+                "4": "found"
+              },
+              "vars": {
+                "ngưỡng sạch nhất": "> 0,84",
+                "ngưỡng đủ": "≤ 0,74"
+              },
+              "hint": "Cặp trùng thật nằm xa nhất về bên phải."
+            }
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Luyện chọn ngưỡng (theo bảng trên)",
+          "items": [
+            {
+              "q": "Hệ thống tự gộp và gửi một câu trả lời cho cả nhóm; gộp nhầm thì dân trấn nhận lời khuyên sai. Chọn ngưỡng nào?",
+              "choices": [
+                "0,90",
+                "0,80",
+                "0,75",
+                "0,73",
+                "0,70"
+              ],
+              "answer": 0,
+              "why": "0,90 là ngưỡng thấp nhất chưa gộp nhầm: gom được 2/3 cặp, chịu bỏ sót 1. Bỏ sót chỉ tốn thêm một lượt trả lời; gộp nhầm thì trả lời sai."
+            },
+            {
+              "q": "Hệ thống chỉ gợi ý “có thể trùng” cho người duyệt, người duyệt gỡ được cặp sai nhưng không thấy cặp bị bỏ sót. Chọn ngưỡng nào?",
+              "choices": [
+                "0,90",
+                "0,80",
+                "0,75",
+                "0,73",
+                "0,70"
+              ],
+              "answer": 3,
+              "why": "0,73 là ngưỡng cao nhất không bỏ sót cặp nào, chỉ phải gỡ 2 cặp sai. Hạ xuống 0,70 thì số cặp sai lên 7."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Khảo hạch",
+      "children": [
+        {
+          "c": "Quiz",
+          "pass": 80,
+          "items": [
+            {
+              "q": "Ngưỡng 0,80, gộp theo cạnh. Cosine: A–B 0,88; B–C 0,82; A–C 0,61; C–D 0,55. Kết quả?",
+              "choices": [
+                "{A, B} và {C, D}",
+                "{A, B}, C và D đứng riêng",
+                "{A, B, C}, D đứng riêng",
+                "Cả bốn chung nhóm"
+              ],
+              "answer": 2,
+              "why": "A–B và B–C đều ≥ 0,80 nên A, B, C nối được với nhau, dù A–C chỉ 0,61 (bắc cầu). C–D dưới ngưỡng."
+            },
+            {
+              "q": "Gom câu hỏi để **tự động** gửi một câu trả lời cho cả nhóm. Đo trên dữ liệu có nhãn: ngưỡng 0,85 không gộp nhầm, bỏ sót 20%; ngưỡng 0,75 bỏ sót 3%, gộp nhầm 8%. Chọn?",
+              "choices": [
+                "0,85: gộp nhầm thì trả lời sai, bỏ sót chỉ tốn thêm một lượt trả lời",
+                "0,75 vì bỏ sót ít hơn",
+                "Lấy trung bình 0,80 cho cân bằng",
+                "Không dùng ngưỡng, gộp theo top-1"
+              ],
+              "answer": 0,
+              "why": "Chọn ngưỡng theo giá của từng loại lỗi. Tự động trả lời thì gộp nhầm đắt hơn bỏ sót. Nếu chỉ gợi ý cho người duyệt thì ngược lại."
+            },
+            {
+              "q": "Cần tìm cặp trùng trong 10 000 câu hỏi. Vì sao dùng bi-encoder thay vì cross-encoder?",
+              "choices": [
+                "Cross-encoder không chấm được câu tiếng Việt",
+                "Bi-encoder luôn chính xác hơn",
+                "Cross-encoder cần GPU còn bi-encoder thì không",
+                "Bi-encoder encode 10 000 lượt rồi so bằng nhân ma trận; cross-encoder phải chạy 49 995 000 lượt, mỗi cặp một lượt"
+              ],
+              "answer": 3,
+              "why": "Số cặp là n(n−1)/2 = 49 995 000. Bi-encoder tách được phần đắt (encode) ra khỏi từng cặp. Cross-encoder tinh hơn, hợp để chấm lại vài chục ứng viên (bài 2.3)."
+            },
+            {
+              "q": "Luyện bi-encoder với lô 64 cặp (câu hỏi, câu hỏi trùng của nó) bằng `MultipleNegativesRankingLoss`. Với mỗi câu hỏi, loss làm gì?",
+              "choices": [
+                "Phân loại câu hỏi vào 64 nhãn",
+                "Kéo cosine với câu trùng của nó lên, đẩy cosine với 63 câu của các cặp khác xuống",
+                "Đoán từ bị che trong câu",
+                "Chỉ kéo cặp đúng lại gần, không cần ví dụ âm"
+              ],
+              "answer": 1,
+              "why": "Contrastive learning với in-batch negatives: cặp của người khác trong lô làm ví dụ âm miễn phí. Lô càng lớn càng nhiều ví dụ âm."
+            },
+            {
+              "q": "Một bài viết nói ngưỡng trùng tốt là 0,80 với `all-MiniLM-L6-v2`. Ta dùng `paraphrase-multilingual-MiniLM-L12-v2` cho câu hỏi tiếng Việt. Làm gì với ngưỡng?",
+              "choices": [
+                "Dùng 0,80 vì cosine nào cũng trong [-1, 1]",
+                "Đặt 0,99 cho chắc",
+                "Gán nhãn vài trăm cặp của mình, quét ngưỡng, đo gộp nhầm / bỏ sót rồi chọn",
+                "Đặt 0,50 vì là giữa khoảng"
+              ],
+              "answer": 2,
+              "why": "Mỗi model có phân bố điểm riêng, và mỗi kho câu hỏi có kiểu trùng riêng. Ngưỡng là con số phải đo, không chép."
+            },
+            {
+              "q": "Trên dữ liệu đo, nhiều cặp trùng thật viết khác hẳn nhau (như Q7–Q8) có cosine thấp hơn các cặp khác ý nhưng chung chữ (như Q1–Q9). Cách sửa gốc?",
+              "choices": [
+                "Fine-tune bi-encoder bằng contrastive learning trên các cặp trùng của chính kho này",
+                "Hạ ngưỡng xuống thật thấp",
+                "Bỏ dấu tiếng Việt trước khi encode",
+                "Dùng tìm theo từ khoá"
+              ],
+              "answer": 0,
+              "why": "Hạ ngưỡng chỉ đổi bỏ sót lấy gộp nhầm. Luyện thêm trên cặp trùng thật (và cặp khác ý làm ví dụ âm) dạy model đúng nghĩa “trùng” của kho này."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Similarity = vector + cosine",
+              "text": "Sentence Similarity là Feature Extraction cộng cosine; model được luyện để câu cùng ý có cosine cao."
+            },
+            {
+              "title": "Bi-encoder nhanh vì lưu sẵn",
+              "text": "Encode mỗi câu một lần, so mọi cặp bằng phép nhân ma trận."
+            },
+            {
+              "title": "Ngưỡng phải tự đo",
+              "text": "Quét ngưỡng trên cặp có nhãn; chọn theo giá của gộp nhầm và bỏ sót."
+            },
+            {
+              "title": "Gộp theo cạnh thì bắc cầu",
+              "text": "Một cạnh nhầm kéo cả nhóm; kiểm mọi cặp trong nhóm hoặc gom quanh tâm."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Nguồn: [huggingface.co/tasks/sentence-similarity](https://huggingface.co/tasks/sentence-similarity), model card [paraphrase-multilingual-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) và [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (luyện contrastive trên hơn 1 tỉ cặp câu), tài liệu [sentence-transformers](https://sbert.net) (`paraphrase_mining`, `community_detection`, `MultipleNegativesRankingLoss`). Vector 10 chiều là đồ chơi tự đặt; cosine, nhóm, số cặp gộp nhầm / bỏ sót tính bằng script.",
+          "note": true
+        }
+      ]
+    },
+    {
+      "c": "Dialogue",
+      "title": "Dư âm",
+      "lines": [
+        {
+          "text": "Gom xong, mỗi nhóm câu hỏi còn một câu đại diện. Trần Tuấn dùng thần thức tìm 10 quyển gần nhất cho câu “Bị rắn cắn thì làm gì?”."
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Trong mười quyển có cả “Xà độc bí lục” chép sai phương thuốc, chỉ được cái tên giống. Thần thức xếp nó thứ ba."
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Thần thức quét nhanh nhưng nhìn thô. Muốn sàng ra tinh hoa, phải đọc kỹ từng cặp câu hỏi và sách."
+        }
+      ]
+    }
+  ]
+}

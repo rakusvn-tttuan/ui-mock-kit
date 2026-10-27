@@ -104,7 +104,7 @@
           "deps": [
             "1.K"
           ],
-          "ready": false
+          "ready": true
         },
         {
           "id": "2.2",
@@ -112,7 +112,7 @@
           "deps": [
             "2.1"
           ],
-          "ready": false
+          "ready": true
         },
         {
           "id": "2.3",
