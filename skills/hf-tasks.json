@@ -26,7 +26,7 @@
           "deps": [
             "0.2"
           ],
-          "ready": false
+          "ready": true
         },
         {
           "id": "0.K",

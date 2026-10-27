@@ -1,0 +1,562 @@
+{
+  "title": "Khẩu quyết pipeline",
+  "summary": "pipeline(task, model) gói ba bước tiền xử lý → model → hậu xử lý; đi qua từng bước trên một câu thật và tự tính softmax từ logits.",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Kiếp nạn: có bí kíp mà không biết thi triển",
+      "lines": [
+        {
+          "text": "Trần Tuấn đã khắc được phù văn. Hôm sau, một thương nhân Tây Vực gửi về ba tấm thẻ nhận xét **Hồi Xuân Đan** của tông môn, viết bằng tiếng Tây Vực (tiếng Anh)."
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Khen hay chê? Tàng Kinh Các có bí kíp `distilbert-base-uncased-finetuned-sst-2-english`, chuyên đọc khen chê tiếng Anh."
+        },
+        {
+          "text": "Trần Tuấn khắc phù văn tấm thẻ đầu, đổ vào đan lô. Đan lô nhả ra hai con số: `-4.37` và `4.74`."
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Một số âm, một số dương. Vậy là khen hay chê? Và ba tấm thẻ, đệ tử phải khắc tay từng tấm sao?"
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Bí kíp nào cũng có **khẩu quyết**. Niệm đúng thì phù văn tự khắc, linh lực tự chia, nhãn tự hiện."
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Khẩu quyết ấy gồm những bước nào, và hai con số kia đổi thành chữ \"khen\" bằng cách nào?"
+        }
+      ]
+    },
+    {
+      "c": "Callout",
+      "tone": "warn",
+      "title": "Vấn đề thật",
+      "text": [
+        "Model chỉ trả về **logits**: điểm thô cho từng nhãn, có thể âm, không cộng lại bằng 1, chưa gắn tên nhãn.",
+        "Thiếu hai bước quanh model: **tiền xử lý** (tokenizer, bài 0.2) trước và **hậu xử lý** (softmax, tra tên nhãn) sau. `pipeline()` gói đủ cả ba."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Công pháp: pipeline(task, model)",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Ẩn dụ của sách: `pipeline()` = **khẩu quyết**, niệm một câu là thi triển trọn chiêu. Chữ ký của khẩu quyết là chữ ký của task."
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Gọi",
+            "Input",
+            "Output"
+          ],
+          "rows": [
+            [
+              "`pipeline(\"text-classification\", model=…)`\n(tên cũ: `\"sentiment-analysis\"`)",
+              "`str` hoặc `list[str]`",
+              "mỗi câu một `{label, score}` (nhãn điểm cao nhất)"
+            ],
+            [
+              "thêm `top_k=None`",
+              "như trên",
+              "mỗi câu một danh sách `{label, score}` cho **mọi** nhãn"
+            ]
+          ]
+        },
+        {
+          "c": "Code",
+          "file": "khau_quyet.py",
+          "code": "from transformers import pipeline\n\nclf = pipeline(\"text-classification\",\n               model=\"distilbert/distilbert-base-uncased-finetuned-sst-2-english\")\nclf([\"This elixir is wonderful, I feel stronger already!\",\n     \"The pill tastes bitter and my head still hurts.\"])\n# [{'label': 'POSITIVE', 'score': 0.9999},\n#  {'label': 'NEGATIVE', 'score': 0.9996}]"
+        },
+        {
+          "c": "Prose",
+          "text": "Score làm tròn 4 chữ số. Số được tính bằng bản ONNX của chính model này (`Xenova/distilbert-base-uncased-finetuned-sst-2-english`, fp32, qua transformers.js); bản PyTorch có thể lệch ở chữ số thứ tư.",
+          "note": true
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tâm pháp",
+      "children": [
+        {
+          "c": "Diagram",
+          "title": "Bên trong khẩu quyết",
+          "width": 820,
+          "height": 240,
+          "groups": [
+            {
+              "x": 294,
+              "y": 10,
+              "w": 508,
+              "h": 222,
+              "label": "pipeline(\"text-classification\", model=…)",
+              "tone": "info"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "in",
+              "x": 110,
+              "y": 66,
+              "label": "Văn bản",
+              "tag": "input",
+              "style": "ext"
+            },
+            {
+              "id": "pre",
+              "x": 400,
+              "y": 66,
+              "label": "Tiền xử lý",
+              "tag": "tokenizer"
+            },
+            {
+              "id": "mdl",
+              "x": 690,
+              "y": 66,
+              "label": "Model",
+              "tag": "DistilBERT + đầu phân loại",
+              "style": "hub"
+            },
+            {
+              "id": "post",
+              "x": 400,
+              "y": 180,
+              "label": "Hậu xử lý",
+              "tag": "softmax + id2label"
+            },
+            {
+              "id": "out",
+              "x": 110,
+              "y": 180,
+              "label": "Kết quả",
+              "tag": "output",
+              "style": "done"
+            }
+          ],
+          "edges": [
+            {
+              "from": "in",
+              "to": "pre",
+              "label": "chuỗi"
+            },
+            {
+              "from": "pre",
+              "to": "mdl",
+              "label": "input_ids"
+            },
+            {
+              "from": "mdl",
+              "to": "post",
+              "label": "logits"
+            },
+            {
+              "from": "post",
+              "to": "out",
+              "label": "{label, score}"
+            }
+          ],
+          "caption": "Model chỉ là bước giữa. Hai bước quanh nó được cấu hình bằng các file trong cùng repo: `tokenizer.json` và `config.json` (có `id2label`)."
+        },
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Tiền xử lý: khắc phù văn",
+              "text": "Tokenizer của model cắt câu `This elixir is wonderful, I feel stronger already!` thành 14 token (kể cả `[CLS]` `[SEP]`) rồi tra id.",
+              "code": "[CLS] this eli ##xi ##r is wonderful , i feel stronger already ! [SEP]\n101 2023 12005 9048 2099 2003 6919 1010 1045 2514 6428 2525 999 102"
+            },
+            {
+              "title": "Model: ra logits",
+              "text": "DistilBERT đọc cả chuỗi, vector ở vị trí `[CLS]` đi qua đầu phân loại, ra một điểm thô cho mỗi nhãn.",
+              "code": "logits = [-4.3676, 4.7368]   # [nhãn 0, nhãn 1]"
+            },
+            {
+              "title": "Softmax: chia linh lực",
+              "text": "Lấy mũ e của từng logit (luôn dương), rồi chia cho tổng để cộng lại bằng 1.",
+              "code": "e^-4.3676 = 0.0127\ne^4.7368 = 114.0668\ntổng = 114.0795\nP = [0.0001, 0.9999]"
+            },
+            {
+              "title": "Tra tên nhãn (id2label)",
+              "text": "`config.json` của model ghi `id2label = {0: \"NEGATIVE\", 1: \"POSITIVE\"}`. Pipeline lấy nhãn có xác suất lớn nhất.",
+              "code": "{'label': 'POSITIVE', 'score': 0.9999}"
+            }
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Thuật ngữ",
+            "Ẩn dụ",
+            "Nhớ"
+          ],
+          "rows": [
+            [
+              "logits",
+              "linh lực thô dồn cho từng lựa chọn",
+              "chỉ so sánh với nhau; cộng cùng một số vào mọi logit, kết quả không đổi"
+            ],
+            [
+              "softmax",
+              "chia linh lực cho các lựa chọn",
+              "`p_i = e^{z_i} / Σ e^{z_j}`: dương, tổng bằng 1"
+            ],
+            [
+              "`score`",
+              "độ tự tin của bí kíp",
+              "không phải xác suất đúng: model sai vẫn có thể 0,99"
+            ]
+          ]
+        },
+        {
+          "c": "LineChart",
+          "title": "Hai nhãn: score chỉ phụ thuộc vào hiệu hai logit",
+          "xLabel": "d = logit POSITIVE − logit NEGATIVE",
+          "yLabel": "P(POSITIVE)",
+          "series": [
+            {
+              "label": "softmax 2 nhãn = sigmoid(d)",
+              "points": [
+                [
+                  -8,
+                  0.0003
+                ],
+                [
+                  -7.5,
+                  0.0006
+                ],
+                [
+                  -7,
+                  0.0009
+                ],
+                [
+                  -6.5,
+                  0.0015
+                ],
+                [
+                  -6,
+                  0.0025
+                ],
+                [
+                  -5.5,
+                  0.0041
+                ],
+                [
+                  -5,
+                  0.0067
+                ],
+                [
+                  -4.5,
+                  0.011
+                ],
+                [
+                  -4,
+                  0.018
+                ],
+                [
+                  -3.5,
+                  0.0293
+                ],
+                [
+                  -3,
+                  0.0474
+                ],
+                [
+                  -2.5,
+                  0.0759
+                ],
+                [
+                  -2,
+                  0.1192
+                ],
+                [
+                  -1.5,
+                  0.1824
+                ],
+                [
+                  -1,
+                  0.2689
+                ],
+                [
+                  -0.5,
+                  0.3775
+                ],
+                [
+                  0,
+                  0.5
+                ],
+                [
+                  0.5,
+                  0.6225
+                ],
+                [
+                  1,
+                  0.7311
+                ],
+                [
+                  1.5,
+                  0.8176
+                ],
+                [
+                  2,
+                  0.8808
+                ],
+                [
+                  2.5,
+                  0.9241
+                ],
+                [
+                  3,
+                  0.9526
+                ],
+                [
+                  3.5,
+                  0.9707
+                ],
+                [
+                  4,
+                  0.982
+                ],
+                [
+                  4.5,
+                  0.989
+                ],
+                [
+                  5,
+                  0.9933
+                ],
+                [
+                  5.5,
+                  0.9959
+                ],
+                [
+                  6,
+                  0.9975
+                ],
+                [
+                  6.5,
+                  0.9985
+                ],
+                [
+                  7,
+                  0.9991
+                ],
+                [
+                  7.5,
+                  0.9994
+                ],
+                [
+                  8,
+                  0.9997
+                ]
+              ]
+            }
+          ],
+          "caption": "Với hai nhãn, softmax rút gọn thành sigmoid của hiệu hai logit. Câu trên có d = 9,10, nằm ở phần phẳng của đường cong: score 0,9999. Hiệu lớn hơn 5 là score đã quá 0,99."
+        },
+        {
+          "c": "Callout",
+          "tone": "info",
+          "title": "Score cao không có nghĩa là đúng",
+          "text": [
+            "Tấm thẻ thứ ba: `The healing pill worked, my cough is gone!` (thuốc có tác dụng, khỏi ho: lời khen). Model trả `NEGATIVE` với score 0,9995. Chạy cùng cách như trên.",
+            "Model học trên SST-2: câu nhận xét **phim**. Từ `cough`, `gone` kéo nó về phía chê. Ngoài miền dữ liệu đã học, score vẫn cao mà vẫn sai.",
+            "Model card cũng cảnh báo thiên lệch: câu `This film was filmed in COUNTRY` cho P(POSITIVE) 0,89 với France nhưng 0,08 với Afghanistan (số của model card). Chạy lại bằng bản ONNX ở trên: 0,97 và 0,16."
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Luyện công",
+      "children": [
+        {
+          "c": "Part",
+          "label": "Tự tính softmax",
+          "children": [
+            {
+              "c": "Prose",
+              "text": "Lấy giấy bút hoặc máy tính. Câu 2 là logits thật của model trên; câu 3–4 là logits giả định cho một bí kíp ba nhãn."
+            },
+            {
+              "c": "Quiz",
+              "title": "Chia linh lực",
+              "items": [
+                {
+                  "q": "Logits `[0.0, 0.0]` cho `[NEGATIVE, POSITIVE]`. P(POSITIVE) bằng bao nhiêu?",
+                  "choices": [
+                    "0",
+                    "0,5",
+                    "1",
+                    "Không tính được vì logit bằng 0"
+                  ],
+                  "answer": 1,
+                  "why": "e^0 = 1 cho cả hai, chia đều: 1 / (1 + 1) = 0,5. Logit 0 không có nghĩa là \"không có\"."
+                },
+                {
+                  "q": "Câu `Tran Tuan reads the scrolls of Thanh Van Sect.` cho logits `[-1.0914, 1.2809]`. P(POSITIVE)?",
+                  "choices": [
+                    "0,71",
+                    "0,91",
+                    "0,99",
+                    "0,52"
+                  ],
+                  "answer": 1,
+                  "why": "d = 1.2809 − (-1.0914) = 2,3723; sigmoid(d) = 0,9147."
+                },
+                {
+                  "q": "Bí kíp ba nhãn `[khẩn, thường, rác]`, logits `[2.0, 1.0, 0.1]`. P(khẩn)?",
+                  "choices": [
+                    "0,90",
+                    "2,0",
+                    "0,33 (chia đều ba nhãn)",
+                    "0,66"
+                  ],
+                  "answer": 3,
+                  "why": "e^2 = 7,389; e^1 = 2,718; e^0,1 = 1,105; tổng 11,212. P = [0,66; 0,24; 0,10]. Softmax không chia theo tỉ lệ logit."
+                },
+                {
+                  "q": "Cộng 10 vào mọi logit: `[12.0, 11.0, 10.1]`. P(khẩn) giờ là?",
+                  "choices": [
+                    "0,66, không đổi",
+                    "Gần 0",
+                    "Không xác định",
+                    "Gần 1, vì logit lớn hơn nhiều"
+                  ],
+                  "answer": 0,
+                  "why": "Softmax chỉ phụ thuộc vào hiệu giữa các logit: e^{z+c} = e^c · e^z, thừa số e^c bị chia hết."
+                },
+                {
+                  "q": "Một model có `id2label = {0: \"POSITIVE\", 1: \"NEGATIVE\"}` (thứ tự ngược với model trên). Logits `[3.1, -2.0]`. Pipeline trả nhãn nào?",
+                  "choices": [
+                    "Lỗi",
+                    "NEGATIVE, vì nhãn 0 luôn là NEGATIVE",
+                    "POSITIVE",
+                    "Cả hai, mỗi nhãn 0,5"
+                  ],
+                  "answer": 2,
+                  "why": "Vị trí 0 có logit lớn nhất, và với model này vị trí 0 là POSITIVE. Luôn đọc `id2label` trong `config.json`, đừng đoán thứ tự nhãn."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Khảo hạch",
+      "children": [
+        {
+          "c": "Quiz",
+          "pass": 80,
+          "title": "Khảo hạch khẩu quyết",
+          "items": [
+            {
+              "q": "Pipeline trả `NEGATIVE`, score 0,9995 cho thẻ `The healing pill worked, my cough is gone!` (lời khen). Kết luận nào đúng?",
+              "choices": [
+                "Pipeline bị lỗi, cài lại transformers",
+                "Score gần 1 nên chắc chắn thẻ này là chê",
+                "Score là độ tự tin của model, không phải xác suất đúng; model học trên nhận xét phim nên lệch với nhận xét thuốc",
+                "Phải tăng số chữ số của score"
+              ],
+              "answer": 2,
+              "why": "Softmax luôn cho số đẹp, kể cả khi model sai. Thử model trên dữ liệu của chính mình trước khi tin score."
+            },
+            {
+              "q": "Thư Phòng muốn xem điểm của **mọi** nhãn, không chỉ nhãn thắng. Thêm gì vào lời gọi?",
+              "choices": [
+                "`top_k=None`",
+                "`return_all=True`",
+                "Gọi model hai lần",
+                "Không được, pipeline chỉ trả một nhãn"
+              ],
+              "answer": 0,
+              "why": "`clf(text, top_k=None)` trả danh sách `{label, score}` cho mọi nhãn, xếp theo score giảm dần."
+            },
+            {
+              "q": "Một bức thư có thể vừa \"khẩn\" vừa \"tài chính\" (nhiều nhãn cùng lúc). Hậu xử lý nào hợp lý?",
+              "choices": [
+                "Lấy logit lớn nhất",
+                "Chạy pipeline một lần cho mỗi nhãn với softmax",
+                "Softmax trên mọi nhãn rồi lấy nhãn cao nhất",
+                "Sigmoid riêng từng nhãn, giữ các nhãn vượt ngưỡng"
+              ],
+              "answer": 3,
+              "why": "Softmax ép các nhãn tranh nhau một suất (tổng bằng 1). Bài toán nhiều nhãn cần mỗi nhãn một điểm độc lập: pipeline có `function_to_apply=\"sigmoid\"`, model multi-label tự dùng sigmoid."
+            },
+            {
+              "q": "Đồng môn viết `pipeline(\"text-classification\")`, không ghi model. Chạy vẫn ra kết quả. Có vấn đề gì?",
+              "choices": [
+                "Không, đó là cách đúng",
+                "Pipeline tự chọn model mặc định (kèm cảnh báo); mặc định có thể đổi theo phiên bản, nên luôn ghi rõ `model=` (và `revision=` khi chạy thật)",
+                "Pipeline sẽ tự huấn luyện model mới",
+                "Kết quả là ngẫu nhiên"
+              ],
+              "answer": 1,
+              "why": "Model mặc định cho text-classification hiện là chính DistilBERT SST-2, nhưng code không nói rõ thì người đọc không biết đang dùng bí kíp nào, môn quy (license) ra sao."
+            },
+            {
+              "q": "Câu trung tính `Tran Tuan reads the scrolls of Thanh Van Sect.` được `POSITIVE` 0,91. Vì sao?",
+              "choices": [
+                "Câu này thật ra là lời khen",
+                "Model chỉ có hai nhãn; softmax luôn chia hết linh lực cho hai nhãn đó, không có lựa chọn \"trung tính\"",
+                "Do thiếu `[CLS]`",
+                "Do câu quá ngắn"
+              ],
+              "answer": 1,
+              "why": "Model chỉ trả lời được câu hỏi nó được dạy. Cần nhãn \"trung tính\" thì chọn model có ba nhãn, hoặc đặt ngưỡng: score dưới 0,95 coi là không chắc."
+            },
+            {
+              "q": "Một lá thư dài khoảng 2.000 token đưa vào DistilBERT (tối đa 512 token). Cách xử lý đúng?",
+              "choices": [
+                "Tăng `top_k`",
+                "Đổi softmax thành sigmoid",
+                "Cứ đưa vào, model tự đọc hết",
+                "Truyền `truncation=True` (chỉ đọc 512 token đầu) hoặc cắt thư thành đoạn rồi gộp kết quả"
+              ],
+              "answer": 3,
+              "why": "Vượt độ dài tối đa thì model báo lỗi (hết vị trí). Cắt cụt là nhanh nhất nhưng có thể bỏ sót ý chính ở cuối thư."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Ba bước",
+              "text": "Tiền xử lý (tokenizer) → model (logits) → hậu xử lý (softmax + `id2label`). `pipeline()` gói cả ba."
+            },
+            {
+              "title": "Logits → softmax",
+              "text": "Mũ e rồi chia tổng. Chỉ hiệu giữa các logit là quan trọng; hai nhãn thì là sigmoid của hiệu."
+            },
+            {
+              "title": "Score ≠ đúng",
+              "text": "Score là độ tự tin. Ngoài miền dữ liệu đã học, model sai vẫn tự tin."
+            },
+            {
+              "title": "Ghi rõ model",
+              "text": "Luôn truyền `model=`; đọc `id2label` và độ dài tối đa trong config."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Nguồn: [Pipelines](https://huggingface.co/docs/transformers/main_classes/pipelines), [Text Classification](https://huggingface.co/tasks/text-classification), model card [distilbert-base-uncased-finetuned-sst-2-english](https://huggingface.co/distilbert/distilbert-base-uncased-finetuned-sst-2-english) (dữ liệu SST-2, cảnh báo thiên lệch theo quốc gia). Logits và score trong bài là kết quả chạy thật bản ONNX của model (transformers.js, fp32); câu 3–4 phần tự tính dùng logits giả định.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}
