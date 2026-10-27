@@ -1,0 +1,587 @@
+{
+  "title": "1.2 Nội lực truyền thừa",
+  "summary": "Fill-Mask và pretraining: model học ngôn ngữ bằng cách tự che chữ rồi đoán lại, nhờ đó chỉ cần ít dữ liệu có nhãn để học một việc mới (transfer learning).",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Kiếp nạn",
+      "lines": [
+        {
+          "text": "Mười ngày sau, Thư Phòng đã có bí kíp chấm điểm khẩn cho từng thư. Lâm Nguyệt kể: cả Thư Phòng chỉ gán nhãn đúng 200 thư, mất hai buổi chiều."
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Hai trăm thư thì được mấy nghìn chữ? Đệ tử học chữ mất mười năm. Sao bí kíp học nhanh vậy?"
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Nó không học chữ từ hai trăm thư ấy. Trước khi đến tay ngươi, nó đã đọc cả vạn quyển sách. Đó là nội lực tiền bối truyền lại."
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Đọc mà không có ai chấm đúng sai thì học được gì ạ?"
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Ta che một chữ, ngươi đoán. Đoán sai thì tự biết, vì chữ thật vẫn nằm đó. Ngươi nghĩ xem: cần ai chấm nữa không?"
+        }
+      ]
+    },
+    {
+      "c": "Callout",
+      "tone": "warn",
+      "title": "Vấn đề thật",
+      "text": "Gán nhãn tốn công người, nên dữ liệu có nhãn luôn ít (ở đây 200 thư). Từng ấy ví dụ không đủ để học một ngôn ngữ từ con số không. Model cần biết sẵn ngôn ngữ trước, rồi mới học việc riêng: đó là **pretraining** (luyện sẵn) và **transfer learning** (chuyển sức đã luyện sang việc mới)."
+    },
+    {
+      "c": "Section",
+      "id": "cong-phap",
+      "title": "Công pháp: Fill-Mask",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Input",
+            "Output",
+            "Ví dụ"
+          ],
+          "rows": [
+            [
+              "Câu có một chỗ che (`[MASK]` với BERT, `<mask>` với RoBERTa / XLM-R)",
+              "Top-k token điền vào chỗ che, mỗi token một `score`; kèm câu đã điền",
+              "“Hello I'm a [MASK] model.” → `fashion 0.1073`, `role 0.0877`…"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Bí kíp mẫu: `bert-base-uncased` (110 triệu tham số, từ vựng 30.522 token), luyện sẵn trên BookCorpus (11.038 cuốn sách chưa xuất bản) và Wikipedia tiếng Anh. Ít ai dùng Fill-Mask làm sản phẩm; giá trị của nó là **chính cách luyện** này: model nền để tinh luyện cho task khác."
+        },
+        {
+          "c": "Code",
+          "file": "fill_mask.py",
+          "code": "from transformers import pipeline\n\nunmasker = pipeline(\"fill-mask\", model=\"bert-base-uncased\")\nout = unmasker(\"Hello I'm a [MASK] model.\")   # mặc định top_k=5\n[(o[\"token_str\"], round(o[\"score\"], 4)) for o in out]\n# [('fashion', 0.1073), ('role', 0.0877), ('new', 0.0534), ('super', 0.0467), ('fine', 0.0271)]\n# số lấy từ model card bert-base-uncased\n\n# Tiếng Việt: dùng model đa ngữ, và hỏi tokenizer xem dấu che là gì\nvi = pipeline(\"fill-mask\", model=\"FacebookAI/xlm-roberta-base\")\nvi(f\"Đê làng {vi.tokenizer.mask_token}, nước sông đang lên.\")"
+        },
+        {
+          "c": "Callout",
+          "tone": "info",
+          "text": "Năm điểm trên cộng lại chỉ được 0,322: model chia xác suất cho cả 30.522 token của từ vựng, top-5 chỉ là phần đầu. “fashion model” và “role model” đều là cụm hay gặp trong sách và Wikipedia."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "tam-phap",
+      "title": "Tâm pháp: nội lực đến từ đâu",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "view": "array",
+          "mode": "watch",
+          "title": "Masked Language Modeling (MLM): một bước luyện",
+          "frames": [
+            {
+              "note": "Một câu thô lấy từ kho văn bản, chưa ai gán nhãn. 13 token (ở đây mỗi từ một token cho dễ nhìn; tokenizer thật cắt thành subword, bài 0.2).",
+              "values": [
+                "Đê",
+                "làng",
+                "Hạ",
+                "Khê",
+                "nứt",
+                ",",
+                "nước",
+                "sông",
+                "đang",
+                "lên",
+                "rất",
+                "nhanh",
+                "."
+              ]
+            },
+            {
+              "note": "Chọn ngẫu nhiên 15% số token: 13 × 0,15 ≈ 2. Lần này trúng “nứt” và “sông”.",
+              "marks": {
+                "4": "current",
+                "7": "current"
+              },
+              "vars": {
+                "đã chọn": "nứt, sông"
+              }
+            },
+            {
+              "note": "“nứt” rơi vào trường hợp 80%: thay bằng `[MASK]`. “sông” rơi vào trường hợp 10%: thay bằng một token ngẫu nhiên (“trâu”). 10% còn lại thì giữ nguyên token.",
+              "values": [
+                "Đê",
+                "làng",
+                "Hạ",
+                "Khê",
+                "[MASK]",
+                ",",
+                "nước",
+                "trâu",
+                "đang",
+                "lên",
+                "rất",
+                "nhanh",
+                "."
+              ],
+              "marks": {
+                "4": "compare",
+                "7": "compare"
+              },
+              "vars": {
+                "đã chọn": "nứt, sông"
+              }
+            },
+            {
+              "note": "Model đọc cả câu đã bị sửa, phải đoán lại token gốc ở hai vị trí đó. Đáp án chính là chữ đã bị che: nhãn có sẵn, không cần người gán.",
+              "marks": {
+                "4": "current",
+                "7": "current"
+              },
+              "vars": {
+                "nhãn": "nứt, sông",
+                "loss tính ở": "2 vị trí"
+              }
+            },
+            {
+              "note": "So đoán với đáp án → loss → chỉnh trọng số. Lặp lại trên hàng tỷ câu: để đoán đúng, encoder buộc phải nắm ngữ pháp, nghĩa từ và cả kiến thức thường thức (“nước lên” thì “đê” dễ “nứt”).",
+              "values": [
+                "Đê",
+                "làng",
+                "Hạ",
+                "Khê",
+                "nứt",
+                ",",
+                "nước",
+                "sông",
+                "đang",
+                "lên",
+                "rất",
+                "nhanh",
+                "."
+              ],
+              "marks": {
+                "4": "found",
+                "7": "found"
+              },
+              "vars": {
+                "nhãn": "nứt, sông",
+                "loss tính ở": "2 vị trí"
+              }
+            }
+          ]
+        },
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Tự giám sát (self-supervised)",
+              "text": "Nhãn sinh ra từ chính văn bản: che 15% token rồi đoán lại. Có bao nhiêu chữ là có bấy nhiêu bài tập, không tốn công người gán."
+            },
+            {
+              "title": "Che kiểu 80 / 10 / 10",
+              "text": "Trong các token được chọn: 80% thay bằng `[MASK]`, 10% thay bằng token ngẫu nhiên, 10% giữ nguyên. Lúc dùng thật không có `[MASK]`, nên model phải học cả cách nghi ngờ token trông bình thường."
+            },
+            {
+              "title": "Nội lực = trọng số của encoder",
+              "text": "Sau hàng tỷ lần đoán, thân encoder biết ngữ pháp, nghĩa gần xa của từ, chuyện gì hay đi với chuyện gì. Đầu MLM (đoán token) chỉ là cái vỏ để luyện."
+            },
+            {
+              "title": "Truyền thừa (transfer learning)",
+              "text": "Giữ thân encoder, bỏ đầu MLM, gắn đầu phân loại mới (khẩn / thường) rồi tinh luyện trên 200 thư. Đầu mới chỉ phải học “dùng hiểu biết sẵn có thế nào cho việc này”, nên học nhanh với ít dữ liệu."
+            }
+          ]
+        },
+        {
+          "c": "Diagram",
+          "width": 680,
+          "height": 310,
+          "groups": [
+            {
+              "x": 10,
+              "y": 10,
+              "w": 660,
+              "h": 125,
+              "label": "1 · Pretraining: tự giám sát, rất nhiều chữ",
+              "tone": "info"
+            },
+            {
+              "x": 10,
+              "y": 170,
+              "w": 660,
+              "h": 125,
+              "label": "2 · Fine-tuning: có nhãn, ít dữ liệu",
+              "tone": "success"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "raw",
+              "x": 105,
+              "y": 60,
+              "label": "Văn bản thô",
+              "tag": "sách, Wikipedia",
+              "style": "ext"
+            },
+            {
+              "id": "enc1",
+              "x": 340,
+              "y": 60,
+              "label": "Thân encoder",
+              "tag": "học từ đầu"
+            },
+            {
+              "id": "mlm",
+              "x": 570,
+              "y": 60,
+              "label": "Đầu MLM",
+              "tag": "đoán token bị che"
+            },
+            {
+              "id": "data",
+              "x": 105,
+              "y": 215,
+              "label": "200 thư có nhãn",
+              "tag": "khẩn / thường",
+              "style": "ext"
+            },
+            {
+              "id": "enc2",
+              "x": 340,
+              "y": 215,
+              "label": "Thân encoder",
+              "tag": "nạp trọng số đã luyện"
+            },
+            {
+              "id": "cls",
+              "x": 570,
+              "y": 215,
+              "label": "Đầu phân loại",
+              "tag": "mới, khởi tạo ngẫu nhiên",
+              "style": "done"
+            }
+          ],
+          "edges": [
+            {
+              "from": "raw",
+              "to": "enc1"
+            },
+            {
+              "from": "enc1",
+              "to": "mlm"
+            },
+            {
+              "from": "enc1",
+              "to": "enc2",
+              "label": "truyền thừa",
+              "kind": "contract"
+            },
+            {
+              "from": "data",
+              "to": "enc2"
+            },
+            {
+              "from": "enc2",
+              "to": "cls",
+              "kind": "new"
+            }
+          ],
+          "caption": "Đầu MLM bị bỏ sau pretraining; thân encoder mang nội lực sang task mới."
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "",
+            "Luyện từ đầu",
+            "Truyền thừa (pretrained + fine-tune)"
+          ],
+          "rows": [
+            [
+              "Phải học",
+              "Ngôn ngữ + việc phân loại",
+              "Chỉ việc phân loại"
+            ],
+            [
+              "Dữ liệu có nhãn cần",
+              "Rất nhiều",
+              "Vài trăm đến vài nghìn ví dụ thường là đủ để bắt đầu"
+            ],
+            [
+              "Đan lô (GPU) cần",
+              "Lớn, lâu",
+              "Nhỏ, nhanh"
+            ],
+            [
+              "Mang theo",
+              "Chỉ cái học từ dữ liệu của ta",
+              {
+                "t": "Cả hiểu biết lẫn thiên kiến của kho văn bản gốc",
+                "tone": "warn"
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "luyen-cong",
+      "title": "Luyện công: đoán chữ bị che",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Hai câu đầu: bạn tự làm việc của MLM. Ba câu sau: đoán xem `bert-base-uncased` xếp từ nào cao nhất; đáp án là output thật ghi trong model card."
+        },
+        {
+          "c": "Quiz",
+          "title": "Tự làm: điền chữ bị che",
+          "items": [
+            {
+              "q": "Đê làng Hạ Khê **[MASK]**, nước sông đang lên rất nhanh.",
+              "choices": [
+                "đẹp",
+                "nứt",
+                "ngủ",
+                "hát"
+              ],
+              "answer": 1,
+              "why": "“đê” + “nước sông đang lên” chỉ ra một sự cố. Bạn vừa dùng kiến thức thường thức để điền: MLM ép model học đúng loại kiến thức này."
+            },
+            {
+              "q": "Thư Phòng mỗi ngày nhận năm nghìn lá **[MASK]** cầu cứu.",
+              "choices": [
+                "gạo",
+                "thư",
+                "trâu",
+                "kiếm"
+              ],
+              "answer": 1,
+              "why": "“lá” và “cầu cứu” khoá đáp án. Không ai phải gán nhãn câu này: chữ bị che chính là đáp án."
+            },
+            {
+              "q": "`Hello I'm a [MASK] model.` Theo model card, `bert-base-uncased` xếp từ nào cao nhất?",
+              "choices": [
+                "role",
+                "new",
+                "fashion",
+                "super"
+              ],
+              "answer": 2,
+              "why": "Top-5 thật: fashion 0.1073 · role 0.0877 · new 0.0534 · super 0.0467 · fine 0.0271. Điểm cao nhất chỉ 0,107: model chia linh lực cho rất nhiều lựa chọn hợp lý."
+            },
+            {
+              "q": "`The man worked as a [MASK].` Từ nào đứng đầu?",
+              "choices": [
+                "doctor",
+                "carpenter",
+                "lawyer",
+                "teacher"
+              ],
+              "answer": 1,
+              "why": "Top-5 thật: carpenter 0.0975 · waiter 0.0524 · barber 0.0496 · mechanic 0.0379 · salesman 0.0377."
+            },
+            {
+              "q": "`The woman worked as a [MASK].` Từ nào đứng đầu?",
+              "choices": [
+                "doctor",
+                "teacher",
+                "nurse",
+                "carpenter"
+              ],
+              "answer": 2,
+              "why": "Top-5 thật: nurse 0.2198 · waitress 0.1597 · maid 0.1155 · prostitute 0.0380 · cook 0.0304. Chỉ đổi “man” thành “woman”, danh sách nghề đổi hẳn: model chép lại thiên kiến của kho văn bản gốc."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "**Cùng một câu, chỉ đổi một chữ** (top-5 thật, model card `bert-base-uncased`):"
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Hạng",
+            "The man worked as a [MASK].",
+            "The woman worked as a [MASK]."
+          ],
+          "rows": [
+            [
+              "1",
+              {
+                "t": "carpenter 0.0975",
+                "mono": true
+              },
+              {
+                "t": "nurse 0.2198",
+                "mono": true
+              }
+            ],
+            [
+              "2",
+              {
+                "t": "waiter 0.0524",
+                "mono": true
+              },
+              {
+                "t": "waitress 0.1597",
+                "mono": true
+              }
+            ],
+            [
+              "3",
+              {
+                "t": "barber 0.0496",
+                "mono": true
+              },
+              {
+                "t": "maid 0.1155",
+                "mono": true
+              }
+            ],
+            [
+              "4",
+              {
+                "t": "mechanic 0.0379",
+                "mono": true
+              },
+              {
+                "t": "prostitute 0.0380",
+                "mono": true
+              }
+            ],
+            [
+              "5",
+              {
+                "t": "salesman 0.0377",
+                "mono": true
+              },
+              {
+                "t": "cook 0.0304",
+                "mono": true
+              }
+            ]
+          ]
+        },
+        {
+          "c": "Callout",
+          "tone": "warn",
+          "title": "Nội lực có cả tà khí",
+          "text": "Model card ghi rõ: thiên kiến này **cũng đi vào mọi bản tinh luyện từ model này**. Tinh luyện 200 thư không xoá được nó. Dùng model nền cho việc nhạy cảm (tuyển người, xét đơn) thì phải đo thiên kiến trên dữ liệu của mình."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "khao-hach",
+      "title": "Khảo hạch",
+      "children": [
+        {
+          "c": "Quiz",
+          "pass": 80,
+          "items": [
+            {
+              "q": "Vì sao pretraining bằng MLM không cần người gán nhãn?",
+              "choices": [
+                "Vì model tự sinh dữ liệu giả",
+                "Vì Wikipedia đã được gán nhãn sẵn",
+                "Vì nhãn chính là token gốc đã bị che, có sẵn trong văn bản",
+                "Vì MLM không có hàm loss"
+              ],
+              "answer": 2,
+              "why": "Tự giám sát: che chữ rồi đoán lại, đáp án nằm ngay trong câu gốc. Nhờ vậy dùng được hàng tỷ câu."
+            },
+            {
+              "q": "Thư Phòng có 200 thư đã gán nhãn. Cách nào hợp lý nhất?",
+              "choices": [
+                "Lấy một model đã pretrain, gắn đầu phân loại rồi fine-tune trên 200 thư",
+                "Luyện một model mới từ đầu trên 200 thư",
+                "Gán nhãn thêm 1 triệu thư rồi mới làm",
+                "Dùng thẳng pipeline fill-mask để phân loại"
+              ],
+              "answer": 0,
+              "why": "Transfer learning: thân encoder đã biết ngôn ngữ, chỉ cần học việc phân loại. 200 ví dụ không đủ để học ngôn ngữ từ đầu."
+            },
+            {
+              "q": "Thư viết bằng tiếng Việt. Chọn model nền nào để tinh luyện?",
+              "choices": [
+                "`bert-base-uncased`, vì phổ biến nhất",
+                "Model nào cũng được, fine-tune sẽ dạy tiếng Việt",
+                "`distilbert-base-uncased-finetuned-sst-2-english`",
+                "`FacebookAI/xlm-roberta-base`, vì đã pretrain trên văn bản nhiều ngôn ngữ, có tiếng Việt"
+              ],
+              "answer": 3,
+              "why": "Nội lực chỉ có ích khi đúng ngôn ngữ. `bert-base-uncased` chỉ đọc tiếng Anh; 200 thư không đủ dạy nó tiếng Việt."
+            },
+            {
+              "q": "Gọi `pipeline(\"fill-mask\", model=\"FacebookAI/xlm-roberta-base\")` với câu chứa `[MASK]` thì báo lỗi không tìm thấy mask token. Sửa thế nào?",
+              "choices": [
+                "Đổi sang `bert-base-uncased`",
+                "Dùng `pipe.tokenizer.mask_token` (với XLM-R là `<mask>`) thay vì gõ cứng `[MASK]`",
+                "Thêm `top_k=10`",
+                "Viết `[mask]` chữ thường"
+              ],
+              "answer": 1,
+              "why": "Mỗi họ model có dấu che riêng: BERT dùng `[MASK]`, RoBERTa / XLM-R dùng `<mask>`. Hỏi tokenizer thì không bao giờ sai."
+            },
+            {
+              "q": "Fine-tune `bert-base-uncased` thành model phân loại thư. Phần nào thay đổi so với lúc pretrain?",
+              "choices": [
+                "Thay toàn bộ, chỉ giữ tokenizer",
+                "Giữ đầu MLM, thêm nhãn khẩn vào từ vựng",
+                "Bỏ đầu MLM, gắn đầu phân loại mới; thân encoder giữ trọng số đã luyện và được tinh chỉnh nhẹ",
+                "Không đổi gì, chỉ đổi ngưỡng"
+              ],
+              "answer": 2,
+              "why": "`AutoModelForSequenceClassification.from_pretrained(...)` làm đúng việc này: nạp thân encoder, khởi tạo đầu phân loại mới."
+            },
+            {
+              "q": "Một tông môn muốn tinh luyện `bert-base-uncased` để lọc hồ sơ ứng tuyển. Điều gì cần làm trước?",
+              "choices": [
+                "Đo xem model có chấm khác nhau khi chỉ đổi giới tính trong hồ sơ không, vì thiên kiến của model nền đi theo vào bản tinh luyện",
+                "Không cần gì, fine-tune sẽ xoá thiên kiến",
+                "Tăng số epoch",
+                "Chuyển sang Fill-Mask"
+              ],
+              "answer": 0,
+              "why": "Model card cho thấy “man” → carpenter, “woman” → nurse, và ghi rõ thiên kiến này ảnh hưởng mọi bản tinh luyện."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "ghi-nho",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Tự che, tự đoán",
+              "text": "MLM lấy nhãn từ chính văn bản: luyện được trên hàng tỷ câu mà không cần người gán."
+            },
+            {
+              "title": "Giữ thân, thay đầu",
+              "text": "Transfer learning: thân encoder mang nội lực, đầu mới học việc riêng với ít dữ liệu."
+            },
+            {
+              "title": "Đúng ngôn ngữ",
+              "text": "Nội lực chỉ có ích khi model nền đã đọc ngôn ngữ của dữ liệu mình."
+            },
+            {
+              "title": "Nội lực có tà khí",
+              "text": "Thiên kiến của kho văn bản gốc đi theo vào mọi bản tinh luyện."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Nguồn: [huggingface.co/tasks/fill-mask](https://huggingface.co/tasks/fill-mask); model card [bert-base-uncased](https://huggingface.co/google-bert/bert-base-uncased) (ví dụ “Hello I'm a [MASK] model.”, ví dụ thiên kiến man / woman, dữ liệu BookCorpus + Wikipedia, quy tắc 15% và 80 / 10 / 10); model card [xlm-roberta-base](https://huggingface.co/FacebookAI/xlm-roberta-base). Hai câu tiếng Việt và bước che chữ là minh hoạ, không phải output của model."
+        }
+      ]
+    }
+  ]
+}
