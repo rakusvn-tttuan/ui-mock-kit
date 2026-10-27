@@ -34,7 +34,7 @@
           "deps": [
             "0.3"
           ],
-          "ready": false
+          "ready": true
         }
       ]
     },
