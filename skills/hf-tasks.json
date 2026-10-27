@@ -1,0 +1,350 @@
+{
+  "title": "Tu Tiên Ký: AI theo nhiệm vụ Hugging Face",
+  "summary": "Sách bài tập tương tác theo [Hugging Face Tasks](https://huggingface.co/tasks): theo chân Trần Tuấn từ phàm nhân đến khai tông lập phái, mỗi kiếp nạn là một bài toán thật. Mỗi bài đi theo một mạch: kiếp nạn (vấn đề) → công pháp (task) → tâm pháp (lý thuyết) → luyện công (thực hành) → khảo hạch. Chưa vượt thiên kiếp của cảnh giới thì chưa mở cảnh giới sau.",
+  "gated": true,
+  "tracks": [
+    {
+      "title": "0 · Luyện Khí — Nhập môn",
+      "goal": "Biết mỗi task là một chữ ký input → output, đọc được thẻ bí kíp (model card), thi triển bằng pipeline",
+      "lessons": [
+        {
+          "id": "0.1",
+          "title": "Bản đồ tu hành",
+          "deps": []
+        },
+        {
+          "id": "0.2",
+          "title": "Phù văn: token & tokenizer",
+          "deps": [
+            "0.1"
+          ],
+          "ready": false
+        },
+        {
+          "id": "0.3",
+          "title": "Khẩu quyết pipeline",
+          "deps": [
+            "0.2"
+          ],
+          "ready": false
+        },
+        {
+          "id": "0.K",
+          "title": "Thiên kiếp Luyện Khí",
+          "deps": [
+            "0.3"
+          ],
+          "ready": false
+        }
+      ]
+    },
+    {
+      "title": "1 · Trúc Cơ — Phân biện (hiểu văn bản)",
+      "goal": "Dùng encoder để phân loại, gán nhãn từng chữ; hiểu vì sao model đã luyện sẵn học nhanh",
+      "lessons": [
+        {
+          "id": "1.1",
+          "title": "Phân loại thư cầu cứu",
+          "deps": [
+            "0.K"
+          ],
+          "ready": false
+        },
+        {
+          "id": "1.2",
+          "title": "Nội lực truyền thừa",
+          "deps": [
+            "1.1"
+          ],
+          "ready": false
+        },
+        {
+          "id": "1.3",
+          "title": "Bế quan & tẩu hỏa nhập ma",
+          "deps": [
+            "1.2"
+          ],
+          "ready": false
+        },
+        {
+          "id": "1.4",
+          "title": "Nhãn chưa từng thấy",
+          "deps": [
+            "1.2"
+          ],
+          "ready": false
+        },
+        {
+          "id": "1.5",
+          "title": "Truy tung mật thư",
+          "deps": [
+            "1.1"
+          ],
+          "ready": false
+        },
+        {
+          "id": "1.K",
+          "title": "Thiên kiếp Trúc Cơ",
+          "deps": [
+            "1.3",
+            "1.4",
+            "1.5"
+          ],
+          "ready": false
+        }
+      ]
+    },
+    {
+      "title": "2 · Kim Đan — Thần thức (tìm kiếm theo nghĩa)",
+      "goal": "Biến văn bản thành vector, tìm theo nghĩa, sắp hạng và đọc ra câu trả lời",
+      "lessons": [
+        {
+          "id": "2.1",
+          "title": "Khai mở thần thức",
+          "deps": [
+            "1.K"
+          ],
+          "ready": false
+        },
+        {
+          "id": "2.2",
+          "title": "Gom câu hỏi trùng",
+          "deps": [
+            "2.1"
+          ],
+          "ready": false
+        },
+        {
+          "id": "2.3",
+          "title": "Sàng lọc tinh hoa",
+          "deps": [
+            "2.2"
+          ],
+          "ready": false
+        },
+        {
+          "id": "2.4",
+          "title": "Hỏi kinh đáp nghĩa",
+          "deps": [
+            "2.1"
+          ],
+          "ready": false
+        },
+        {
+          "id": "2.K",
+          "title": "Thiên kiếp Kim Đan",
+          "deps": [
+            "2.3",
+            "2.4"
+          ],
+          "ready": false
+        }
+      ]
+    },
+    {
+      "title": "3 · Nguyên Anh — Ngôn linh (sinh văn bản)",
+      "goal": "Sinh, dịch, tóm tắt văn bản và trị tâm ma (bịa đặt) bằng RAG",
+      "lessons": [
+        {
+          "id": "3.1",
+          "title": "Ngôn linh thuật",
+          "deps": [
+            "2.K"
+          ],
+          "ready": false
+        },
+        {
+          "id": "3.2",
+          "title": "Truyền âm vạn dặm",
+          "deps": [
+            "3.1"
+          ],
+          "ready": false
+        },
+        {
+          "id": "3.3",
+          "title": "Cô đọng chiến báo",
+          "deps": [
+            "3.2"
+          ],
+          "ready": false
+        },
+        {
+          "id": "3.4",
+          "title": "Hộ pháp Tàng Kinh Các",
+          "deps": [
+            "3.1",
+            "2.3"
+          ],
+          "ready": false
+        },
+        {
+          "id": "3.K",
+          "title": "Thiên kiếp Nguyên Anh",
+          "deps": [
+            "3.3",
+            "3.4"
+          ],
+          "ready": false
+        }
+      ]
+    },
+    {
+      "title": "4 · Hóa Thần — Thiên nhãn (thị giác)",
+      "goal": "Phân loại, định vị, khoanh vùng trong ảnh và nhận diện thứ chưa có nhãn",
+      "lessons": [
+        {
+          "id": "4.1",
+          "title": "Phân biệt linh thảo",
+          "deps": [
+            "3.K"
+          ],
+          "ready": false
+        },
+        {
+          "id": "4.2",
+          "title": "Truy dấu yêu thú",
+          "deps": [
+            "4.1"
+          ],
+          "ready": false
+        },
+        {
+          "id": "4.3",
+          "title": "Khoanh vùng chướng khí",
+          "deps": [
+            "4.2"
+          ],
+          "ready": false
+        },
+        {
+          "id": "4.4",
+          "title": "Dị thú ngoài sách",
+          "deps": [
+            "4.1",
+            "2.1"
+          ],
+          "ready": false
+        },
+        {
+          "id": "4.K",
+          "title": "Thiên kiếp Hóa Thần",
+          "deps": [
+            "4.3",
+            "4.4"
+          ],
+          "ready": false
+        }
+      ]
+    },
+    {
+      "title": "5 · Luyện Hư — Thính phong (âm thanh)",
+      "goal": "Nhận diện âm thanh, chép lời nói thành chữ và đọc chữ thành lời",
+      "lessons": [
+        {
+          "id": "5.1",
+          "title": "Nghe gió đoán thú",
+          "deps": [
+            "4.K"
+          ],
+          "ready": false
+        },
+        {
+          "id": "5.2",
+          "title": "Chép lời truyền âm",
+          "deps": [
+            "5.1",
+            "3.1"
+          ],
+          "ready": false
+        },
+        {
+          "id": "5.3",
+          "title": "Hóa chữ thành thanh",
+          "deps": [
+            "5.2"
+          ],
+          "ready": false
+        },
+        {
+          "id": "5.K",
+          "title": "Thiên kiếp Luyện Hư",
+          "deps": [
+            "5.3"
+          ],
+          "ready": false
+        }
+      ]
+    },
+    {
+      "title": "6 · Hợp Thể — Ngũ giác hợp nhất (đa phương thức)",
+      "goal": "Kết hợp ảnh và chữ: mô tả, hỏi đáp trên ảnh và tài liệu, vẽ ảnh từ lời",
+      "lessons": [
+        {
+          "id": "6.1",
+          "title": "Họa ảnh thành văn",
+          "deps": [
+            "5.K"
+          ],
+          "ready": false
+        },
+        {
+          "id": "6.2",
+          "title": "Hỏi tranh đáp ý",
+          "deps": [
+            "6.1"
+          ],
+          "ready": false
+        },
+        {
+          "id": "6.3",
+          "title": "Giải mã sổ sách cổ",
+          "deps": [
+            "6.2",
+            "2.4"
+          ],
+          "ready": false
+        },
+        {
+          "id": "6.4",
+          "title": "Vẽ trận đồ từ lời",
+          "deps": [
+            "6.1"
+          ],
+          "ready": false
+        },
+        {
+          "id": "6.K",
+          "title": "Thiên kiếp Hợp Thể",
+          "deps": [
+            "6.3",
+            "6.4"
+          ],
+          "ready": false
+        }
+      ]
+    },
+    {
+      "title": "7 · Đại Thừa — Khai tông lập phái",
+      "goal": "Tự chọn, đánh giá và ghép công pháp cho một bài toán thật",
+      "lessons": [
+        {
+          "id": "7.1",
+          "title": "Chọn bí kíp giữa vạn quyển",
+          "deps": [
+            "6.K"
+          ],
+          "ready": false
+        },
+        {
+          "id": "7.2",
+          "title": "Độ kiếp",
+          "deps": [
+            "7.1"
+          ],
+          "ready": false
+        }
+      ]
+    }
+  ]
+}

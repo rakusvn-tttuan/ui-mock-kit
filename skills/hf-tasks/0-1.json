@@ -1,0 +1,1034 @@
+{
+  "title": "Bản đồ tu hành",
+  "summary": "Phạm vi, thứ tự và luật lên cảnh giới của sách. Đọc bài này trước mọi bài khác.",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Tiết tử",
+      "lines": [
+        {
+          "text": "Trấn Thanh Khê, một đêm mưa. Trần Tuấn, thư lại chép sổ sách của trấn, nhặt được một miếng ngọc bội khắc hình mặt cười dang hai tay ôm 🤗 — tín vật nhập môn của **Thanh Vân Tông**."
+        },
+        {
+          "text": "Trưởng lão Vân Hạc dẫn Trần Tuấn vào **Tàng Kinh Các**: hơn một triệu bí kíp, chia thành 47 môn công pháp."
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Nhiều thế này, đệ tử đọc đến bao giờ mới hết?"
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Đừng đọc hết. Mỗi khi gặp nạn, hãy hỏi: ta đang có gì trong tay, và cần đổi nó thành gì? Câu trả lời chỉ ra môn công pháp cần học."
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Còn một điều: chưa qua khảo hạch thì chưa được lên tầng trên. Thanh Vân Tông không dạy ai nhảy cóc."
+        }
+      ]
+    },
+    {
+      "c": "Callout",
+      "tone": "info",
+      "title": "Khi nào dùng / vì sao quan trọng",
+      "text": [
+        "Bạn là lập trình viên, muốn biết AI làm được những việc gì, chọn model nào trên Hugging Face cho việc nào, và vì sao nó chạy được, mà chưa cần nền toán sâu.",
+        "Sách đi theo [Hugging Face Tasks](https://huggingface.co/tasks): mỗi task là một kiểu biến đổi input → output, mỗi bài là một kiếp nạn của Trần Tuấn mà task đó giải được."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Mạch của mỗi bài",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Kiếp nạn: vấn đề",
+              "text": "Trần Tuấn gặp một việc làm tay không xuể hoặc làm sai. Bạn thấy rõ cái đau trước khi thấy lời giải."
+            },
+            {
+              "title": "Công pháp: giải pháp",
+              "text": "Task của Hugging Face giải được việc đó: chữ ký input → output, một model thật trên Hub và đoạn `pipeline` để chạy."
+            },
+            {
+              "title": "Tâm pháp: cơ sở lý thuyết",
+              "text": "Vì sao công pháp chạy được: cơ chế bên trong, vừa đủ để biết lúc nào nó hỏng."
+            },
+            {
+              "title": "Luyện công: thực hành",
+              "text": "Tự tay làm trên kết quả đã ghi của model thật (chạy ngay trong trang, không cần GPU), kèm code để chạy lại trên máy."
+            },
+            {
+              "title": "Khảo hạch",
+              "text": "Vài câu hỏi tình huống, đúng từ 80% trở lên là đạt. Đạt thì các bài cần bài này mới mở; chưa đạt thì bấm “Làm lại”."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Luật tông môn: lên cảnh giới",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Học theo thứ tự",
+              "text": "Bài chỉ mở khi mọi bài “Cần học trước” đã qua khảo hạch. Bài sau dùng lại tâm pháp của bài trước."
+            },
+            {
+              "title": "Thiên kiếp cuối cảnh giới",
+              "text": "Bài `x.K` là bài thi tình huống của cả cảnh giới, đạt từ 80% trở lên mới mở cảnh giới tiếp theo."
+            },
+            {
+              "title": "Rớt thì ôn lại",
+              "text": "Phần giải thích của từng câu chỉ ra chỗ cần ôn; thi lại không giới hạn số lần. Tiến độ lưu trong trình duyệt đang dùng."
+            },
+            {
+              "title": "Không tu song song hai cảnh giới",
+              "text": "Trong một cảnh giới có thể chọn thứ tự bài (theo “Cần học trước”), nhưng không vượt cảnh giới."
+            }
+          ]
+        },
+        {
+          "c": "Diagram",
+          "title": "Tám cảnh giới",
+          "width": 960,
+          "height": 250,
+          "groups": [
+            {
+              "x": 10,
+              "y": 10,
+              "w": 710,
+              "h": 110,
+              "label": "Đợt 1: văn bản",
+              "tone": "success"
+            },
+            {
+              "x": 730,
+              "y": 10,
+              "w": 220,
+              "h": 230,
+              "label": "Đợt 2: sinh chữ, thị giác",
+              "tone": "info"
+            },
+            {
+              "x": 10,
+              "y": 130,
+              "w": 710,
+              "h": 110,
+              "label": "Đợt 3: âm thanh, đa phương thức",
+              "tone": "neutral"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "r0",
+              "x": 120,
+              "y": 60,
+              "label": "Luyện Khí",
+              "tag": "0",
+              "style": "hub"
+            },
+            {
+              "id": "r1",
+              "x": 360,
+              "y": 60,
+              "label": "Trúc Cơ",
+              "tag": "1"
+            },
+            {
+              "id": "r2",
+              "x": 600,
+              "y": 60,
+              "label": "Kim Đan",
+              "tag": "2"
+            },
+            {
+              "id": "r3",
+              "x": 840,
+              "y": 60,
+              "label": "Nguyên Anh",
+              "tag": "3"
+            },
+            {
+              "id": "r4",
+              "x": 840,
+              "y": 180,
+              "label": "Hóa Thần",
+              "tag": "4"
+            },
+            {
+              "id": "r5",
+              "x": 600,
+              "y": 180,
+              "label": "Luyện Hư",
+              "tag": "5"
+            },
+            {
+              "id": "r6",
+              "x": 360,
+              "y": 180,
+              "label": "Hợp Thể",
+              "tag": "6"
+            },
+            {
+              "id": "r7",
+              "x": 120,
+              "y": 180,
+              "label": "Đại Thừa",
+              "tag": "7",
+              "style": "done"
+            }
+          ],
+          "edges": [
+            {
+              "from": "r0",
+              "to": "r1",
+              "label": "kiếp"
+            },
+            {
+              "from": "r1",
+              "to": "r2",
+              "label": "kiếp"
+            },
+            {
+              "from": "r2",
+              "to": "r3",
+              "label": "kiếp"
+            },
+            {
+              "from": "r3",
+              "to": "r4",
+              "label": "kiếp"
+            },
+            {
+              "from": "r4",
+              "to": "r5",
+              "label": "kiếp"
+            },
+            {
+              "from": "r5",
+              "to": "r6",
+              "label": "kiếp"
+            },
+            {
+              "from": "r6",
+              "to": "r7",
+              "label": "kiếp"
+            }
+          ],
+          "caption": "Mỗi mũi tên là một thiên kiếp (bài x.K). Đợt = thứ tự soạn bài."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Vì sao thứ tự này",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "1. Nhân quả trước hết",
+              "text": "Bài sau phải giải được một nạn mà công pháp trước còn bó tay: phân loại → chưa có nhãn thì zero-shot → cần tìm theo nghĩa thì embedding → cần câu trả lời thì QA → cần tự viết thì generation → bịa thì RAG."
+            },
+            {
+              "title": "2. Tâm pháp dùng lại nhiều nhất học trước",
+              "text": "Token, softmax, encoder, embedding, encoder-decoder xuất hiện ở hầu hết task sau, nên nằm ở cảnh giới 0 – 3."
+            },
+            {
+              "title": "3. Nhu cầu thật",
+              "text": "Trong cùng mức nền, ưu tiên task nhiều model trên Hub (Text Generation 429k, Text Classification 127k, Text-to-Image 113k…)."
+            },
+            {
+              "title": "4. Thực hành được trong trình duyệt",
+              "text": "Ưu tiên task có kết quả nhỏ, ghi lại được và tương tác được (nhãn, span, khung, mask). Video, 3D, RL để sau."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Văn bản đi trước thị giác vì chữ dễ ghi lại và dễ tương tác nhất, và hầu hết task đa phương thức cuối cùng đều trả ra chữ. Âm thanh đi sau thị giác vì spectrogram thực chất là một tấm ảnh."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Đề cương",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "Bài",
+              "mono": true
+            },
+            "Kiếp nạn",
+            "Công pháp (HF task · số model)",
+            "Tâm pháp",
+            "Luyện công"
+          ],
+          "rows": [
+            [
+              {
+                "t": "**0 · Luyện Khí — Nhập môn** · Đợt 1",
+                "span": 5
+              }
+            ],
+            [
+              {
+                "t": "[0.1](/skills/hf-tasks/0-1/)",
+                "mono": true
+              },
+              "**Bản đồ tu hành**\nTàng Kinh Các có hơn 1 triệu bí kíp, 47 loại công pháp: không biết bắt đầu từ đâu",
+              "Phân loại task theo chữ ký input → output",
+              "Task = (kiểu input, kiểu output); cùng chữ ký thì cùng cách đánh giá",
+              "Quiz: chọn task cho 6 tình huống"
+            ],
+            [
+              {
+                "t": "0.2",
+                "mono": true
+              },
+              "**Phù văn: token & tokenizer**\nĐan lô (GPU) chỉ hiểu số, không đọc được chữ",
+              "Tokenizer (nền của mọi task văn bản)",
+              "BPE / WordPiece, vocab, id, token đặc biệt; vì sao tiếng Việt tốn nhiều token hơn",
+              "AlgoTrace: tự gộp cặp BPE từng bước; đếm token"
+            ],
+            [
+              {
+                "t": "0.3",
+                "mono": true
+              },
+              "**Khẩu quyết pipeline**\nCó bí kíp trong tay nhưng không biết thi triển",
+              "`pipeline(task, model)`",
+              "Tiền xử lý → model → hậu xử lý; logits → softmax → nhãn + điểm",
+              "Steps theo một câu thật; tự tính softmax; Quiz"
+            ],
+            [
+              {
+                "t": "0.K",
+                "mono": true
+              },
+              "**Thiên kiếp Luyện Khí**\nKhảo hạch nhập môn",
+              {
+                "t": "Tổng hợp cảnh giới 0",
+                "tone": "warn"
+              },
+              "Chọn task theo chữ ký, đọc model card, đoán output của pipeline",
+              "Thi cuối cảnh giới (đạt ≥ 80% mới mở Trúc Cơ)"
+            ],
+            [
+              {
+                "t": "**1 · Trúc Cơ — Phân biện (hiểu văn bản)** · Đợt 1",
+                "span": 5
+              }
+            ],
+            [
+              {
+                "t": "1.1",
+                "mono": true
+              },
+              "**Phân loại thư cầu cứu**\nThư Phòng nhận 5.000 thư/ngày, không đọc xuể thư nào khẩn",
+              "Text Classification · 127k model",
+              "Encoder + đầu phân loại; ngưỡng; confusion matrix, precision / recall",
+              "Kéo ngưỡng trên điểm đã ghi của model thật, xem precision / recall đổi"
+            ],
+            [
+              {
+                "t": "1.2",
+                "mono": true
+              },
+              "**Nội lực truyền thừa**\nChỉ 200 thư có nhãn mà model vẫn đúng: nội lực từ đâu ra?",
+              "Fill-Mask · 18k model",
+              "Pretraining bằng che từ (MLM); transfer learning",
+              "Đoán từ bị che, so với top-5 của BERT đã ghi"
+            ],
+            [
+              {
+                "t": "1.3",
+                "mono": true
+              },
+              "**Bế quan & tẩu hỏa nhập ma**\nModel chung đọc sai tiếng lóng giang hồ",
+              "Fine-tuning (áp dụng cho mọi task)",
+              "Loss, epoch, train / validation, overfitting, early stopping",
+              "LineChart loss train vs val: chọn epoch dừng"
+            ],
+            [
+              {
+                "t": "1.4",
+                "mono": true
+              },
+              "**Nhãn chưa từng thấy**\nXuất hiện loại thư mới “ôn dịch”, chưa có dữ liệu gán nhãn",
+              "Zero-Shot Classification · 0,9k model",
+              "NLI: “Thư này nói về {nhãn}” → entailment; câu mẫu (hypothesis template)",
+              "Đổi nhãn / câu mẫu, xem điểm đã ghi thay đổi"
+            ],
+            [
+              {
+                "t": "1.5",
+                "mono": true
+              },
+              "**Truy tung mật thư**\nCần rút tên người, địa danh, môn phái từ thư để lập bản đồ",
+              "Token Classification · 31k model",
+              "Nhãn cho từng token, BIO, gộp subword thành thực thể",
+              "AlgoTrace (do): tự gán B/I/O từng token"
+            ],
+            [
+              {
+                "t": "1.K",
+                "mono": true
+              },
+              "**Thiên kiếp Trúc Cơ**\nMột túi thư hỗn tạp phải xử lý trước bình minh",
+              {
+                "t": "Tổng hợp cảnh giới 1",
+                "tone": "warn"
+              },
+              "Ghép phân loại → trích thực thể; chọn fine-tune hay zero-shot",
+              "Thi tình huống"
+            ],
+            [
+              {
+                "t": "**2 · Kim Đan — Thần thức (tìm kiếm theo nghĩa)** · Đợt 1",
+                "span": 5
+              }
+            ],
+            [
+              {
+                "t": "2.1",
+                "mono": true
+              },
+              "**Khai mở thần thức**\nTìm “trị độc rắn” không ra quyển “giải xà độc”",
+              "Feature Extraction · 22k model",
+              "Embedding, pooling, cosine similarity",
+              "Đặt câu lên mặt phẳng 2D; đoán cặp gần nhất"
+            ],
+            [
+              {
+                "t": "2.2",
+                "mono": true
+              },
+              "**Gom câu hỏi trùng**\nHàng trăm câu hỏi giống nhau dồn về Thư Phòng",
+              "Sentence Similarity · 21k model",
+              "Bi-encoder, contrastive learning, chọn ngưỡng trùng",
+              "Ma trận tương đồng; chọn ngưỡng gom nhóm"
+            ],
+            [
+              {
+                "t": "2.3",
+                "mono": true
+              },
+              "**Sàng lọc tinh hoa**\nTop-10 tìm được còn lẫn sách rởm",
+              "Text Ranking · 1,5k model",
+              "Cross-encoder vs bi-encoder; retrieve rồi rerank; đánh đổi chi phí",
+              "Sắp lại danh sách theo điểm reranker đã ghi"
+            ],
+            [
+              {
+                "t": "2.4",
+                "mono": true
+              },
+              "**Hỏi kinh đáp nghĩa**\nTìm đúng quyển rồi nhưng sách dày 300 trang",
+              "Question Answering · 14k model",
+              "QA trích xuất: logits đầu / cuối, span, “không có câu trả lời”",
+              "AlgoTrace (do): chọn token bắt đầu và kết thúc"
+            ],
+            [
+              {
+                "t": "2.K",
+                "mono": true
+              },
+              "**Thiên kiếp Kim Đan**\nTrưởng lão hỏi 5 câu, phải trả lời kèm trang sách",
+              {
+                "t": "Tổng hợp cảnh giới 2",
+                "tone": "warn"
+              },
+              "Tìm → sắp hạng → đọc",
+              "Thi tình huống"
+            ],
+            [
+              {
+                "t": "**3 · Nguyên Anh — Ngôn linh (sinh văn bản)** · Đợt 2",
+                "span": 5
+              }
+            ],
+            [
+              {
+                "t": "3.1",
+                "mono": true
+              },
+              "**Ngôn linh thuật**\nPhải tự viết hàng trăm thư hồi âm",
+              "Text Generation · 429k model",
+              "Decoder, dự đoán token kế tiếp; temperature, top-k, top-p",
+              "Sinh từng token; LineChart phân phối theo nhiệt độ (tham khảo ML Viz)"
+            ],
+            [
+              {
+                "t": "3.2",
+                "mono": true
+              },
+              "**Truyền âm vạn dặm**\nThư từ Tây Vực viết bằng chữ lạ",
+              "Translation · 19k model",
+              "Encoder-decoder, cross-attention, beam search, BLEU",
+              "AlgoTrace: chạy beam search trên cây ứng viên"
+            ],
+            [
+              {
+                "t": "3.3",
+                "mono": true
+              },
+              "**Cô đọng chiến báo**\nChiến báo 20 trang, trưởng lão chỉ đọc 5 dòng",
+              "Summarization · 3k model",
+              "Trích xuất vs diễn đạt lại; độ dài ngữ cảnh; ROUGE; bịa đặt = tâm ma",
+              "Tìm câu bịa trong bản tóm tắt"
+            ],
+            [
+              {
+                "t": "3.4",
+                "mono": true
+              },
+              "**Hộ pháp Tàng Kinh Các**\nTâm ma: hộ pháp tự bịa ra môn quy không có thật",
+              "Text Generation (chat) + tìm kiếm = RAG",
+              "Chat template, system prompt, ghép ngữ cảnh tìm được, trích nguồn",
+              "Ghép prompt từng bước; chọn đoạn ngữ cảnh đúng"
+            ],
+            [
+              {
+                "t": "3.K",
+                "mono": true
+              },
+              "**Thiên kiếp Nguyên Anh**\nDựng hộ pháp hỏi đáp môn quy có trích dẫn",
+              {
+                "t": "Tổng hợp cảnh giới 3",
+                "tone": "warn"
+              },
+              "Chọn mô hình, cách sinh và cách chống bịa",
+              "Thi tình huống"
+            ],
+            [
+              {
+                "t": "**4 · Hóa Thần — Thiên nhãn (thị giác)** · Đợt 2",
+                "span": 5
+              }
+            ],
+            [
+              {
+                "t": "4.1",
+                "mono": true
+              },
+              "**Phân biệt linh thảo**\nLinh thảo và độc thảo trông gần như nhau",
+              "Image Classification · 30k model",
+              "Ảnh = tensor; chia patch (ViT); augmentation; tái dùng đầu phân loại",
+              "Lưới 2D: chia ảnh thành patch; Quiz"
+            ],
+            [
+              {
+                "t": "4.2",
+                "mono": true
+              },
+              "**Truy dấu yêu thú**\nMột ảnh có nhiều yêu thú, cần biết con nào ở đâu",
+              "Object Detection · 7k model",
+              "Bounding box, IoU, NMS, mAP",
+              "AlgoTrace (do): tự chạy NMS"
+            ],
+            [
+              {
+                "t": "4.3",
+                "mono": true
+              },
+              "**Khoanh vùng chướng khí**\nCần biết đúng vùng độc khí, khung chữ nhật không đủ",
+              "Image Segmentation · 4k model",
+              "Mask từng pixel; semantic / instance / panoptic",
+              "Lưới 2D: tô mask, tính IoU của mask"
+            ],
+            [
+              {
+                "t": "4.4",
+                "mono": true
+              },
+              "**Dị thú ngoài sách**\nGặp loài chưa có trong sách nào",
+              "Zero-Shot Image Classification · 2k model",
+              "CLIP: ảnh và chữ chung một không gian thần thức",
+              "Ma trận ảnh × nhãn; đoán cặp khớp"
+            ],
+            [
+              {
+                "t": "4.K",
+                "mono": true
+              },
+              "**Thiên kiếp Hóa Thần**\nTrinh sát Hắc Lâm bằng ảnh",
+              {
+                "t": "Tổng hợp cảnh giới 4",
+                "tone": "warn"
+              },
+              "Chọn task thị giác đúng cho từng yêu cầu",
+              "Thi tình huống"
+            ],
+            [
+              {
+                "t": "**5 · Luyện Hư — Thính phong (âm thanh)** · Đợt 3",
+                "span": 5
+              }
+            ],
+            [
+              {
+                "t": "5.1",
+                "mono": true
+              },
+              "**Nghe gió đoán thú**\nĐêm tối trong rừng, chỉ nghe được tiếng",
+              "Audio Classification · 5k model",
+              "Waveform, sample rate, mel spectrogram = một tấm ảnh",
+              "Xem spectrogram, đoán loại âm"
+            ],
+            [
+              {
+                "t": "5.2",
+                "mono": true
+              },
+              "**Chép lời truyền âm**\nTruyền âm phù chỉ ghi giọng nói, cần chép thành chữ",
+              "Automatic Speech Recognition · 38k model",
+              "Whisper (encoder-decoder), chia đoạn, WER",
+              "Tính WER bằng bảng edit distance"
+            ],
+            [
+              {
+                "t": "5.3",
+                "mono": true
+              },
+              "**Hóa chữ thành thanh**\nPhải đọc lệnh cho đồng môn không biết chữ",
+              "Text-to-Speech · 9k model",
+              "Chữ → âm vị → mel → vocoder",
+              "Steps qua từng tầng; Quiz"
+            ],
+            [
+              {
+                "t": "5.K",
+                "mono": true
+              },
+              "**Thiên kiếp Luyện Hư**\nChỉ huy đội trinh sát trong đêm bằng âm thanh",
+              {
+                "t": "Tổng hợp cảnh giới 5",
+                "tone": "warn"
+              },
+              "Ghép ASR → xử lý văn bản → TTS",
+              "Thi tình huống"
+            ],
+            [
+              {
+                "t": "**6 · Hợp Thể — Ngũ giác hợp nhất (đa phương thức)** · Đợt 3",
+                "span": 5
+              }
+            ],
+            [
+              {
+                "t": "6.1",
+                "mono": true
+              },
+              "**Họa ảnh thành văn**\nPhải ghi chép tranh cổ cho người không xem được",
+              "Image-to-Text · 2k model",
+              "Vision encoder + text decoder (ghép 4.1 và 3.1)",
+              "So các caption đã ghi với ảnh"
+            ],
+            [
+              {
+                "t": "6.2",
+                "mono": true
+              },
+              "**Hỏi tranh đáp ý**\nCần hỏi chi tiết trên bản đồ: “cửa ải phía bắc có mấy trạm gác?”",
+              "Image-Text-to-Text · 44k model, Visual Question Answering · 0,9k model",
+              "VLM: token ảnh đi vào LLM; ảo giác thị giác",
+              "Tìm câu trả lời bịa từ ảnh"
+            ],
+            [
+              {
+                "t": "6.3",
+                "mono": true
+              },
+              "**Giải mã sổ sách cổ**\nSổ sách cổ chỉ còn bản quét, đầy bảng biểu",
+              "Document Question Answering · 0,3k model, Visual Document Retrieval · 0,2k model",
+              "Có OCR vs không OCR; bố cục; tìm trang bằng ảnh",
+              "Chọn trang rồi chọn vùng trả lời"
+            ],
+            [
+              {
+                "t": "6.4",
+                "mono": true
+              },
+              "**Vẽ trận đồ từ lời**\nCần vẽ trận đồ theo lời mô tả của sư phụ",
+              "Text-to-Image · 113k model",
+              "Diffusion khử nhiễu, text encoder, CFG, số bước (tham khảo ML Viz)",
+              "Xem từng bước khử nhiễu trên lưới 2D"
+            ],
+            [
+              {
+                "t": "6.K",
+                "mono": true
+              },
+              "**Thiên kiếp Hợp Thể**\nLập hồ sơ một di tích cổ từ ảnh và sổ sách",
+              {
+                "t": "Tổng hợp cảnh giới 6",
+                "tone": "warn"
+              },
+              "Chọn công pháp đa phương thức đúng",
+              "Thi tình huống"
+            ],
+            [
+              {
+                "t": "**7 · Đại Thừa — Khai tông lập phái** · Đợt 3",
+                "span": 5
+              }
+            ],
+            [
+              {
+                "t": "7.1",
+                "mono": true
+              },
+              "**Chọn bí kíp giữa vạn quyển**\nTrấn nhà gặp nạn thật; Tàng Kinh Các có quá nhiều bí kíp cùng loại",
+              "Hub: model card, license, kích thước, benchmark, Spaces",
+              "Tiêu chí chọn model; tự đánh giá trên dữ liệu của mình",
+              "So 4 model card, chọn và giải thích"
+            ],
+            [
+              {
+                "t": "7.2",
+                "mono": true
+              },
+              "**Độ kiếp**\nTổng khảo hạch trước khi khai tông",
+              {
+                "t": "Tổng hợp mọi cảnh giới",
+                "tone": "warn"
+              },
+              "Ghép nhiều task thành một hệ thống",
+              "Thi cuối sách"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Số model lấy từ huggingface.co/tasks ngày 2026-10-27, làm tròn. Bài chưa có liên kết là bài sắp soạn."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Phạm vi",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Sách soạn **24 / 47 task** của Hugging Face, chia 3 đợt: đợt 1 gồm cảnh giới 0 – 2 (văn bản), đợt 2 gồm 3 – 4 (sinh chữ, thị giác), đợt 3 gồm 5 – 7 (âm thanh, đa phương thức, tổng kết). 23 task còn lại để sau, lý do ở bảng dưới."
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Task chưa soạn · số model",
+            "Vì sao để sau",
+            "Dự kiến"
+          ],
+          "rows": [
+            [
+              "Reinforcement Learning · 79k",
+              "Là cả một ngành riêng (môi trường, phần thưởng, chính sách), không cùng mạch input → output",
+              "Ngoại truyện riêng sau Đại Thừa"
+            ],
+            [
+              "Any-to-Any · 12k",
+              "Cần nắm đủ ảnh, chữ, âm trước; model nặng, khó ghi lại kết quả gọn",
+              "Sau 6 · Hợp Thể"
+            ],
+            [
+              "Audio-Text-to-Text · 0,4k",
+              "Ghép 5.2 + 3.1, ít model",
+              "Bài phụ cảnh giới 6"
+            ],
+            [
+              "Image-Text-to-Image · 1k, Image-Text-to-Video · 0,4k",
+              "Biến thể của 6.4",
+              "Bài phụ cảnh giới 6"
+            ],
+            [
+              "Video-Text-to-Text · 0,5k, Video Classification · 2k",
+              "Video = chuỗi ảnh; cần 4.x và 6.2 trước",
+              "Ngoại truyện video"
+            ],
+            [
+              "Text-to-Video · 3k, Image-to-Video · 2k, Video-to-Video · 0,4k",
+              "Diffusion theo thời gian; nặng, khó thực hành trong trình duyệt",
+              "Ngoại truyện video"
+            ],
+            [
+              "Table Question Answering · 0,2k",
+              "Ít model; LLM + bảng đã che phần lớn nhu cầu",
+              "Bài phụ cảnh giới 2"
+            ],
+            [
+              "Image Feature Extraction · 2k",
+              "Trùng ý với 2.1 và 4.4",
+              "Ghi chú trong 4.4"
+            ],
+            [
+              "Image-to-Image · 4k, Unconditional Image Generation · 3k",
+              "Biến thể của diffusion 6.4",
+              "Bài phụ cảnh giới 6"
+            ],
+            [
+              "Depth Estimation · 0,7k, Keypoint Detection · 0,5k",
+              "Thị giác chuyên sâu, ít nhu cầu chung",
+              "Ngoại truyện thị giác"
+            ],
+            [
+              "Mask Generation · 0,3k, Zero-Shot Object Detection · 0,1k",
+              "Mở rộng của 4.2 – 4.4 (SAM, OWL-ViT)",
+              "Bài phụ cảnh giới 4"
+            ],
+            [
+              "Text-to-3D · 0,1k, Image-to-3D · 0,8k",
+              "Cần nền đồ họa 3D, khó thực hành",
+              "Ngoại truyện"
+            ],
+            [
+              "Audio-to-Audio · 2k",
+              "Tách / khử nhiễu âm thanh, nhu cầu hẹp",
+              "Bài phụ cảnh giới 5"
+            ],
+            [
+              "Tabular Classification · 1k, Tabular Regression · 0,6k",
+              "Thường giải bằng ML cổ điển (cây quyết định), lệch trọng tâm Transformer",
+              "Ngoại truyện"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Từ điển ẩn dụ",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Khái niệm AI",
+            "Trong Thanh Vân Tông",
+            "Vì sao giống"
+          ],
+          "rows": [
+            [
+              "Hugging Face Hub",
+              "Tàng Kinh Các của Thanh Vân Tông",
+              "Kho chung: ai cũng gửi và mượn bí kíp"
+            ],
+            [
+              "Task",
+              "Một môn công pháp",
+              "Định nghĩa bằng chữ ký: nhận gì (input) → trả gì (output)"
+            ],
+            [
+              "Model",
+              "Bí kíp đã luyện thành",
+              "Cùng một môn có hàng nghìn bí kíp, mạnh yếu khác nhau"
+            ],
+            [
+              "Model card, license",
+              "Lời tựa bí kíp, môn quy",
+              "Công dụng, giới hạn, tác dụng phụ; ai được phép dùng"
+            ],
+            [
+              "`pipeline()`",
+              "Khẩu quyết",
+              "Niệm một câu là thi triển trọn chiêu"
+            ],
+            [
+              "Token, tokenizer",
+              "Phù văn",
+              "Chữ phải khắc thành phù văn (số) thì đan lô mới đọc được"
+            ],
+            [
+              "GPU",
+              "Đan lô",
+              "Nơi luyện (train) và thi triển (inference)"
+            ],
+            [
+              "Dataset",
+              "Linh thạch, linh dược",
+              "Nguyên liệu tu luyện: ít và bẩn thì tu chậm, dễ lệch"
+            ],
+            [
+              "Pretraining",
+              "Nội lực tiền bối truyền thừa",
+              "Model đã đọc rất nhiều trước khi đến tay ta"
+            ],
+            [
+              "Fine-tuning",
+              "Bế quan tu luyện chuyên môn",
+              "Thêm ít linh thạch đúng loại để giỏi một việc"
+            ],
+            [
+              "Overfitting",
+              "Tẩu hỏa nhập ma",
+              "Thuộc lòng bài luyện, ra trận gặp chiêu lạ thì loạn"
+            ],
+            [
+              "Logits → softmax",
+              "Chia linh lực cho các lựa chọn",
+              "Lựa chọn nào được nhiều linh lực nhất thì thắng"
+            ],
+            [
+              "Temperature",
+              "Hỏa hầu",
+              "Lửa nhỏ: chắc chắn, đơn điệu; lửa lớn: phóng khoáng, dễ loạn"
+            ],
+            [
+              "Embedding",
+              "Thần thức",
+              "Cảm nhận ý nghĩa: vật giống nhau thì nằm gần nhau"
+            ],
+            [
+              "Encoder / decoder",
+              "Tâm nhãn / ngôn linh",
+              "Một bên đọc hiểu, một bên nói ra"
+            ],
+            [
+              "Attention",
+              "Thần niệm quét",
+              "Mỗi chữ dồn chú ý vào những chữ liên quan đến nó"
+            ],
+            [
+              "Zero-shot",
+              "Ngộ đạo",
+              "Làm được việc chưa từng được dạy, nhờ hiểu rộng"
+            ],
+            [
+              "Hallucination",
+              "Tâm ma",
+              "Nói chắc nịch điều không có thật"
+            ],
+            [
+              "RAG",
+              "Lật bí kíp trước khi đáp",
+              "Tra Tàng Kinh Các rồi mới trả lời, kèm số trang"
+            ],
+            [
+              "Metric, final test",
+              "Khảo hạch, thiên kiếp",
+              "Đo bằng số; chưa qua kiếp thì chưa lên cảnh giới"
+            ],
+            [
+              "Spaces",
+              "Lôi đài",
+              "Nơi thử chiêu công khai trước khi dùng thật"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tự làm",
+      "children": [
+        {
+          "c": "Quiz",
+          "title": "Khảo hạch nhập môn: chữ ký input → output",
+          "pass": 80,
+          "items": [
+            {
+              "q": "Mỗi ngày Thư Phòng nhận 5.000 thư, cần biết thư nào khẩn để xử lý trước. Công pháp nào?",
+              "choices": [
+                "Text Generation",
+                "Text Classification",
+                "Translation",
+                "Fill-Mask"
+              ],
+              "answer": 1,
+              "why": "Input là văn bản, output là một nhãn trong tập cố định (khẩn / thường)."
+            },
+            {
+              "q": "Cần rút tên người và địa danh trong từng thư để vẽ bản đồ. Công pháp nào?",
+              "choices": [
+                "Token Classification",
+                "Summarization",
+                "Sentence Similarity",
+                "Text Classification"
+              ],
+              "answer": 0,
+              "why": "Output là một nhãn cho từng token, không phải một nhãn cho cả thư."
+            },
+            {
+              "q": "Trưởng lão tìm “trị độc rắn” nhưng quyển cần tìm ghi “giải xà độc”. Công pháp nào giúp tìm theo nghĩa?",
+              "choices": [
+                "Fill-Mask",
+                "Token Classification",
+                "Feature Extraction / Sentence Similarity",
+                "Translation"
+              ],
+              "answer": 2,
+              "why": "Embedding đặt hai câu cùng nghĩa ở gần nhau dù khác chữ."
+            },
+            {
+              "q": "Một tấm ảnh rừng có nhiều yêu thú, cần biết mỗi con nằm ở đâu. Công pháp nào?",
+              "choices": [
+                "Image Classification",
+                "Object Detection",
+                "Text-to-Image",
+                "Image-to-Text"
+              ],
+              "answer": 1,
+              "why": "Output là nhiều khung (box) kèm nhãn, không phải một nhãn cho cả ảnh."
+            },
+            {
+              "q": "Trần Tuấn làm xong các bài 1.1 – 1.5 nhưng rớt bài 1.K. Được học bài nào tiếp?",
+              "choices": [
+                "2.1, vì đã học hết bài của cảnh giới 1",
+                "Ôn lại phần khảo hạch chỉ ra rồi thi lại 1.K",
+                "Bất kỳ bài nào",
+                "7.1 cho nhanh"
+              ],
+              "answer": 1,
+              "why": "Chưa vượt thiên kiếp thì chưa mở cảnh giới sau."
+            },
+            {
+              "q": "Thứ tự đúng của một bài?",
+              "choices": [
+                "Lý thuyết → code → bài tập",
+                "Kiếp nạn → công pháp → tâm pháp → luyện công → khảo hạch",
+                "Công pháp → khảo hạch → kiếp nạn",
+                "Luyện công → lý thuyết"
+              ],
+              "answer": 1,
+              "why": "Thấy cái đau trước, rồi giải pháp, rồi vì sao nó chạy, rồi tự làm."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Hỏi chữ ký trước",
+              "text": "Có gì trong tay (input) và cần đổi thành gì (output)? Câu trả lời chọn ra task."
+            },
+            {
+              "title": "Đau trước, lý thuyết sau",
+              "text": "Mỗi tâm pháp là câu trả lời cho một kiếp nạn cụ thể."
+            },
+            {
+              "title": "Không vượt kiếp",
+              "text": "Chưa qua thiên kiếp thì chưa lên cảnh giới."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Danh sách task theo [huggingface.co/tasks](https://huggingface.co/tasks). Truyện và bài tập là bản tự viết. Tâm pháp chung với [ML Viz](/skills/ml/) (attention, sampling, diffusion) được liên kết khi tới bài tương ứng."
+        }
+      ]
+    }
+  ]
+}
