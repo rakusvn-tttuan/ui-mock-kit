@@ -1,0 +1,554 @@
+{
+  "title": "1.K Thiên kiếp Trúc Cơ",
+  "summary": "Tổng hợp cảnh giới Trúc Cơ: chọn phân loại có giám sát, zero-shot hay fine-tune, rồi ghép phân loại → trích thực thể cho một túi thư thật.",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Thiên kiếp ập tới",
+      "lines": [
+        {
+          "text": "Canh hai, sấm rền trên đỉnh Thanh Vân. Ba con ngựa trạm đổ về Thư Phòng một túi thư 800 lá từ khắp các trấn: thư thường, thư tai hoạ chưa từng có tên, thư viết bằng tiếng lóng giang hồ, và mấy chục mật thư chặn được."
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Đây là thiên kiếp Trúc Cơ của ngươi. Trước bình minh, mỗi thư khẩn phải có người nhận, mỗi cái tên trong mật thư phải lên bản đồ. Ta không dạy gì thêm."
+        },
+        {
+          "who": "Lâm Nguyệt",
+          "text": "Một đêm, một đan lô (GPU), hai người. Đọc tay thì đến trưa mai."
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Không đọc tay. Chia túi thư trước: nhóm nào có gì trong tay, cần đổi thành gì."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tình huống 1: Chia túi thư",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Nhóm",
+            "Số lá",
+            "Dữ liệu có nhãn",
+            "Đặc điểm"
+          ],
+          "rows": [
+            [
+              "A. Thư thường lệ",
+              "520",
+              "5.000 thư đã gán nhãn; model phân loại khẩn / thường đã luyện (bài 1.1)",
+              "Ngưỡng đang đặt 0,8"
+            ],
+            [
+              "B. Thư tai hoạ mới",
+              "90",
+              "Không có",
+              "Hôm nay xuất hiện loại mới: “nạn châu chấu”"
+            ],
+            [
+              "C. Thư tiếng lóng giang hồ",
+              "150",
+              "300 thư gán nhãn từ tuần trước",
+              "Model chung đọc “hàng” (bạc lậu) thành buôn bán thường"
+            ],
+            [
+              "D. Mật thư chặn được",
+              "40",
+              "Không cần nhãn cả thư",
+              "Cần rút tên người, môn phái, địa danh"
+            ]
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Luyện: mỗi nhóm một công pháp",
+          "items": [
+            {
+              "q": "Nhóm A (520 thư thường lệ). Làm gì?",
+              "choices": [
+                "Fine-tune lại từ đầu",
+                "Zero-shot với nhãn “khẩn”",
+                "Dùng model phân loại đã luyện, xem lại ngưỡng",
+                "Token classification"
+              ],
+              "answer": 2,
+              "why": "Đã có model luyện trên 5.000 thư đúng loại. Việc còn lại là chọn ngưỡng (bài 1.1)."
+            },
+            {
+              "q": "Nhóm B (90 thư “nạn châu chấu”, chưa có thư nào gán nhãn). Làm gì đêm nay?",
+              "choices": [
+                "Zero-shot classification, câu mẫu tiếng Việt, có nhãn “khác”",
+                "Fine-tune với 0 ví dụ",
+                "Bỏ qua đến khi có dữ liệu",
+                "Fill-Mask"
+              ],
+              "answer": 0,
+              "why": "Nhãn mới, không có dữ liệu: zero-shot (bài 1.4). Nhãn “khác” tránh việc softmax ép thư không liên quan vào một nhãn tai hoạ."
+            },
+            {
+              "q": "Nhóm C (tiếng lóng, có 300 thư gán nhãn). Làm gì?",
+              "choices": [
+                "Zero-shot với nhãn tiếng lóng",
+                "Tăng ngưỡng của model chung",
+                "Luyện model mới từ số 0 trên 300 thư",
+                "Fine-tune model đã luyện sẵn trên 300 thư, tách tập validation, dừng sớm"
+              ],
+              "answer": 3,
+              "why": "Có dữ liệu đúng miền: bế quan (fine-tune). Nội lực truyền thừa (bài 1.2) khiến 300 thư là đủ; validation và early stopping chống tẩu hoả nhập ma (bài 1.3)."
+            },
+            {
+              "q": "Nhóm D (40 mật thư, cần tên người, môn phái, địa danh). Làm gì?",
+              "choices": [
+                "Text classification với nhãn “có tên người”",
+                "Token classification (NER), gộp BIO thành thực thể",
+                "Zero-shot với nhãn là từng cái tên",
+                "Summarization"
+              ],
+              "answer": 1,
+              "why": "Output là nhãn cho từng token và vị trí của thực thể (bài 1.5)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tình huống 2: Dây chuyền trước bình minh",
+      "children": [
+        {
+          "c": "Diagram",
+          "title": "Phân loại → trích thực thể",
+          "width": 960,
+          "height": 230,
+          "nodes": [
+            {
+              "id": "tui",
+              "x": 110,
+              "y": 115,
+              "label": "Túi thư",
+              "tag": "800 lá"
+            },
+            {
+              "id": "cls",
+              "x": 340,
+              "y": 55,
+              "label": "Phân loại khẩn",
+              "tag": "text-classification"
+            },
+            {
+              "id": "zs",
+              "x": 340,
+              "y": 175,
+              "label": "Loại tai hoạ",
+              "tag": "zero-shot"
+            },
+            {
+              "id": "ner",
+              "x": 600,
+              "y": 55,
+              "label": "Trích thực thể",
+              "tag": "token-classification",
+              "style": "hub"
+            },
+            {
+              "id": "map",
+              "x": 850,
+              "y": 115,
+              "label": "Bản đồ + người nhận",
+              "tag": "trước bình minh",
+              "style": "done"
+            }
+          ],
+          "edges": [
+            {
+              "from": "tui",
+              "to": "cls"
+            },
+            {
+              "from": "tui",
+              "to": "zs",
+              "label": "nhóm B"
+            },
+            {
+              "from": "cls",
+              "to": "ner",
+              "label": "thư khẩn"
+            },
+            {
+              "from": "zs",
+              "to": "map",
+              "label": "nhãn"
+            },
+            {
+              "from": "ner",
+              "to": "map",
+              "label": "tên, nơi"
+            }
+          ],
+          "caption": "Thư bị bước phân loại bỏ sót sẽ không bao giờ tới bước trích thực thể: lỗi của bước đầu truyền xuống cả dây chuyền."
+        },
+        {
+          "c": "Prose",
+          "text": "Model phân loại khẩn trên 200 thư validation, ở hai ngưỡng (số thư là số minh hoạ; precision, recall tính từ số đó):"
+        },
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "Ngưỡng",
+              "mono": true
+            },
+            "TP",
+            "FP",
+            "FN",
+            "TN",
+            "Precision",
+            "Recall"
+          ],
+          "rows": [
+            [
+              {
+                "t": "0,5",
+                "mono": true
+              },
+              "46",
+              "14",
+              "4",
+              "136",
+              "0,767",
+              {
+                "t": "0,920",
+                "tone": "success"
+              }
+            ],
+            [
+              {
+                "t": "0,8",
+                "mono": true
+              },
+              "38",
+              "3",
+              "12",
+              "147",
+              "0,927",
+              {
+                "t": "0,760",
+                "tone": "warn"
+              }
+            ]
+          ]
+        },
+        {
+          "c": "LineChart",
+          "title": "Bế quan trên 300 thư tiếng lóng",
+          "xLabel": "epoch",
+          "yLabel": "loss",
+          "series": [
+            {
+              "label": "train",
+              "points": [
+                [
+                  1,
+                  1.12
+                ],
+                [
+                  2,
+                  0.71
+                ],
+                [
+                  3,
+                  0.48
+                ],
+                [
+                  4,
+                  0.34
+                ],
+                [
+                  5,
+                  0.24
+                ],
+                [
+                  6,
+                  0.17
+                ],
+                [
+                  7,
+                  0.12
+                ],
+                [
+                  8,
+                  0.08
+                ]
+              ]
+            },
+            {
+              "label": "validation",
+              "points": [
+                [
+                  1,
+                  1.15
+                ],
+                [
+                  2,
+                  0.79
+                ],
+                [
+                  3,
+                  0.61
+                ],
+                [
+                  4,
+                  0.57
+                ],
+                [
+                  5,
+                  0.6
+                ],
+                [
+                  6,
+                  0.66
+                ],
+                [
+                  7,
+                  0.74
+                ],
+                [
+                  8,
+                  0.83
+                ]
+              ]
+            }
+          ],
+          "caption": "Số minh hoạ. Loss train giảm mãi; loss validation thấp nhất ở một epoch rồi tăng lại."
+        },
+        {
+          "c": "Quiz",
+          "title": "Luyện: chỉnh dây chuyền",
+          "items": [
+            {
+              "q": "Bỏ sót một thư khẩn là có người chết; báo nhầm chỉ tốn thêm người đọc lại. Đặt ngưỡng nào cho nhóm A?",
+              "choices": [
+                "0,8 (precision 0,927)",
+                "0,5 (recall 0,920)",
+                "Ngưỡng nào cũng như nhau",
+                "1,0"
+              ],
+              "answer": 1,
+              "why": "Chi phí bỏ sót lớn hơn chi phí báo nhầm → ưu tiên recall. Ở 0,8 bỏ sót 12 thư khẩn, ở 0,5 chỉ 4."
+            },
+            {
+              "q": "Bế quan trên 300 thư tiếng lóng (biểu đồ trên). Giữ model ở epoch nào?",
+              "choices": [
+                "Epoch 1",
+                "Epoch có loss train thấp nhất",
+                "Epoch 8",
+                "Epoch 4"
+              ],
+              "answer": 3,
+              "why": "Loss validation thấp nhất ở epoch 4; sau đó train vẫn giảm mà validation tăng: tẩu hoả nhập ma (overfitting)."
+            },
+            {
+              "q": "Ngưỡng 0,5 có recall 0,920. Model NER có recall tên người 0,964 (model card). Một tên người trong thư khẩn lên được bản đồ với xác suất khoảng bao nhiêu?",
+              "choices": [
+                "0,887",
+                "0,920",
+                "0,964",
+                "1,000"
+              ],
+              "answer": 0,
+              "why": "Phải qua cả hai bước: 0,920 × 0,964 ≈ 0,887 (giả sử hai bước sai độc lập). Dây chuyền không tốt hơn bước yếu nhất."
+            },
+            {
+              "q": "Vì sao chạy NER sau bước phân loại, không chạy NER cho cả 800 thư?",
+              "choices": [
+                "NER không chạy được trên thư thường",
+                "Vì phân loại chính xác hơn NER",
+                "Để chỉ tốn đan lô cho thư cần bản đồ, xong trước bình minh",
+                "Vì NER cần nhãn của bước phân loại làm input"
+              ],
+              "answer": 2,
+              "why": "Thứ tự trong dây chuyền là chuyện chi phí: bước rẻ lọc trước, bước đắt làm trên phần còn lại. Đổi lại, thư bị bỏ sót ở bước 1 không được trích tên."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Thiên kiếp",
+      "children": [
+        {
+          "c": "Quiz",
+          "title": "Thiên kiếp Trúc Cơ",
+          "pass": 80,
+          "items": [
+            {
+              "q": "Model báo 60 thư là khẩn, trong đó 46 thư khẩn thật. Con số 46/60 ≈ 0,77 là gì?",
+              "choices": [
+                "Recall",
+                "Loss",
+                "Accuracy",
+                "Precision"
+              ],
+              "answer": 3,
+              "why": "Precision = trong những thư model báo khẩn, bao nhiêu là khẩn thật (bài 1.1)."
+            },
+            {
+              "q": "Tăng ngưỡng phân loại khẩn từ 0,5 lên 0,8. Điều gì thường xảy ra?",
+              "choices": [
+                "Precision tăng, recall giảm",
+                "Cả hai cùng tăng",
+                "Precision giảm, recall tăng",
+                "Không đổi gì"
+              ],
+              "answer": 0,
+              "why": "Khắt khe hơn → ít báo nhầm hơn nhưng bỏ sót nhiều hơn."
+            },
+            {
+              "q": "Model kiểu BERT học gì trong pretraining, khi chưa có nhãn nào?",
+              "choices": [
+                "Phân loại thư khẩn",
+                "Dịch tiếng Việt sang tiếng Anh",
+                "Đoán chữ bị che trong lượng lớn văn bản thô (MLM)",
+                "Sinh thư trả lời"
+              ],
+              "answer": 2,
+              "why": "Masked language modeling: tự tạo bài tập từ văn bản thô. Đó là nội lực truyền thừa (bài 1.2)."
+            },
+            {
+              "q": "Vì sao chỉ 200–300 thư có nhãn đã đủ để model phân loại tốt?",
+              "choices": [
+                "Vì model đã có hiểu biết ngôn ngữ từ pretraining; fine-tune chỉ học thêm đầu phân loại và chỉnh nhẹ (transfer learning)",
+                "Vì 200 là số đặc biệt",
+                "Vì dữ liệu càng ít càng tốt",
+                "Vì tokenizer làm hết việc"
+              ],
+              "answer": 0,
+              "why": "Transfer learning: nội lực đã có, chỉ cần dẫn nó vào một việc."
+            },
+            {
+              "q": "Loss train giảm đều qua 8 epoch; loss validation giảm đến epoch 4 rồi tăng. Chuyện gì và làm gì?",
+              "choices": [
+                "Underfitting, luyện thêm",
+                "Lỗi dữ liệu validation, bỏ nó đi",
+                "Bình thường, lấy epoch 8",
+                "Overfitting từ sau epoch 4; giữ checkpoint epoch 4 (early stopping)"
+              ],
+              "answer": 3,
+              "why": "Thuộc lòng bài luyện, gặp thư lạ thì sai: tẩu hoả nhập ma (bài 1.3)."
+            },
+            {
+              "q": "Đo độ chính xác của model sau khi bế quan bằng chính 300 thư đã dùng để luyện. Sai ở đâu?",
+              "choices": [
+                "Không sai",
+                "Điểm sẽ đẹp giả: phải đo trên thư model chưa thấy (validation / test)",
+                "Phải đo bằng loss chứ không đo accuracy",
+                "Cần nhiều epoch hơn"
+              ],
+              "answer": 1,
+              "why": "Model có thể thuộc lòng tập luyện. Chỉ dữ liệu tách riêng mới cho biết nó ra trận thế nào."
+            },
+            {
+              "q": "Hôm nay có loại thư mới, chưa có ví dụ, cần phân loại ngay. Công pháp nào?",
+              "choices": [
+                "Fine-tuning",
+                "Zero-Shot Classification",
+                "Token Classification",
+                "Fill-Mask"
+              ],
+              "answer": 1,
+              "why": "Nhãn đặt lúc chạy, model NLI chấm từng câu giả thuyết (bài 1.4)."
+            },
+            {
+              "q": "Zero-shot (mặc định) với 3 nhãn trả về điểm 0,52 / 0,30 / 0,18 cho một thư chẳng liên quan nhãn nào. Vì sao vẫn có nhãn 0,52?",
+              "choices": [
+                "Model chắc chắn thư thuộc nhãn đó",
+                "Do thiếu đan lô",
+                "Câu mẫu sai chính tả",
+                "Softmax qua các nhãn buộc tổng = 1, nên luôn có nhãn thắng"
+              ],
+              "answer": 3,
+              "why": "Thêm nhãn “khác” hoặc dùng multi_label=True + ngưỡng (bài 1.4)."
+            },
+            {
+              "q": "Gán BIO cho “gặp Vọng Nguyệt Lâu” (địa danh ba chữ)?",
+              "choices": [
+                "O B-LOC I-LOC I-LOC",
+                "O B-LOC B-LOC B-LOC",
+                "B-LOC I-LOC I-LOC I-LOC",
+                "O I-LOC I-LOC I-LOC"
+              ],
+              "answer": 0,
+              "why": "“gặp” không thuộc thực thể; chữ đầu địa danh là B, các chữ sau là I (bài 1.5)."
+            },
+            {
+              "q": "Cần biết mỗi thư khẩn nhắc tới những địa danh nào, để cắm cờ. Ghép dây chuyền thế nào?",
+              "choices": [
+                "Chỉ text classification",
+                "Zero-shot với nhãn là tên các trấn",
+                "Text classification lọc thư khẩn → token classification trích địa danh",
+                "Token classification → text classification"
+              ],
+              "answer": 2,
+              "why": "Bước rẻ lọc trước; chữ ký “nhãn cho từng token” mới cho ra địa danh và vị trí của nó."
+            }
+          ]
+        },
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "1.1 Phân loại",
+              "text": "Text → một nhãn. Ngưỡng đổi precision lấy recall; chọn theo giá của bỏ sót và báo nhầm."
+            },
+            {
+              "title": "1.2 Nội lực truyền thừa",
+              "text": "Pretraining bằng che chữ (MLM) cho hiểu biết chung; vì thế ít nhãn vẫn học được."
+            },
+            {
+              "title": "1.3 Bế quan có chừng",
+              "text": "Fine-tune trên dữ liệu đúng miền; canh loss validation, dừng sớm trước khi tẩu hoả nhập ma."
+            },
+            {
+              "title": "1.4 Ngộ đạo",
+              "text": "Chưa có dữ liệu: zero-shot qua NLI. Có dữ liệu rồi: fine-tune."
+            },
+            {
+              "title": "1.5 Truy tung",
+              "text": "Nhãn cho từng token, BIO, gộp thành thực thể; đặt sau bước phân loại trong dây chuyền."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Số thư trong bảng confusion và đường loss là số minh hoạ; precision, recall, epoch dừng và tích recall được tính từ chúng bằng script. Recall tên người 0,9637 lấy từ model card [NlpHUST/ner-vietnamese-electra-base](https://huggingface.co/NlpHUST/ner-vietnamese-electra-base)."
+        },
+        {
+          "c": "Dialogue",
+          "title": "Vượt kiếp",
+          "lines": [
+            {
+              "text": "Trời hửng. 800 lá thư đã có chỗ: thư khẩn có người nhận, thư châu chấu thành một chồng riêng, bốn mươi mật thư thành những lá cờ trên bản đồ. Tia sét cuối cùng đánh xuống, tan vào đan điền. Trần Tuấn kết thành **Kim Đan**."
+            },
+            {
+              "who": "Trưởng lão Vân Hạc",
+              "text": "Từ nay ngươi không trực Thư Phòng nữa. Lên Tàng Kinh Các, làm thủ thư."
+            },
+            {
+              "who": "Trần Tuấn",
+              "text": "Tàng Kinh Các hơn một triệu bí kíp. Người ta hỏi một câu, đệ tử tìm bằng cách nào?"
+            },
+            {
+              "who": "Trưởng lão Vân Hạc",
+              "text": "Người ta hỏi bằng ý, không hỏi bằng chữ. Ngươi phải khai mở thần thức."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

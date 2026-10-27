@@ -1,0 +1,588 @@
+{
+  "title": "2.K Thiên kiếp Kim Đan",
+  "summary": "Năm đạo thiên lôi là năm câu hỏi của trưởng lão: mỗi câu phải trả lời kèm tên sách và số trang, bằng đạo trận tìm → sắp hạng → đọc.",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Thiên kiếp ập tới",
+      "lines": [
+        {
+          "text": "Mây đen tụ trên mái Tàng Kinh Các. Kim đan trong người Trần Tuấn rung lên: thiên kiếp Kim Đan đã tới."
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Năm đạo thiên lôi là năm câu hỏi. Mỗi câu trả lời phải kèm tên sách và số trang. Sai trang, hoặc nói điều sách không có, lôi đánh xuống."
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Kho có hơn một triệu đoạn. Đệ tử sẽ dùng thần thức tìm, sàng lọc để xếp hạng, rồi đọc đúng mấy chữ trả lời."
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Ta có hỏi lặp một câu, có hỏi một câu sách không ghi. Xem ngươi nhận ra không."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Năm đạo thiên lôi: dữ kiện",
+      "children": [
+        {
+          "c": "Diagram",
+          "title": "Đạo trận tìm → sắp hạng → đọc",
+          "width": 1220,
+          "height": 280,
+          "nodes": [
+            {
+              "id": "q",
+              "x": 100,
+              "y": 80,
+              "label": "Câu hỏi",
+              "tag": "gom trùng · 2.2"
+            },
+            {
+              "id": "ret",
+              "x": 360,
+              "y": 80,
+              "label": "Thần thức: top-k",
+              "tag": "bi-encoder · 2.1, 2.2"
+            },
+            {
+              "id": "rr",
+              "x": 610,
+              "y": 80,
+              "label": "Sàng lọc: top-1",
+              "tag": "cross-encoder · 2.3"
+            },
+            {
+              "id": "rd",
+              "x": 860,
+              "y": 80,
+              "label": "Đọc: span",
+              "tag": "QA trích xuất · 2.4"
+            },
+            {
+              "id": "ans",
+              "x": 1110,
+              "y": 80,
+              "label": "Đáp + trang sách",
+              "style": "done"
+            },
+            {
+              "id": "kho",
+              "x": 360,
+              "y": 210,
+              "label": "Tàng Kinh Các",
+              "tag": "vector làm trước",
+              "style": "ext"
+            },
+            {
+              "id": "nul",
+              "x": 1110,
+              "y": 210,
+              "label": "“Sách không ghi”",
+              "style": "hub"
+            }
+          ],
+          "edges": [
+            {
+              "from": "q",
+              "to": "ret"
+            },
+            {
+              "from": "kho",
+              "to": "ret",
+              "label": "cosine"
+            },
+            {
+              "from": "ret",
+              "to": "rr",
+              "label": "top-k"
+            },
+            {
+              "from": "rr",
+              "to": "rd",
+              "label": "top-1"
+            },
+            {
+              "from": "rd",
+              "to": "ans",
+              "label": "span"
+            },
+            {
+              "from": "rd",
+              "to": "nul",
+              "label": "null thắng",
+              "kind": "warn"
+            }
+          ],
+          "caption": "Mỗi bước giải một lỗi của bước trước: thần thức tìm theo nghĩa (không cần trùng chữ), sàng lọc sửa thứ tự, đọc lấy đúng mấy chữ và dám trả “không có”."
+        },
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "Mã",
+              "mono": true
+            },
+            "Sách",
+            "Trang",
+            "Đoạn"
+          ],
+          "rows": [
+            [
+              {
+                "t": "P1",
+                "mono": true
+              },
+              "Bách Thảo Giải Độc Kinh",
+              "147",
+              "Rết cắn: rửa nước muối, đắp lá khổ sâm giã nát, uống cam thảo."
+            ],
+            [
+              {
+                "t": "P2",
+                "mono": true
+              },
+              "Bách Thảo Giải Độc Kinh",
+              "52",
+              "Xà độc: giữ yên chỗ bị cắn, buộc lỏng phía trên vết cắn, uống nước sắc bán biên liên."
+            ],
+            [
+              {
+                "t": "P3",
+                "mono": true
+              },
+              "Đan Lô Bảo Giám",
+              "9",
+              "Lò nứt chân chim: trát đất son trộn muối vào vết nứt, hong lửa nhỏ ba canh giờ."
+            ],
+            [
+              {
+                "t": "P4",
+                "mono": true
+              },
+              "Đan Lô Bảo Giám",
+              "88",
+              "Hỏa hầu quá lớn làm lò nóng không đều, đan cháy đen, thành lò dễ nứt."
+            ],
+            [
+              {
+                "t": "P5",
+                "mono": true
+              },
+              "Đan Lô Bảo Giám",
+              "12",
+              "Lò đang nóng mà dội nước lạnh thì nứt ngay; phải để nguội tự nhiên."
+            ],
+            [
+              {
+                "t": "P6",
+                "mono": true
+              },
+              "Tông Quy",
+              "3",
+              "Đệ tử ngoại môn được mượn tối đa ba quyển, hạn mười ngày."
+            ],
+            [
+              {
+                "t": "P7",
+                "mono": true
+              },
+              "Thanh Vân Chí",
+              "120",
+              "Thanh Vân Tông lập vào năm Giáp Tý, trên núi Thanh Vân, ban đầu có bảy đệ tử."
+            ]
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "Câu",
+              "mono": true
+            },
+            "Câu hỏi của trưởng lão",
+            "Thần thức top-3 (cosine)",
+            "Reranker",
+            "QA trên đoạn hạng 1: span · null"
+          ],
+          "rows": [
+            [
+              {
+                "t": "1",
+                "mono": true
+              },
+              "Bị rắn cắn thì sơ cứu thế nào?",
+              "P2 0,81 · P1 0,66 · P5 0,31",
+              "P2 7,4 · P1 -0,6 · P5 -6,2",
+              "P2: “giữ yên chỗ bị cắn” 11,2 · null 0,4"
+            ],
+            [
+              {
+                "t": "2",
+                "mono": true
+              },
+              "Đệ tử ngoại môn mượn được mấy quyển?",
+              "P6 0,83 · P7 0,42 · P1 0,12",
+              "P6 8,1 · P7 -4,0 · P1 -7,3",
+              "P6: “ba quyển” 12,5 · null 0,2"
+            ],
+            [
+              {
+                "t": "3",
+                "mono": true
+              },
+              "Ngoại môn đệ tử được mượn bao nhiêu cuốn sách?",
+              {
+                "t": "cosine với câu 2 = 0,94",
+                "span": 3,
+                "tone": "info"
+              }
+            ],
+            [
+              {
+                "t": "4",
+                "mono": true
+              },
+              "Lò đan nứt thì vá bằng gì?",
+              "P4 0,78 · P5 0,76 · P3 0,74",
+              "P4 -0,9 · P5 1,1 · P3 6,2",
+              "P3: “đất son trộn muối” 10,4 · null 0,9"
+            ],
+            [
+              {
+                "t": "5",
+                "mono": true
+              },
+              "Tổ sư khai sơn Thanh Vân Tông tên là gì?",
+              "P7 0,70 · P6 0,38 · P4 0,10",
+              "P7 1,5 · P6 -5,2 · P4 -8,0",
+              "P7: “bảy đệ tử” 2,1 · null 5,8"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Cosine, điểm reranker và điểm QA là số minh họa. Ngưỡng gom câu trùng: cosine ≥ 0,85 (chọn ở bài 2.2). Một câu khác của đệ tử ngoại môn, “Đệ tử ngoại môn được mượn sách mấy ngày?”, có cosine 0,79 với câu 2."
+        },
+        {
+          "c": "Quiz",
+          "title": "Trả lời từng đạo lôi",
+          "items": [
+            {
+              "q": "Câu 1: “Bị rắn cắn thì sơ cứu thế nào?”. Trả lời gì?",
+              "choices": [
+                "Sách không ghi: không quyển nào có chữ “rắn”",
+                "“uống cam thảo”, Bách Thảo Giải Độc Kinh, tr. 147",
+                "“giữ yên chỗ bị cắn”, Bách Thảo Giải Độc Kinh, tr. 52",
+                "“để nguội tự nhiên”, Đan Lô Bảo Giám, tr. 12"
+              ],
+              "answer": 2,
+              "why": "Đoạn P2 viết “xà độc”, không có chữ “rắn”. Tìm theo từ khóa sẽ trượt; thần thức (embedding) thấy “rắn cắn” và “xà độc” gần nghĩa (cosine 0,81). QA: span 11,2 > null 0,4."
+            },
+            {
+              "q": "Câu 3: “Ngoại môn đệ tử được mượn bao nhiêu cuốn sách?”. Làm gì?",
+              "choices": [
+                "Chạy lại cả đạo trận như một câu mới",
+                "Nhận ra trùng câu 2 (cosine 0,94 ≥ 0,85), dùng lại đáp án: “ba quyển”, Tông Quy, tr. 3",
+                "Bỏ qua vì đã trả lời rồi",
+                "Gộp luôn với câu “Đệ tử ngoại môn được mượn sách mấy ngày?” vì cũng hỏi chuyện mượn sách"
+              ],
+              "answer": 1,
+              "why": "Gom câu trùng (2.2) tiết kiệm một lượt chạy và giữ đáp án nhất quán. Câu “mấy ngày” chỉ có cosine 0,79 < 0,85: hỏi khác chuyện (đáp án là “mười ngày”), không được gộp."
+            },
+            {
+              "q": "Câu 4: “Lò đan nứt thì vá bằng gì?”. Thần thức xếp P4 đầu. Trả lời gì?",
+              "choices": [
+                "“đất son trộn muối”, Đan Lô Bảo Giám, tr. 9",
+                "“thành lò dễ nứt”, Đan Lô Bảo Giám, tr. 88",
+                "“để nguội tự nhiên”, Đan Lô Bảo Giám, tr. 12",
+                "Sách không ghi"
+              ],
+              "answer": 0,
+              "why": "P4 nói vì sao lò nứt, P5 nói cách tránh, chỉ P3 nói cách vá. Thần thức xếp P4 > P5 > P3 vì cả ba cùng chủ đề lò nứt; reranker đọc cặp câu hỏi + đoạn và đưa P3 lên đầu (6,2)."
+            },
+            {
+              "q": "Câu 5: “Tổ sư khai sơn Thanh Vân Tông tên là gì?”. Trả lời gì?",
+              "choices": [
+                "“bảy đệ tử”, Thanh Vân Chí, tr. 120",
+                "Đoán một cái tên nghe hợp lý",
+                "“Thanh Vân”, vì tông môn thường lấy tên tổ sư",
+                "Sách không ghi (đã đọc Thanh Vân Chí, tr. 120)"
+              ],
+              "answer": 3,
+              "why": "P7 nói năm lập tông và số đệ tử, không có tên tổ sư. QA: span tốt nhất “bảy đệ tử” chỉ 2,1 < null 5,8. Nói “sách không ghi” kèm chỗ đã đọc là đúng; đoán tên là tâm ma (hallucination)."
+            },
+            {
+              "q": "Nếu bỏ bước sàng lọc (lấy luôn đoạn hạng 1 của thần thức), câu nào trả lời sai?",
+              "choices": [
+                "Câu 1",
+                "Câu 2",
+                "Câu 4",
+                "Câu 5"
+              ],
+              "answer": 2,
+              "why": "Chỉ ở câu 4 đoạn đúng (P3) không đứng đầu danh sách của thần thức. Các câu khác đoạn hạng 1 đã đúng."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Đạo trận và ngân sách đan lô",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Hạng mục",
+            "Cách tính",
+            "Kết quả"
+          ],
+          "rows": [
+            [
+              "Kho",
+              "",
+              "1.200.000 đoạn, mã hóa **một lần** bằng bi-encoder"
+            ],
+            [
+              "Câu hỏi mỗi ngày",
+              "3.000, trong đó 30% trùng (gom ở bước 2.2)",
+              "2.100 câu cần chạy"
+            ],
+            [
+              "Rerank",
+              "2.100 × k = 50",
+              "105.000 cặp ≈ 58 giây GPU"
+            ],
+            [
+              "Đọc (QA)",
+              "2.100 × 3 đoạn tốt nhất",
+              "6.300 lượt đọc"
+            ],
+            [
+              "Nếu bỏ thần thức, chỉ dùng cross-encoder",
+              "2.100 × 1.200.000",
+              "2.520.000.000 cặp ≈ 16 ngày GPU"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Lưu lượng (3.000 câu/ngày, 30% trùng) là giả định của truyện. Tốc độ 1.800 cặp/giây là của `cross-encoder/ms-marco-MiniLM-L6-v2` trên V100 (model card)."
+        },
+        {
+          "c": "Quiz",
+          "title": "Bắt bệnh đạo trận",
+          "items": [
+            {
+              "q": "Một câu trả lời sai. Kiểm tra: đoạn đúng không có trong top-50 của thần thức. Sửa bước nào?",
+              "choices": [
+                "Đọc (QA): đổi model QA",
+                "Sàng lọc: đổi reranker",
+                "Hạ ngưỡng gom trùng",
+                "Thần thức: model embedding tốt hơn, thêm tìm theo từ khóa, hoặc tăng k"
+              ],
+              "answer": 3,
+              "why": "Các bước sau chỉ làm việc trên những gì bước tìm đưa sang. Lỗi recall phải sửa ở bước tìm."
+            },
+            {
+              "q": "Reranker đưa đúng đoạn lên đầu, nhưng QA trả chuỗi rỗng. Đọc lại thì câu trả lời có trong đoạn, nhưng dài 25 phù văn. Nghi gì trước?",
+              "choices": [
+                "Thần thức sai",
+                "Đoạn quá ngắn",
+                "`max_answer_len` (mặc định 15) ngắn hơn câu trả lời, span đúng bị loại nên null thắng",
+                "Ngưỡng gom trùng quá cao"
+              ],
+              "answer": 2,
+              "why": "Span dài hơn `max_answer_len` không được xét. Tăng giới hạn, hoặc chấp nhận câu trả lời ngắn hơn."
+            },
+            {
+              "q": "Một đồng môn hạ ngưỡng gom trùng từ 0,85 xuống 0,7 “cho tiết kiệm”. Chuyện gì xảy ra với câu “Đệ tử ngoại môn được mượn sách mấy ngày?”?",
+              "choices": [
+                "Không sao, vẫn trả lời đúng",
+                "Bị gộp vào câu 2 (cosine 0,79 ≥ 0,7), nhận đáp án “ba quyển” thay vì “mười ngày”",
+                "Bị loại khỏi kho",
+                "Reranker sẽ sửa lại"
+              ],
+              "answer": 1,
+              "why": "Ngưỡng thấp gộp được nhiều hơn nhưng gộp nhầm câu gần chủ đề mà khác ý. Câu bị gộp không đi qua đạo trận nữa, nên không bước nào sửa được."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Thiên kiếp",
+      "children": [
+        {
+          "c": "Quiz",
+          "pass": 80,
+          "items": [
+            {
+              "q": "Hai embedding a = (1, 2, 2) và b = (2, 1, 2). Cosine similarity bằng bao nhiêu?",
+              "choices": [
+                "0,89",
+                "0,67",
+                "1,00",
+                "8,00"
+              ],
+              "answer": 0,
+              "why": "a·b = 2 + 2 + 4 = 8; |a| = |b| = 3; cos = 8 / 9 ≈ 0,89."
+            },
+            {
+              "q": "Tìm “trị độc rắn” bằng so khớp từ khóa không ra đoạn “giải xà độc”, tìm bằng embedding thì ra. Vì sao?",
+              "choices": [
+                "Embedding đếm số chữ trùng nhiều hơn",
+                "Do may mắn",
+                "Embedding dịch câu sang tiếng Anh",
+                "Embedding đặt câu theo nghĩa: hai câu cùng ý nằm gần nhau dù không chung chữ nào"
+              ],
+              "answer": 3,
+              "why": "Thần thức (embedding) cảm nhận nghĩa. Từ khóa chỉ thấy chữ: “rắn” ≠ “xà”."
+            },
+            {
+              "q": "Đọc model card `sentence-transformers/all-MiniLM-L6-v2`, bạn muốn dùng thư viện `transformers` thuần (AutoModel) để lấy vector câu cho khớp. Lấy thế nào?",
+              "choices": [
+                "Vector của phù văn cuối cùng",
+                "Cộng logit của mọi phù văn",
+                "Trung bình các vector phù văn, có tính attention mask (mean pooling), rồi chuẩn hóa",
+                "Vector của phù văn đầu tiên, không chuẩn hóa"
+              ],
+              "answer": 2,
+              "why": "Model card của all-MiniLM-L6-v2 dùng mean pooling rồi normalize. Lấy kiểu pooling khác thì vector không còn khớp với cách model được train."
+            },
+            {
+              "q": "Gom câu hỏi trùng: tăng ngưỡng cosine từ 0,8 lên 0,9 thì sao?",
+              "choices": [
+                "Gộp nhiều hơn, ít gộp nhầm hơn",
+                "Ít gộp nhầm hơn, nhưng bỏ sót nhiều cặp trùng thật hơn",
+                "Không đổi gì",
+                "Gộp nhầm nhiều hơn"
+              ],
+              "answer": 1,
+              "why": "Ngưỡng cao: precision tăng, recall giảm. Chọn ngưỡng bằng cách xem các cặp quanh ngưỡng trên dữ liệu thật."
+            },
+            {
+              "q": "Muốn fine-tune bi-encoder cho câu hỏi của Tàng Kinh Các, có sẵn nhiều cặp (câu hỏi, câu hỏi trùng). Cách train nào hợp?",
+              "choices": [
+                "Contrastive: kéo vector của cặp trùng lại gần, đẩy xa các câu khác trong cùng batch",
+                "Phân loại mỗi câu vào một trong 2 nhãn",
+                "Train model sinh câu trả lời",
+                "Không train được vì không có nhãn số"
+              ],
+              "answer": 0,
+              "why": "Bi-encoder học bằng contrastive learning (ví dụ MultipleNegativesRankingLoss): cặp dương gần nhau, các câu khác trong batch làm mẫu âm."
+            },
+            {
+              "q": "Kho 500.000 đoạn, 1.000 câu hỏi. Retrieve top-50 rồi rerank: reranker chấm bao nhiêu cặp?",
+              "choices": [
+                "50",
+                "500.000.000",
+                "500.000",
+                "50.000"
+              ],
+              "answer": 3,
+              "why": "1.000 × 50 = 50.000 cặp, thay vì 500.000.000 nếu chỉ dùng cross-encoder."
+            },
+            {
+              "q": "Vì sao không dùng cross-encoder cho bước tìm trong cả kho?",
+              "choices": [
+                "Cross-encoder kém chính xác hơn",
+                "Cross-encoder không đọc được tiếng Việt",
+                "Mỗi cặp (câu hỏi, đoạn) phải chạy model một lần, không tính trước được; với cả kho thì quá chậm",
+                "Cross-encoder chỉ chạy trên CPU"
+              ],
+              "answer": 2,
+              "why": "Bi-encoder tính trước vector của kho; cross-encoder phải đọc cặp. Vì thế: bi-encoder tìm, cross-encoder sàng lọc."
+            },
+            {
+              "q": "QA trích xuất: [CLS] có start 2,0, end 2,5; t1 có start 3,0, end 0,1; t2 có start 0,5, end 2,0. Trả gì?",
+              "choices": [
+                "Không có câu trả lời",
+                "t1 t2",
+                "t1",
+                "t2"
+              ],
+              "answer": 1,
+              "why": "Các span: t1 = 3,1, t1 t2 = 5,0, t2 = 2,5. Tốt nhất t1 t2 = 5,0; null = 2,0 + 2,5 = 4,5. Span thắng."
+            },
+            {
+              "q": "Hỏi một điều sách không ghi. Muốn hệ thống trả “không có” thay vì một cụm từ bất kỳ, cần gì?",
+              "choices": [
+                "Model QA train trên SQuAD 2.0 và `handle_impossible_answer=True`",
+                "Tăng `max_answer_len`",
+                "Dùng reranker mạnh hơn",
+                "Đặt câu hỏi dài hơn"
+              ],
+              "answer": 0,
+              "why": "Model SQuAD 1.1 luôn chọn một span. Model SQuAD 2.0 học đặt điểm vào [CLS] khi không có đáp án, và pipeline cần được phép trả chuỗi rỗng."
+            },
+            {
+              "q": "Trả lời câu hỏi kèm số trang từ kho một triệu đoạn. Ghép đúng task Hugging Face cho ba bước tìm → sắp hạng → đọc.",
+              "choices": [
+                "Text Classification → Token Classification → Summarization",
+                "Text Generation cho cả ba bước",
+                "Question Answering → Text Ranking → Sentence Similarity",
+                "Sentence Similarity (Feature Extraction) → Text Ranking → Question Answering"
+              ],
+              "answer": 3,
+              "why": "Tìm bằng embedding (2.1, 2.2), sắp hạng bằng cross-encoder (2.3), đọc span bằng QA trích xuất (2.4). Số trang đi theo đoạn văn từ bước tìm."
+            }
+          ]
+        },
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Thần thức · 2.1",
+              "text": "Embedding đặt câu theo nghĩa; cosine đo độ gần. Tìm được “xà độc” khi hỏi “rắn cắn”."
+            },
+            {
+              "title": "Gom trùng · 2.2",
+              "text": "Bi-encoder + ngưỡng cosine. Ngưỡng cao gộp ít mà chắc, ngưỡng thấp gộp nhiều mà dễ nhầm."
+            },
+            {
+              "title": "Sàng lọc · 2.3",
+              "text": "Cross-encoder đọc cặp câu hỏi + đoạn, chỉ chạy trên top-k. Không cứu được đoạn nằm ngoài top-k."
+            },
+            {
+              "title": "Đáp nghĩa · 2.4",
+              "text": "Span tốt nhất theo start + end, so với [CLS]. Trả nguyên văn kèm vị trí, hoặc dám nói “không có”."
+            }
+          ]
+        },
+        {
+          "c": "Dialogue",
+          "title": "Vượt kiếp",
+          "lines": [
+            {
+              "text": "Đạo lôi thứ năm đánh xuống. Trần Tuấn đáp: “Thanh Vân Chí, trang 120, không ghi tên tổ sư.” Tia sét tan thành mưa bụi."
+            },
+            {
+              "who": "Trưởng lão Vân Hạc",
+              "text": "Bốn câu đầu là tìm và đọc. Câu thứ năm mới là kiếp thật: biết mình không biết. Kim đan đã vỡ, nguyên anh thành hình."
+            },
+            {
+              "who": "Trần Tuấn",
+              "text": "Từ nay đệ tử phải làm gì?"
+            },
+            {
+              "who": "Trưởng lão Vân Hạc",
+              "text": "Đến giờ ngươi chỉ chép nguyên văn. Cảnh giới Nguyên Anh dạy ngôn linh (sinh văn bản): tự nói thành lời. Lời tự nói dễ sinh tâm ma, nên nhớ thói quen hôm nay: lật bí kíp trước khi đáp."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Nguồn: các trang task [Feature Extraction](https://huggingface.co/tasks/feature-extraction), [Sentence Similarity](https://huggingface.co/tasks/sentence-similarity), [Text Ranking](https://huggingface.co/tasks/text-ranking), [Question Answering](https://huggingface.co/tasks/question-answering); model card [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), [ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2), [roberta-base-squad2](https://huggingface.co/deepset/roberta-base-squad2)."
+        }
+      ]
+    }
+  ]
+}

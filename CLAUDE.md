@@ -50,6 +50,8 @@ built from the catalog like any task — walkthrough blocks (Steps, Terminal, Co
 Missing interaction → add a generic block, not a page-specific app.
 `"gated": true` in a manifest locks each lesson until its deps are passed: every ready lesson needs a `Quiz` with `pass`
 (percent); progress lives in the browser (`src/lib/progress.ts`, applied by `SkillLayout`), so the lock is soft.
+A skill told as a story keeps its bible in `skills/<skill>/STORY.md` (cast, places, timeline, roles assigned before
+parallel authors start): read it before writing a Dialogue; `npm run check` rejects speakers missing from its Nhân vật table.
 Legacy: ML Viz / Test Viz are prebuilt apps imported with `node scripts/import-skill.ts <project dir> --id <skill> [--build]`
 (manifest `app` + `public/skills/<skill>/app.html`, lessons shown in a frame); re-import instead of hand-editing their lists.
 

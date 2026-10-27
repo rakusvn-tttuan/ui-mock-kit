@@ -1,0 +1,1059 @@
+{
+  "title": "Khai mở thần thức",
+  "summary": "Feature Extraction: biến câu thành vector (embedding) để tìm theo nghĩa thay vì theo chữ, so bằng cosine.",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Kiếp nạn",
+      "lines": [
+        {
+          "text": "Vượt Thiên kiếp Trúc Cơ, Trần Tuấn được điều về **Tàng Kinh Các** làm thủ thư. Mục lục hơn một vạn quyển, tra bằng cách dò chữ trong tên sách."
+        },
+        {
+          "text": "Canh ba, Tiểu Mộc của Dược Đường chạy vào, thở dốc."
+        },
+        {
+          "who": "Tiểu Mộc",
+          "text": "Thủ thư! Có đệ tử bị rắn cắn ở Hậu Sơn. Cho ta quyển dạy trị độc rắn, nhanh!"
+        },
+        {
+          "text": "Trần Tuấn dò mục lục với ba chữ “trị độc rắn”: không quyển nào có đủ ba chữ. Nới ra, chỉ cần trùng một chữ: 5 quyển ngang điểm nhau, lẫn cả “Luyện độc dược” và “Trị thương gãy xương”."
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "(rút một quyển trên kệ) “Giải xà độc”. Xà là rắn, giải là trị. Quyển ngươi cần ở đây."
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Tên nó cũng chỉ trùng mỗi chữ “độc”, như mấy quyển kia. Làm sao mục lục biết quyển này mới đúng?"
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Ngươi đang so chữ, thứ cần so là nghĩa. Ta có gì trong tay, cần đổi thành gì?"
+        }
+      ]
+    },
+    {
+      "c": "Callout",
+      "tone": "warn",
+      "title": "Vấn đề thật",
+      "text": "Tìm theo từ khoá chỉ đếm chữ trùng: bỏ sót từ đồng nghĩa (“xà” = “rắn”, “giải” = “trị”) và xếp ngang hàng những tên trùng một chữ nhưng khác hẳn nghĩa. Cần đổi mỗi câu thành một vector sao cho câu cùng nghĩa nằm gần nhau, rồi tìm theo độ gần."
+    },
+    {
+      "c": "Section",
+      "title": "Công pháp: Feature Extraction",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Bước",
+            "Input",
+            "Output"
+          ],
+          "rows": [
+            [
+              "`pipeline(\"feature-extraction\")`",
+              "Một câu / đoạn văn",
+              "Mỗi token một vector: mảng `[1][số token][384]`"
+            ],
+            [
+              "Mean pooling",
+              "Các vector token của câu",
+              "Một vector 384 số cho cả câu: **thần thức** (embedding) của câu"
+            ],
+            [
+              "Tìm kiếm",
+              "Vector câu tra + vector của mọi quyển",
+              "Cosine từng cặp, xếp giảm dần"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Model: [`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2). Đọc hơn 50 ngôn ngữ, có tiếng Việt; mỗi câu thành vector 384 chiều; model card dùng mean pooling. Vector của cả kho chỉ cần tính một lần rồi lưu lại, câu tra mới chỉ tính vector của chính nó."
+        },
+        {
+          "c": "Code",
+          "file": "tim_theo_nghia.py",
+          "code": "from transformers import pipeline\nimport numpy as np\n\nextractor = pipeline(\"feature-extraction\",\n                     model=\"sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2\")\n\ndef embed(text):\n    tokens = np.array(extractor(text)[0])  # (số token, 384): mỗi token một vector\n    v = tokens.mean(axis=0)                # mean pooling: một vector cho cả câu\n    return v / np.linalg.norm(v)           # chuẩn hoá về độ dài 1\n\nbooks = [\"Giải xà độc\", \"Luyện độc dược\", \"Chữa vết rắn cắn\", \"Thuần dưỡng linh xà\", \"Trị thương gãy xương\"]\nshelf = np.stack([embed(b) for b in books])  # tính một lần, lưu lại\nq = embed(\"trị độc rắn\")\nscores = shelf @ q                           # độ dài 1 nên tích vô hướng = cosine\nfor i in scores.argsort()[::-1]:\n    print(f\"{scores[i]:.2f}  {books[i]}\")"
+        },
+        {
+          "c": "Code",
+          "file": "cung_viec_bang_sentence_transformers.py",
+          "code": "from sentence_transformers import SentenceTransformer\n\nmodel = SentenceTransformer(\"sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2\")\nemb = model.encode([\"trị độc rắn\", \"Giải xà độc\"])  # gồm sẵn tokenize + encoder + mean pooling\nprint(emb.shape)                         # (2, 384)\nprint(model.similarity(emb[0], emb[1]))  # cosine, trong khoảng [-1, 1]"
+        },
+        {
+          "c": "Prose",
+          "text": "Bài không in điểm cosine của model thật vì không chạy model trong trang. Mọi con số cosine dưới đây tính trên vector đồ chơi 2 chiều do người soạn tự đặt.",
+          "note": true
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tâm pháp",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Khắc phù văn (tokenize)",
+              "text": "Câu được tách thành token, kèm token đặc biệt ở đầu và cuối. Một chữ tiếng Việt có thể thành một hay vài token."
+            },
+            {
+              "title": "Tâm nhãn đọc cả câu (encoder)",
+              "text": "Encoder cho mỗi token một vector 384 số. Nhờ attention, vector của một token phụ thuộc cả câu: “độc” trong “giải xà độc” khác “độc” trong “luyện độc dược”."
+            },
+            {
+              "title": "Mean pooling",
+              "text": "Lấy trung bình các vector token để có một vector cho cả câu. Khi chạy theo lô, câu ngắn được đệm `[PAD]`; phải dùng `attention_mask` để chỉ lấy trung bình các token thật."
+            },
+            {
+              "title": "So bằng cosine",
+              "text": [
+                "cos(a, b) = a·b / (|a|·|b|), nằm trong [-1, 1]: 1 là cùng hướng, 0 là vuông góc (không liên quan), -1 là ngược hướng.",
+                "Cosine chỉ xét hướng, bỏ qua độ dài. Chuẩn hoá mọi vector về độ dài 1 thì cosine = tích vô hướng, và xếp theo khoảng cách cũng ra cùng thứ tự."
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Mean pooling trên vector đồ chơi 2 chiều của “Giải xà độc” (chiều 1: chữa trị ↔ gây hại, chiều 2: dính tới rắn), lô đã đệm thêm 2 token `[PAD]`. Vector của “độc” nằm phía “chữa trị” vì encoder đã đọc cả chữ “giải” đứng trước."
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Token",
+            {
+              "label": "Chiều 1",
+              "mono": true
+            },
+            {
+              "label": "Chiều 2",
+              "mono": true
+            },
+            {
+              "label": "attention_mask",
+              "mono": true
+            }
+          ],
+          "rows": [
+            [
+              "giải",
+              "1,4",
+              "0,2",
+              "1"
+            ],
+            [
+              "xà",
+              "0,4",
+              "1,4",
+              "1"
+            ],
+            [
+              "độc",
+              "0,9",
+              "0,8",
+              "1"
+            ],
+            [
+              "[PAD]",
+              "-0,6",
+              "-0,4",
+              "0"
+            ],
+            [
+              "[PAD]",
+              "-0,6",
+              "-0,4",
+              "0"
+            ],
+            [
+              {
+                "t": "Trung bình theo mask (3 token)",
+                "tone": "success"
+              },
+              {
+                "t": "0,90",
+                "tone": "success"
+              },
+              {
+                "t": "0,80",
+                "tone": "success"
+              },
+              "cos với “trị độc rắn” = 1,00"
+            ],
+            [
+              {
+                "t": "Trung bình cả PAD (5 token)",
+                "tone": "danger"
+              },
+              {
+                "t": "0,30",
+                "tone": "danger"
+              },
+              {
+                "t": "0,32",
+                "tone": "danger"
+              },
+              "cos với “trị độc rắn” = 0,99"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Tìm “trị độc rắn” theo hai cách trên cùng kệ sách (cosine trên vector đồ chơi):"
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Quyển",
+            "Chữ trùng",
+            {
+              "label": "Điểm từ khoá",
+              "mono": true
+            },
+            {
+              "label": "Cosine",
+              "mono": true
+            }
+          ],
+          "rows": [
+            [
+              "S1 Giải xà độc",
+              "độc",
+              "1",
+              {
+                "t": "1,00",
+                "tone": "success"
+              }
+            ],
+            [
+              "S3 Chữa vết rắn cắn",
+              "rắn",
+              "1",
+              {
+                "t": "0,95",
+                "tone": "success"
+              }
+            ],
+            [
+              "S7 Bách thảo giải độc",
+              "độc",
+              "1",
+              {
+                "t": "0,92",
+                "tone": "success"
+              }
+            ],
+            [
+              "S5 Trị thương gãy xương",
+              "trị",
+              "1",
+              "0,76"
+            ],
+            [
+              "S4 Thuần dưỡng linh xà",
+              "–",
+              "0",
+              "0,61"
+            ],
+            [
+              "S8 Tạp ký thủ thư",
+              "–",
+              "0",
+              "0,07"
+            ],
+            [
+              "S2 Luyện độc dược",
+              "độc",
+              "1",
+              {
+                "t": "-0,62",
+                "tone": "danger"
+              }
+            ],
+            [
+              "S6 Kiếm pháp nhập môn",
+              "–",
+              "0",
+              {
+                "t": "-0,76",
+                "tone": "danger"
+              }
+            ]
+          ]
+        },
+        {
+          "c": "Callout",
+          "tone": "info",
+          "title": "Khi nào thần thức mờ",
+          "text": [
+            "Model không biết ngôn ngữ: `sentence-transformers/all-MiniLM-L6-v2` luyện trên dữ liệu tiếng Anh, đưa tiếng Việt vào thì vector gần như vô nghĩa.",
+            "Văn bản quá dài bị cắt: `all-MiniLM-L6-v2` chỉ đọc 256 word piece đầu, phần sau bị bỏ.",
+            "Phủ định, con số, tên riêng lạ: “có độc” và “không độc” thường vẫn nằm gần nhau.",
+            "Vector của hai model khác nhau không so được với nhau: kho và câu tra phải dùng cùng một model."
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Luyện công",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Mặt phẳng đồ chơi: chiều ngang là **chữa trị** (phải) ↔ **gây hại** (trái), chiều dọc là **dính tới rắn**. Mỗi câu là một tia đi từ gốc O. Vector do người soạn tự đặt cho dễ nhìn (model thật dùng 384 chiều); cosine tính đúng công thức."
+        },
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "Nút",
+              "mono": true
+            },
+            "Tên sách",
+            {
+              "label": "Vector (đồ chơi)",
+              "mono": true
+            }
+          ],
+          "rows": [
+            [
+              "S1",
+              "Giải xà độc",
+              "(0,90; 0,80)"
+            ],
+            [
+              "S2",
+              "Luyện độc dược",
+              "(-0,80; 0,15)"
+            ],
+            [
+              "S3",
+              "Chữa vết rắn cắn",
+              "(0,55; 0,90)"
+            ],
+            [
+              "S4",
+              "Thuần dưỡng linh xà",
+              "(-0,05; 0,90)"
+            ],
+            [
+              "S5",
+              "Trị thương gãy xương",
+              "(0,90; 0,00)"
+            ],
+            [
+              "S6",
+              "Kiếm pháp nhập môn",
+              "(-0,50; 0,00)"
+            ],
+            [
+              "S7",
+              "Bách thảo giải độc",
+              "(0,80; 0,25)"
+            ],
+            [
+              "S8",
+              "Tạp ký thủ thư",
+              "(-0,15; 0,20)"
+            ]
+          ]
+        },
+        {
+          "c": "AlgoTrace",
+          "title": "Ví dụ: tìm “trị độc rắn”",
+          "view": "graph",
+          "nodes": [
+            {
+              "id": "O",
+              "x": 280,
+              "y": 290,
+              "label": "O"
+            },
+            {
+              "id": "Q",
+              "x": 424,
+              "y": 165,
+              "label": "Q"
+            },
+            {
+              "id": "S1",
+              "x": 496,
+              "y": 98,
+              "label": "S1"
+            },
+            {
+              "id": "S2",
+              "x": 88,
+              "y": 254,
+              "label": "S2"
+            },
+            {
+              "id": "S3",
+              "x": 412,
+              "y": 74,
+              "label": "S3"
+            },
+            {
+              "id": "S4",
+              "x": 268,
+              "y": 74,
+              "label": "S4"
+            },
+            {
+              "id": "S5",
+              "x": 496,
+              "y": 290,
+              "label": "S5"
+            },
+            {
+              "id": "S6",
+              "x": 160,
+              "y": 290,
+              "label": "S6"
+            },
+            {
+              "id": "S7",
+              "x": 472,
+              "y": 230,
+              "label": "S7"
+            },
+            {
+              "id": "S8",
+              "x": 244,
+              "y": 242,
+              "label": "S8"
+            }
+          ],
+          "edges": [
+            [
+              "O",
+              "Q"
+            ],
+            [
+              "O",
+              "S1"
+            ],
+            [
+              "O",
+              "S2"
+            ],
+            [
+              "O",
+              "S3"
+            ],
+            [
+              "O",
+              "S4"
+            ],
+            [
+              "O",
+              "S5"
+            ],
+            [
+              "O",
+              "S6"
+            ],
+            [
+              "O",
+              "S7"
+            ],
+            [
+              "O",
+              "S8"
+            ]
+          ],
+          "width": 580,
+          "height": 345,
+          "frames": [
+            {
+              "note": "Q = “trị độc rắn”. Mỗi quyển là một tia đi từ gốc O. Cosine đo góc giữa tia của Q và tia của quyển: góc càng nhỏ, cosine càng gần 1.",
+              "marks": {
+                "Q": "current"
+              }
+            },
+            {
+              "note": "S1 “Giải xà độc”: cos = 1,00. Tìm theo từ khoá thì nó trùng chữ “độc”.",
+              "values": {
+                "S1": "1,00"
+              },
+              "marks": {
+                "Q": "current",
+                "S1": "compare"
+              },
+              "path": [
+                [
+                  "O",
+                  "Q"
+                ],
+                [
+                  "O",
+                  "S1"
+                ]
+              ],
+              "vars": {
+                "đang so": "S1 Giải xà độc",
+                "cos": "1,00"
+              }
+            },
+            {
+              "note": "S2 “Luyện độc dược”: cos = -0,62. Tìm theo từ khoá thì nó trùng chữ “độc”.",
+              "values": {
+                "S1": "1,00",
+                "S2": "-0,62"
+              },
+              "marks": {
+                "Q": "current",
+                "S2": "compare"
+              },
+              "path": [
+                [
+                  "O",
+                  "Q"
+                ],
+                [
+                  "O",
+                  "S2"
+                ]
+              ],
+              "vars": {
+                "đang so": "S2 Luyện độc dược",
+                "cos": "-0,62"
+              }
+            },
+            {
+              "note": "S3 “Chữa vết rắn cắn”: cos = 0,95. Tìm theo từ khoá thì nó trùng chữ “rắn”.",
+              "values": {
+                "S1": "1,00",
+                "S2": "-0,62",
+                "S3": "0,95"
+              },
+              "marks": {
+                "Q": "current",
+                "S3": "compare"
+              },
+              "path": [
+                [
+                  "O",
+                  "Q"
+                ],
+                [
+                  "O",
+                  "S3"
+                ]
+              ],
+              "vars": {
+                "đang so": "S3 Chữa vết rắn cắn",
+                "cos": "0,95"
+              }
+            },
+            {
+              "note": "S4 “Thuần dưỡng linh xà”: cos = 0,61. Không trùng chữ nào với Q.",
+              "values": {
+                "S1": "1,00",
+                "S2": "-0,62",
+                "S3": "0,95",
+                "S4": "0,61"
+              },
+              "marks": {
+                "Q": "current",
+                "S4": "compare"
+              },
+              "path": [
+                [
+                  "O",
+                  "Q"
+                ],
+                [
+                  "O",
+                  "S4"
+                ]
+              ],
+              "vars": {
+                "đang so": "S4 Thuần dưỡng linh xà",
+                "cos": "0,61"
+              }
+            },
+            {
+              "note": "S5 “Trị thương gãy xương”: cos = 0,76. Tìm theo từ khoá thì nó trùng chữ “trị”.",
+              "values": {
+                "S1": "1,00",
+                "S2": "-0,62",
+                "S3": "0,95",
+                "S4": "0,61",
+                "S5": "0,76"
+              },
+              "marks": {
+                "Q": "current",
+                "S5": "compare"
+              },
+              "path": [
+                [
+                  "O",
+                  "Q"
+                ],
+                [
+                  "O",
+                  "S5"
+                ]
+              ],
+              "vars": {
+                "đang so": "S5 Trị thương gãy xương",
+                "cos": "0,76"
+              }
+            },
+            {
+              "note": "S6 “Kiếm pháp nhập môn”: cos = -0,76. Không trùng chữ nào với Q.",
+              "values": {
+                "S1": "1,00",
+                "S2": "-0,62",
+                "S3": "0,95",
+                "S4": "0,61",
+                "S5": "0,76",
+                "S6": "-0,76"
+              },
+              "marks": {
+                "Q": "current",
+                "S6": "compare"
+              },
+              "path": [
+                [
+                  "O",
+                  "Q"
+                ],
+                [
+                  "O",
+                  "S6"
+                ]
+              ],
+              "vars": {
+                "đang so": "S6 Kiếm pháp nhập môn",
+                "cos": "-0,76"
+              }
+            },
+            {
+              "note": "S7 “Bách thảo giải độc”: cos = 0,92. Tìm theo từ khoá thì nó trùng chữ “độc”.",
+              "values": {
+                "S1": "1,00",
+                "S2": "-0,62",
+                "S3": "0,95",
+                "S4": "0,61",
+                "S5": "0,76",
+                "S6": "-0,76",
+                "S7": "0,92"
+              },
+              "marks": {
+                "Q": "current",
+                "S7": "compare"
+              },
+              "path": [
+                [
+                  "O",
+                  "Q"
+                ],
+                [
+                  "O",
+                  "S7"
+                ]
+              ],
+              "vars": {
+                "đang so": "S7 Bách thảo giải độc",
+                "cos": "0,92"
+              }
+            },
+            {
+              "note": "S8 “Tạp ký thủ thư”: cos = 0,07. Không trùng chữ nào với Q.",
+              "values": {
+                "S1": "1,00",
+                "S2": "-0,62",
+                "S3": "0,95",
+                "S4": "0,61",
+                "S5": "0,76",
+                "S6": "-0,76",
+                "S7": "0,92",
+                "S8": "0,07"
+              },
+              "marks": {
+                "Q": "current",
+                "S8": "compare"
+              },
+              "path": [
+                [
+                  "O",
+                  "Q"
+                ],
+                [
+                  "O",
+                  "S8"
+                ]
+              ],
+              "vars": {
+                "đang so": "S8 Tạp ký thủ thư",
+                "cos": "0,07"
+              }
+            },
+            {
+              "note": "Xếp theo cosine giảm dần: S1 Giải xà độc (1,00) > S3 Chữa vết rắn cắn (0,95) > S7 Bách thảo giải độc (0,92). Quyển đúng đứng đầu dù chỉ trùng một chữ; “Luyện độc dược” cũng trùng đúng một chữ nhưng cosine âm.",
+              "values": {
+                "S1": "1,00",
+                "S2": "-0,62",
+                "S3": "0,95",
+                "S4": "0,61",
+                "S5": "0,76",
+                "S6": "-0,76",
+                "S7": "0,92",
+                "S8": "0,07"
+              },
+              "marks": {
+                "S1": "found",
+                "S3": "found",
+                "S7": "found"
+              },
+              "path": [
+                [
+                  "O",
+                  "Q"
+                ],
+                [
+                  "O",
+                  "S1"
+                ]
+              ],
+              "vars": {
+                "top-3": "S1 > S3 > S7"
+              }
+            }
+          ]
+        },
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm: tìm “bắt rắn về nuôi”",
+          "view": "graph",
+          "mode": "do",
+          "task": "Q = “bắt rắn về nuôi” = (0,08; 0,36). Bấm 3 quyển có cosine cao nhất với Q, cao nhất trước.",
+          "nodes": [
+            {
+              "id": "O",
+              "x": 280,
+              "y": 290,
+              "label": "O"
+            },
+            {
+              "id": "Q",
+              "x": 299,
+              "y": 204,
+              "label": "Q"
+            },
+            {
+              "id": "S1",
+              "x": 496,
+              "y": 98,
+              "label": "S1"
+            },
+            {
+              "id": "S2",
+              "x": 88,
+              "y": 254,
+              "label": "S2"
+            },
+            {
+              "id": "S3",
+              "x": 412,
+              "y": 74,
+              "label": "S3"
+            },
+            {
+              "id": "S4",
+              "x": 268,
+              "y": 74,
+              "label": "S4"
+            },
+            {
+              "id": "S5",
+              "x": 496,
+              "y": 290,
+              "label": "S5"
+            },
+            {
+              "id": "S6",
+              "x": 160,
+              "y": 290,
+              "label": "S6"
+            },
+            {
+              "id": "S7",
+              "x": 472,
+              "y": 230,
+              "label": "S7"
+            },
+            {
+              "id": "S8",
+              "x": 244,
+              "y": 242,
+              "label": "S8"
+            }
+          ],
+          "edges": [
+            [
+              "O",
+              "Q"
+            ],
+            [
+              "O",
+              "S1"
+            ],
+            [
+              "O",
+              "S2"
+            ],
+            [
+              "O",
+              "S3"
+            ],
+            [
+              "O",
+              "S4"
+            ],
+            [
+              "O",
+              "S5"
+            ],
+            [
+              "O",
+              "S6"
+            ],
+            [
+              "O",
+              "S7"
+            ],
+            [
+              "O",
+              "S8"
+            ]
+          ],
+          "width": 580,
+          "height": 345,
+          "frames": [
+            {
+              "note": "Q = “bắt rắn về nuôi”. Bấm 3 quyển có cosine với Q cao nhất, quyển cao nhất trước.",
+              "marks": {
+                "Q": "current"
+              }
+            },
+            {
+              "note": "Thứ 1: S4 “Thuần dưỡng linh xà”, cos = 0,96.",
+              "pick": "S4",
+              "values": {
+                "S4": "0,96"
+              },
+              "marks": {
+                "Q": "current",
+                "S4": "found"
+              },
+              "path": [
+                [
+                  "O",
+                  "Q"
+                ],
+                [
+                  "O",
+                  "S4"
+                ]
+              ],
+              "vars": {
+                "đã chọn": "S4"
+              },
+              "hint": "So góc giữa tia OQ và tia của quyển, không so khoảng cách giữa hai điểm."
+            },
+            {
+              "note": "Thứ 2: S3 “Chữa vết rắn cắn”, cos = 0,95.",
+              "pick": "S3",
+              "values": {
+                "S4": "0,96",
+                "S3": "0,95"
+              },
+              "marks": {
+                "Q": "current",
+                "S4": "found",
+                "S3": "found"
+              },
+              "path": [
+                [
+                  "O",
+                  "Q"
+                ],
+                [
+                  "O",
+                  "S3"
+                ]
+              ],
+              "vars": {
+                "đã chọn": "S4 > S3"
+              },
+              "hint": "So góc giữa tia OQ và tia của quyển, không so khoảng cách giữa hai điểm."
+            },
+            {
+              "note": "Thứ 3: S1 “Giải xà độc”, cos = 0,81. Để ý S8 “Tạp ký thủ thư”: điểm của nó nằm gần Q nhất (khoảng cách 0,28) nhưng cos chỉ 0,65, vì tia của nó chĩa sang hướng khác hẳn. Cosine so hướng, không so khoảng cách.",
+              "pick": "S1",
+              "values": {
+                "S4": "0,96",
+                "S3": "0,95",
+                "S1": "0,81"
+              },
+              "marks": {
+                "Q": "current",
+                "S4": "found",
+                "S3": "found",
+                "S1": "found"
+              },
+              "path": [
+                [
+                  "O",
+                  "Q"
+                ],
+                [
+                  "O",
+                  "S1"
+                ]
+              ],
+              "vars": {
+                "đã chọn": "S4 > S3 > S1"
+              },
+              "hint": "So góc giữa tia OQ và tia của quyển, không so khoảng cách giữa hai điểm."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Khảo hạch",
+      "children": [
+        {
+          "c": "Quiz",
+          "pass": 80,
+          "items": [
+            {
+              "q": "Kho 10 000 quyển, người tra hay gõ từ đồng nghĩa không có trong tên sách. Cách nào hợp nhất?",
+              "choices": [
+                "Thêm từ đồng nghĩa vào mục lục bằng tay",
+                "Huấn luyện text classification với 10 000 nhãn, mỗi quyển một nhãn",
+                "Tính embedding cho mọi quyển một lần, tìm theo cosine với embedding của câu tra",
+                "Tìm theo từ khoá, chỉ cần trùng một chữ"
+              ],
+              "answer": 2,
+              "why": "Embedding đặt câu cùng nghĩa gần nhau dù khác chữ. Vector của kho tính một lần; câu tra mới chỉ cần một lượt encode. Phân loại 10 000 nhãn cần dữ liệu cho từng quyển và phải luyện lại khi thêm sách."
+            },
+            {
+              "q": "Một câu được tách thành 7 token (kể cả token đặc biệt). Gọi `pipeline(\"feature-extraction\")` với model 384 chiều, nhận được gì, và muốn một vector cho cả câu thì làm gì?",
+              "choices": [
+                "Mảng [1][7][384]; lấy trung bình theo token (mean pooling)",
+                "Một vector 384 số, dùng luôn",
+                "Mảng [1][384][7]; lấy token cuối",
+                "Một nhãn và một điểm"
+              ],
+              "answer": 0,
+              "why": "Feature extraction trả mỗi token một vector. Model này được luyện để dùng mean pooling: trung bình 7 vector token thành một vector câu."
+            },
+            {
+              "q": "Vector đồ chơi a = (3; 4). Theo cosine, quyển nào gần a nhất?",
+              "choices": [
+                "(4; 3): cách a chỉ 1,41",
+                "(1; 0)",
+                "(4; 3) và (6; 8) bằng nhau",
+                "(6; 8): cách a tới 5,00"
+              ],
+              "answer": 3,
+              "why": "cos(a, (6; 8)) = 1,00 vì cùng hướng, chỉ dài gấp đôi; cos(a, (4; 3)) = 0,96; cos(a, (1; 0)) = 0,60. Cosine bỏ qua độ dài."
+            },
+            {
+              "q": "Encode theo lô 32 câu, câu ngắn bị đệm `[PAD]`. Kết quả tìm kiếm của câu ngắn kém hẳn câu dài. Nghi phạm số một?",
+              "choices": [
+                "Cosine không dùng được cho câu ngắn",
+                "Mean pooling lấy trung bình cả token `[PAD]`, không dùng attention_mask",
+                "Lô 32 quá lớn",
+                "Model cần fine-tune lại"
+              ],
+              "answer": 1,
+              "why": "Câu càng ngắn càng nhiều PAD, vector càng bị kéo lệch. Ví dụ đồ chơi ở phần Tâm pháp: cos với Q tụt từ 1,00 xuống 0,99. Lấy trung bình có mask (sentence-transformers làm sẵn)."
+            },
+            {
+              "q": "Kho sách viết bằng tiếng Việt. Chọn model nào để tính embedding?",
+              "choices": [
+                "`sentence-transformers/all-MiniLM-L6-v2` vì nhỏ và nhanh",
+                "`bert-base-uncased`, lấy vector token đầu tiên",
+                "`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`",
+                "Model nào cũng được, cosine vẫn tính ra số"
+              ],
+              "answer": 2,
+              "why": "`all-MiniLM-L6-v2` luyện trên dữ liệu tiếng Anh. Bản multilingual đọc hơn 50 ngôn ngữ có tiếng Việt. `bert-base-uncased` chưa luyện cho embedding câu. Cosine luôn ra số, nhưng số vô nghĩa nếu model không hiểu câu."
+            },
+            {
+              "q": "Kho đã tính embedding bằng model A. Tuần sau đổi sang model B mạnh hơn, chỉ encode câu tra bằng B cho nhanh. Chuyện gì xảy ra?",
+              "choices": [
+                "Kết quả vô nghĩa: vector của A và B nằm ở hai không gian khác nhau, phải encode lại cả kho bằng B",
+                "Kết quả tốt hơn vì B mạnh hơn",
+                "Chỉ cần chuẩn hoá lại vector là xong",
+                "Không sao nếu A và B cùng 384 chiều"
+              ],
+              "answer": 0,
+              "why": "Mỗi model có không gian vector riêng; cùng số chiều không có nghĩa là cùng trục. Đổi model thì encode lại cả kho."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Thần thức = embedding",
+              "text": "Feature Extraction đổi câu thành vector; câu cùng nghĩa nằm gần nhau dù khác chữ."
+            },
+            {
+              "title": "Token → câu",
+              "text": "Pipeline trả vector từng token; mean pooling (có attention_mask) gộp thành vector câu."
+            },
+            {
+              "title": "Cosine so hướng",
+              "text": "Chuẩn hoá về độ dài 1 thì cosine = tích vô hướng; độ dài vector không quan trọng."
+            },
+            {
+              "title": "Một model cho cả kho",
+              "text": "Kho và câu tra phải encode bằng cùng một model; model phải đọc được ngôn ngữ của kho."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Nguồn: [huggingface.co/tasks/feature-extraction](https://huggingface.co/tasks/feature-extraction), model card [paraphrase-multilingual-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) và [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (dữ liệu tiếng Anh, cắt ở 256 word piece). Vector 2 chiều là đồ chơi tự đặt; trung bình, cosine, khoảng cách tính bằng script.",
+          "note": true
+        }
+      ]
+    },
+    {
+      "c": "Dialogue",
+      "title": "Dư âm",
+      "lines": [
+        {
+          "text": "Tiểu Mộc ôm quyển “Giải xà độc” chạy đi, được vài bước thì quay lại."
+        },
+        {
+          "who": "Tiểu Mộc",
+          "text": "Ba trăm trang! Đoạn trị vết cắn nằm ở trang nào?"
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Tìm đúng quyển mới là nửa đường. Nửa còn lại là tìm đúng câu."
+        }
+      ]
+    }
+  ]
+}

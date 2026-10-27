@@ -1,0 +1,853 @@
+{
+  "title": "1.3 Bế quan & tẩu hỏa nhập ma",
+  "summary": "Fine-tuning: tinh luyện model đã luyện sẵn trên dữ liệu của mình, theo dõi loss trên tập validation để dừng trước khi model học thuộc lòng (overfitting).",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Kiếp nạn",
+      "lines": [
+        {
+          "text": "Mùa mưa, cướp sông dùng tiếng lóng. Một thư gửi tới: “Đêm qua khách đen ghé bến Đông, ba thuyền đỏ mui.” Bí kíp chấm khẩn 0,12 và xếp vào hàng thư thường."
+        },
+        {
+          "who": "Lâm Nguyệt",
+          "text": "“Khách đen” là cướp, “đỏ mui” là thuyền bị đốt. Dân bến nào cũng hiểu, bí kíp thì không."
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Bí kíp đọc sách vở, chưa từng đọc tiếng lóng giang hồ. Ngươi bế quan, luyện thêm cho nó."
+        },
+        {
+          "text": "Trần Tuấn gom 300 thư có tiếng lóng, bế quan luyện liền ba mươi epoch. Lúc xuất quan, bí kíp chấm đúng cả 300 thư đã luyện."
+        },
+        {
+          "text": "Hôm sau, nó kêu khẩn mọi thư có chữ “bến Đông”, kể cả thư mời ăn cỗ cưới. Còn thư báo cướp ở bến Tây thì lọt qua."
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Thư đã luyện thì đúng hết, sao thư mới lại sai nhiều hơn trước khi bế quan?"
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Luyện quá lửa: nó thuộc lòng ba trăm lá thư chứ không hiểu tiếng lóng. Tẩu hỏa nhập ma rồi. Lẽ ra phải dừng ở đâu?"
+        }
+      ]
+    },
+    {
+      "c": "Callout",
+      "tone": "warn",
+      "title": "Vấn đề thật",
+      "text": "Model chung không biết từ ngữ riêng của một lĩnh vực, nên cần **fine-tuning** trên dữ liệu của mình. Nhưng luyện quá lâu trên ít dữ liệu thì model học cả những trùng hợp ngẫu nhiên (trong 300 thư, cướp hay xảy ra ở bến Đông): điểm trên dữ liệu luyện đạt 100% mà trên dữ liệu mới lại kém đi. Đó là **overfitting**. Cách chữa: giữ riêng một phần dữ liệu để đo (validation) và dừng đúng lúc."
+    },
+    {
+      "c": "Section",
+      "id": "cong-phap",
+      "title": "Công pháp: Fine-tuning (bế quan)",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Input",
+            "Output",
+            "Dùng cho"
+          ],
+          "rows": [
+            [
+              "Model đã pretrain + dữ liệu có nhãn (chia train / validation) + siêu tham số (epoch, learning rate)",
+              "Một checkpoint mới: cùng kiến trúc, trọng số đã chỉnh cho việc của mình",
+              "Mọi task trong sách này: phân loại, gán nhãn token, hỏi đáp, ảnh, âm thanh…"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Thư tiếng Việt nên dùng model nền đa ngữ `FacebookAI/xlm-roberta-base` (bài 1.2). `Trainer` của `transformers` lo vòng luyện; ba tham số dưới đây biến nó thành bế quan có kiểm soát: đo val loss sau mỗi epoch, lưu checkpoint, dừng khi không còn tiến bộ."
+        },
+        {
+          "c": "Code",
+          "file": "be_quan.py",
+          "add": [
+            16,
+            17,
+            18,
+            19,
+            25
+          ],
+          "code": "from datasets import load_dataset\nfrom transformers import (AutoTokenizer, AutoModelForSequenceClassification,\n                          TrainingArguments, Trainer, EarlyStoppingCallback)\n\nname = \"FacebookAI/xlm-roberta-base\"\ntok = AutoTokenizer.from_pretrained(name)\nmodel = AutoModelForSequenceClassification.from_pretrained(name, num_labels=2)\n\nds = load_dataset(\"csv\", data_files=\"thu_tieng_long.csv\")[\"train\"]  # cột text, label\nds = ds.train_test_split(test_size=0.2, seed=42)                    # 240 luyện, 60 kiểm\nds = ds.map(lambda b: tok(b[\"text\"], truncation=True), batched=True)\n\nargs = TrainingArguments(\n    output_dir=\"be-quan\",\n    num_train_epochs=30, learning_rate=2e-5,\n    eval_strategy=\"epoch\",            # đo val loss sau mỗi epoch\n    save_strategy=\"epoch\",            # lưu checkpoint mỗi epoch\n    load_best_model_at_end=True,      # cuối cùng nạp checkpoint tốt nhất\n    metric_for_best_model=\"eval_loss\",\n)\ntrainer = Trainer(\n    model=model, args=args,\n    train_dataset=ds[\"train\"], eval_dataset=ds[\"test\"],\n    processing_class=tok,\n    callbacks=[EarlyStoppingCallback(early_stopping_patience=3)],\n)\ntrainer.train()"
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "tam-phap",
+      "title": "Tâm pháp: loss, epoch và lúc phải dừng",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Loss: thước đo sai",
+              "text": "Với phân loại, loss là cross-entropy: `−log(xác suất model gán cho nhãn đúng)`. Gán 0,9 cho nhãn đúng → loss 0,105; 0,5 → 0,693; 0,1 → 2,303. Tự tin mà sai thì bị phạt nặng."
+            },
+            {
+              "title": "Epoch: một lượt đọc hết dữ liệu luyện",
+              "text": "Mỗi epoch, model đọc mọi ví dụ luyện một lần (chia thành từng batch) và chỉnh trọng số để loss giảm."
+            },
+            {
+              "title": "Chia ba phần",
+              "text": "**Train** để luyện; **validation** để chọn lúc dừng và siêu tham số; **test** chỉ mở một lần cuối để báo kết quả. Dùng test để chọn epoch thì con số báo cáo sẽ đẹp hơn thực tế."
+            },
+            {
+              "title": "Tẩu hỏa nhập ma (overfitting)",
+              "text": "Train loss còn giảm mãi vì model đủ sức nhớ từng ví dụ. Val loss giảm rồi tăng lại: từ đó model học thêm chi tiết ngẫu nhiên của dữ liệu luyện, không phải quy luật."
+            },
+            {
+              "title": "Early stopping",
+              "text": "Sau mỗi epoch đo val loss. Lập kỷ lục mới thì lưu checkpoint. Không lập kỷ lục quá `patience` epoch liên tiếp thì dừng và nạp lại checkpoint kỷ lục."
+            }
+          ]
+        },
+        {
+          "c": "LineChart",
+          "title": "Loss train và validation theo epoch (mô phỏng chạy thật)",
+          "xLabel": "epoch",
+          "yLabel": "loss (MSE)",
+          "series": [
+            {
+              "label": "train",
+              "points": [
+                [
+                  0,
+                  0.505
+                ],
+                [
+                  1,
+                  0.24
+                ],
+                [
+                  2,
+                  0.128
+                ],
+                [
+                  3,
+                  0.094
+                ],
+                [
+                  4,
+                  0.079
+                ],
+                [
+                  5,
+                  0.069
+                ],
+                [
+                  6,
+                  0.066
+                ],
+                [
+                  7,
+                  0.062
+                ],
+                [
+                  8,
+                  0.054
+                ],
+                [
+                  9,
+                  0.054
+                ],
+                [
+                  10,
+                  0.058
+                ],
+                [
+                  11,
+                  0.046
+                ],
+                [
+                  12,
+                  0.042
+                ],
+                [
+                  13,
+                  0.041
+                ],
+                [
+                  14,
+                  0.039
+                ],
+                [
+                  15,
+                  0.038
+                ],
+                [
+                  16,
+                  0.036
+                ],
+                [
+                  17,
+                  0.037
+                ],
+                [
+                  18,
+                  0.034
+                ],
+                [
+                  19,
+                  0.036
+                ],
+                [
+                  20,
+                  0.033
+                ],
+                [
+                  21,
+                  0.033
+                ],
+                [
+                  22,
+                  0.035
+                ],
+                [
+                  23,
+                  0.035
+                ],
+                [
+                  24,
+                  0.029
+                ],
+                [
+                  25,
+                  0.029
+                ],
+                [
+                  26,
+                  0.028
+                ],
+                [
+                  27,
+                  0.028
+                ],
+                [
+                  28,
+                  0.028
+                ],
+                [
+                  29,
+                  0.027
+                ],
+                [
+                  30,
+                  0.025
+                ],
+                [
+                  31,
+                  0.025
+                ],
+                [
+                  32,
+                  0.025
+                ],
+                [
+                  33,
+                  0.024
+                ],
+                [
+                  34,
+                  0.024
+                ],
+                [
+                  35,
+                  0.024
+                ],
+                [
+                  36,
+                  0.023
+                ],
+                [
+                  37,
+                  0.023
+                ],
+                [
+                  38,
+                  0.023
+                ],
+                [
+                  39,
+                  0.022
+                ],
+                [
+                  40,
+                  0.023
+                ]
+              ]
+            },
+            {
+              "label": "validation",
+              "points": [
+                [
+                  0,
+                  0.571
+                ],
+                [
+                  1,
+                  0.399
+                ],
+                [
+                  2,
+                  0.213
+                ],
+                [
+                  3,
+                  0.186
+                ],
+                [
+                  4,
+                  0.154
+                ],
+                [
+                  5,
+                  0.141
+                ],
+                [
+                  6,
+                  0.124
+                ],
+                [
+                  7,
+                  0.137
+                ],
+                [
+                  8,
+                  0.121
+                ],
+                [
+                  9,
+                  0.113
+                ],
+                [
+                  10,
+                  0.138
+                ],
+                [
+                  11,
+                  0.109
+                ],
+                [
+                  12,
+                  0.109
+                ],
+                [
+                  13,
+                  0.111
+                ],
+                [
+                  14,
+                  0.108
+                ],
+                [
+                  15,
+                  0.109
+                ],
+                [
+                  16,
+                  0.113
+                ],
+                [
+                  17,
+                  0.122
+                ],
+                [
+                  18,
+                  0.116
+                ],
+                [
+                  19,
+                  0.126
+                ],
+                [
+                  20,
+                  0.121
+                ],
+                [
+                  21,
+                  0.128
+                ],
+                [
+                  22,
+                  0.11
+                ],
+                [
+                  23,
+                  0.138
+                ],
+                [
+                  24,
+                  0.12
+                ],
+                [
+                  25,
+                  0.12
+                ],
+                [
+                  26,
+                  0.124
+                ],
+                [
+                  27,
+                  0.123
+                ],
+                [
+                  28,
+                  0.124
+                ],
+                [
+                  29,
+                  0.14
+                ],
+                [
+                  30,
+                  0.133
+                ],
+                [
+                  31,
+                  0.134
+                ],
+                [
+                  32,
+                  0.135
+                ],
+                [
+                  33,
+                  0.145
+                ],
+                [
+                  34,
+                  0.14
+                ],
+                [
+                  35,
+                  0.152
+                ],
+                [
+                  36,
+                  0.151
+                ],
+                [
+                  37,
+                  0.15
+                ],
+                [
+                  38,
+                  0.159
+                ],
+                [
+                  39,
+                  0.15
+                ],
+                [
+                  40,
+                  0.15
+                ]
+              ]
+            }
+          ],
+          "caption": "Mô phỏng thu nhỏ, chạy thật bằng script: đa thức bậc 11 học 12 điểm có nhiễu (mini-batch gradient descent, lr 0,3), validation là 200 điểm mới. Không phải log của BERT, nhưng hình dạng giống hệt khi fine-tune trên ít dữ liệu. Val loss thấp nhất ở epoch 14 (0,108); tới epoch 40 train loss còn 0,023 mà val loss đã lên 0,150."
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Hai đường cong trông thế nào",
+            "Chẩn đoán",
+            "Làm gì"
+          ],
+          "rows": [
+            [
+              "Cả train và val đều cao, giảm chậm",
+              {
+                "t": "Chưa đủ lửa (underfitting)",
+                "tone": "warn"
+              },
+              "Luyện thêm epoch, tăng learning rate, hoặc dùng model nền mạnh hơn"
+            ],
+            [
+              "Cả hai cùng giảm rồi đi ngang, gần nhau",
+              {
+                "t": "Ổn",
+                "tone": "success"
+              },
+              "Dừng khi val đi ngang"
+            ],
+            [
+              "Train giảm mãi, val giảm rồi tăng",
+              {
+                "t": "Tẩu hỏa nhập ma (overfitting)",
+                "tone": "danger"
+              },
+              "Early stopping; thêm dữ liệu đa dạng; ít epoch hơn; weight decay"
+            ],
+            [
+              "Val tốt bất thường, gần bằng hoặc hơn train",
+              {
+                "t": "Rò rỉ dữ liệu",
+                "tone": "danger"
+              },
+              "Kiểm thư trùng giữa train và val, rồi chia lại"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "luyen-cong",
+      "title": "Luyện công: tự làm early stopping",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Các ô là val loss của 20 epoch đầu, lấy từ đúng lần mô phỏng ở biểu đồ trên. Hàng trên là epoch 1–10, hàng dưới epoch 11–20 (cột 1 = epoch 11). Patience = 3."
+        },
+        {
+          "c": "AlgoTrace",
+          "view": "array",
+          "mode": "do",
+          "cols": 10,
+          "rowLabels": [
+            "epoch 1–10",
+            "epoch 11–20"
+          ],
+          "colLabels": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10"
+          ],
+          "title": "Tự làm: Trainer dừng ở đâu?",
+          "task": "Bấm lần lượt từng epoch **lập kỷ lục mới** (val loss nhỏ hơn kỷ lục trước). Khi 3 epoch liên tiếp không có kỷ lục, bấm epoch thứ 3 đó: lúc Trainer dừng. Xanh đậm = kỷ lục hiện tại, đỏ mờ = epoch không lập kỷ lục.",
+          "frames": [
+            {
+              "note": "Epoch 1–5 đã chạy. Kỷ lục val loss hiện tại: epoch 5 (0,141), checkpoint đã lưu. Patience = 3.",
+              "values": [
+                "0,399",
+                "0,213",
+                "0,186",
+                "0,154",
+                "0,141",
+                "0,124",
+                "0,137",
+                "0,121",
+                "0,113",
+                "0,138",
+                "0,109",
+                "0,109",
+                "0,111",
+                "0,108",
+                "0,109",
+                "0,113",
+                "0,122",
+                "0,116",
+                "0,126",
+                "0,121"
+              ],
+              "marks": {
+                "0": "visited",
+                "1": "visited",
+                "2": "visited",
+                "3": "visited",
+                "4": "found"
+              },
+              "pointers": {
+                "kỷ lục": 4
+              },
+              "vars": {
+                "kỷ lục": "0,141",
+                "epoch kỷ lục": 5,
+                "chờ": 0
+              }
+            },
+            {
+              "note": "Epoch 6: 0,124 < kỷ lục cũ → kỷ lục mới, lưu checkpoint, chờ về 0.",
+              "pick": 5,
+              "marks": {
+                "0": "visited",
+                "1": "visited",
+                "2": "visited",
+                "3": "visited",
+                "4": "visited",
+                "5": "found"
+              },
+              "pointers": {
+                "kỷ lục": 5
+              },
+              "vars": {
+                "kỷ lục": "0,124",
+                "epoch kỷ lục": 6,
+                "chờ": 0
+              },
+              "hint": "Tìm epoch đầu tiên sau kỷ lục hiện tại có val loss nhỏ hơn kỷ lục. Bằng nhau không tính là kỷ lục."
+            },
+            {
+              "note": "Epoch 7 không lập kỷ lục (chờ tăng lên 1). Epoch 8: 0,121 < kỷ lục cũ → kỷ lục mới, lưu checkpoint, chờ về 0.",
+              "pick": 7,
+              "marks": {
+                "0": "visited",
+                "1": "visited",
+                "2": "visited",
+                "3": "visited",
+                "4": "visited",
+                "5": "visited",
+                "6": "removed",
+                "7": "found"
+              },
+              "pointers": {
+                "kỷ lục": 7
+              },
+              "vars": {
+                "kỷ lục": "0,121",
+                "epoch kỷ lục": 8,
+                "chờ": 0
+              },
+              "hint": "Tìm epoch đầu tiên sau kỷ lục hiện tại có val loss nhỏ hơn kỷ lục. Bằng nhau không tính là kỷ lục."
+            },
+            {
+              "note": "Epoch 9: 0,113 < kỷ lục cũ → kỷ lục mới, lưu checkpoint, chờ về 0.",
+              "pick": 8,
+              "marks": {
+                "0": "visited",
+                "1": "visited",
+                "2": "visited",
+                "3": "visited",
+                "4": "visited",
+                "5": "visited",
+                "6": "removed",
+                "7": "visited",
+                "8": "found"
+              },
+              "pointers": {
+                "kỷ lục": 8
+              },
+              "vars": {
+                "kỷ lục": "0,113",
+                "epoch kỷ lục": 9,
+                "chờ": 0
+              },
+              "hint": "Tìm epoch đầu tiên sau kỷ lục hiện tại có val loss nhỏ hơn kỷ lục. Bằng nhau không tính là kỷ lục."
+            },
+            {
+              "note": "Epoch 10 không lập kỷ lục (chờ tăng lên 1). Epoch 11: 0,109 < kỷ lục cũ → kỷ lục mới, lưu checkpoint, chờ về 0.",
+              "pick": 10,
+              "marks": {
+                "0": "visited",
+                "1": "visited",
+                "2": "visited",
+                "3": "visited",
+                "4": "visited",
+                "5": "visited",
+                "6": "removed",
+                "7": "visited",
+                "8": "visited",
+                "9": "removed",
+                "10": "found"
+              },
+              "pointers": {
+                "kỷ lục": 10
+              },
+              "vars": {
+                "kỷ lục": "0,109",
+                "epoch kỷ lục": 11,
+                "chờ": 0
+              },
+              "hint": "Tìm epoch đầu tiên sau kỷ lục hiện tại có val loss nhỏ hơn kỷ lục. Bằng nhau không tính là kỷ lục."
+            },
+            {
+              "note": "Epoch 12, 13 không lập kỷ lục (chờ tăng lên 2). Epoch 14: 0,108 < kỷ lục cũ → kỷ lục mới, lưu checkpoint, chờ về 0. Suýt dừng: thêm một epoch tệ nữa là hết kiên nhẫn.",
+              "pick": 13,
+              "marks": {
+                "0": "visited",
+                "1": "visited",
+                "2": "visited",
+                "3": "visited",
+                "4": "visited",
+                "5": "visited",
+                "6": "removed",
+                "7": "visited",
+                "8": "visited",
+                "9": "removed",
+                "10": "visited",
+                "11": "removed",
+                "12": "removed",
+                "13": "found"
+              },
+              "pointers": {
+                "kỷ lục": 13
+              },
+              "vars": {
+                "kỷ lục": "0,108",
+                "epoch kỷ lục": 14,
+                "chờ": 0
+              },
+              "hint": "Tìm epoch đầu tiên sau kỷ lục hiện tại có val loss nhỏ hơn kỷ lục. Bằng nhau không tính là kỷ lục."
+            },
+            {
+              "note": "Epoch 15, 16 không lập kỷ lục (chờ tăng lên 2). Epoch 17 cũng không lập kỷ lục: chờ = 3 → **dừng**. Nạp lại checkpoint epoch 14 (val loss 0,108).",
+              "pick": 16,
+              "marks": {
+                "0": "visited",
+                "1": "visited",
+                "2": "visited",
+                "3": "visited",
+                "4": "visited",
+                "5": "visited",
+                "6": "removed",
+                "7": "visited",
+                "8": "visited",
+                "9": "removed",
+                "10": "visited",
+                "11": "removed",
+                "12": "removed",
+                "13": "found",
+                "14": "removed",
+                "15": "removed",
+                "16": "current"
+              },
+              "pointers": {
+                "kỷ lục": 13,
+                "dừng": 16
+              },
+              "vars": {
+                "kỷ lục": "0,108",
+                "epoch kỷ lục": 14,
+                "chờ": 3
+              },
+              "hint": "Sau kỷ lục cuối, 3 epoch liên tiếp không có kỷ lục nào: bấm epoch thứ 3 đó, lúc Trainer dừng."
+            }
+          ]
+        },
+        {
+          "c": "Callout",
+          "tone": "success",
+          "title": "Kết quả",
+          "text": "Early stopping dừng ở epoch 17 và nạp checkpoint epoch 14: val loss 0,108. Nếu cứ luyện đủ 40 epoch thì val loss là 0,150, tệ hơn 39%, dù train loss đẹp hơn. Epoch 12 và 13 không lập kỷ lục, nhưng patience 3 đủ kiên nhẫn để chờ kỷ lục ở epoch 14."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "khao-hach",
+      "title": "Khảo hạch",
+      "children": [
+        {
+          "c": "Quiz",
+          "pass": 80,
+          "items": [
+            {
+              "q": "Log fine-tune: train loss giảm đều suốt 20 epoch; val loss thấp nhất ở epoch 6 rồi tăng dần. Nên dùng checkpoint nào?",
+              "choices": [
+                "Epoch 20, vì train loss thấp nhất",
+                "Epoch 6, vì val loss thấp nhất",
+                "Epoch 1, cho an toàn",
+                "Trung bình các checkpoint"
+              ],
+              "answer": 1,
+              "why": "Val loss đo khả năng trên dữ liệu chưa thấy. Sau epoch 6 model đang học thuộc lòng dữ liệu luyện."
+            },
+            {
+              "q": "Train loss và val loss đều cao, giảm rất chậm, hai đường sát nhau. Chẩn đoán?",
+              "choices": [
+                "Overfitting",
+                "Rò rỉ dữ liệu",
+                "Model đã tốt",
+                "Underfitting: luyện chưa đủ hoặc learning rate quá nhỏ"
+              ],
+              "answer": 3,
+              "why": "Chưa đủ lửa: model chưa học được cả dữ liệu luyện. Luyện thêm, tăng learning rate hoặc dùng model nền mạnh hơn."
+            },
+            {
+              "q": "Có 300 thư: 240 train, 60 validation, chưa có test. Đồng môn đề nghị chọn epoch dừng theo điểm trên 60 thư validation rồi báo cáo luôn điểm đó là “độ chính xác thật”. Vấn đề là gì?",
+              "choices": [
+                "Điểm validation đã được dùng để chọn, nên lạc quan hơn thực tế; cần một tập test riêng chỉ mở lúc cuối",
+                "Không vấn đề gì",
+                "Validation phải lớn hơn train",
+                "Phải chọn epoch theo train loss"
+              ],
+              "answer": 0,
+              "why": "Tập nào dùng để ra quyết định thì không còn khách quan để báo kết quả. Test giữ kín đến lần đo cuối."
+            },
+            {
+              "q": "`early_stopping_patience=3`. Val loss kỷ lục ở epoch 5; epoch 6, 7, 8 đều cao hơn. Trainer làm gì?",
+              "choices": [
+                "Dừng sau epoch 6",
+                "Chạy tiếp đủ số epoch đặt trước",
+                "Dừng sau epoch 8 và (với `load_best_model_at_end=True`) nạp lại checkpoint epoch 5",
+                "Dừng sau epoch 8 và giữ trọng số epoch 8"
+              ],
+              "answer": 2,
+              "why": "Ba epoch liên tiếp không lập kỷ lục thì dừng. `load_best_model_at_end` mới là thứ nạp lại checkpoint tốt nhất; thiếu nó thì giữ trọng số epoch cuối."
+            },
+            {
+              "q": "Bí kíp kêu khẩn mọi thư có chữ “bến Đông”, vì trong 300 thư luyện, cướp toàn xảy ra ở bến Đông. Cách chữa nào đi vào gốc?",
+              "choices": [
+                "Luyện thêm 30 epoch",
+                "Hạ ngưỡng khẩn",
+                "Xoá chữ “bến Đông” khỏi thư",
+                "Thêm thư đa dạng: cướp ở bến khác, thư thường có “bến Đông”; luyện ít epoch hơn với early stopping"
+              ],
+              "answer": 3,
+              "why": "Model học một trùng hợp của dữ liệu. Dữ liệu đa dạng phá trùng hợp đó; early stopping ngăn model kịp thuộc lòng."
+            },
+            {
+              "q": "Val accuracy đạt 100% ngay epoch 1, cao hơn cả train. Nghi ngờ gì trước tiên?",
+              "choices": [
+                "Rò rỉ dữ liệu: thư trong validation trùng (hoặc gần trùng) thư trong train",
+                "Model quá giỏi",
+                "Learning rate quá nhỏ",
+                "Thiếu GPU"
+              ],
+              "answer": 0,
+              "why": "Thư chép lại, chuyển tiếp nhiều lần rất hay trùng. Loại trùng trước khi chia train / validation."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "id": "ghi-nho",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Bế quan = fine-tuning",
+              "text": "Model nền + dữ liệu có nhãn của mình → checkpoint mới cho đúng việc."
+            },
+            {
+              "title": "Nhìn val loss, không nhìn train loss",
+              "text": "Train loss giảm mãi là chuyện thường; val loss tăng lại là dấu hiệu tẩu hỏa nhập ma."
+            },
+            {
+              "title": "Early stopping + checkpoint tốt nhất",
+              "text": "`eval_strategy`, `load_best_model_at_end`, `EarlyStoppingCallback(patience)`."
+            },
+            {
+              "title": "Test để dành cho lần cuối",
+              "text": "Validation dùng để chọn; test chỉ dùng để báo kết quả."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Nguồn: [Fine-tune a pretrained model](https://huggingface.co/docs/transformers/training) và [Trainer](https://huggingface.co/docs/transformers/main_classes/trainer) trong tài liệu transformers; model card [xlm-roberta-base](https://huggingface.co/FacebookAI/xlm-roberta-base). Đường loss là mô phỏng chạy thật bằng script (đa thức bậc 11, gradient descent), không phải log fine-tune BERT. Điểm khẩn 0,12 trong truyện là số minh hoạ."
+        }
+      ]
+    }
+  ]
+}

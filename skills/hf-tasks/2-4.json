@@ -1,0 +1,609 @@
+{
+  "title": "2.4 Hỏi kinh đáp nghĩa",
+  "summary": "Question Answering trích xuất: model chấm từng phù văn làm điểm đầu / điểm cuối, ta chọn đoạn (span) tốt nhất hợp lệ, hoặc trả lời “sách không ghi”.",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Kiếp nạn",
+      "lines": [
+        {
+          "text": "Hôm trước Tiểu Mộc ôm quyển “Giải xà độc” 300 trang tới hỏi đoạn trị vết cắn nằm ở trang nào. Hôm nay lại một ca mới: thần thức (bài 2.1) tìm ra ngay “Bách Thảo Giải Độc Kinh”, và Tiểu Mộc lại ôm sách mà mặt méo xệch."
+        },
+        {
+          "who": "Tiểu Mộc",
+          "text": "Lại một quyển 300 trang! Bạn đồng môn bị rết cắn đang chờ, đệ tử chỉ cần biết: đắp lá gì?"
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Đọc hết thì mất nửa ngày. Mà nhờ một đồng môn đọc rồi kể lại, có khi người kể lại nhớ nhầm sang sách khác."
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Ta có gì trong tay, cần đổi thành gì?"
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Có câu hỏi và một đoạn sách. Cần đúng mấy chữ trả lời, chép nguyên văn từ sách, chỉ được chỗ nó nằm. Còn nếu sách không nói… thì phải dám nói “không có”."
+        }
+      ]
+    },
+    {
+      "c": "Callout",
+      "tone": "warn",
+      "title": "Vấn đề thật",
+      "text": [
+        "Tìm kiếm (2.1–2.3) trả về **tài liệu**, người dùng cần **câu trả lời**. Để model tự viết câu trả lời thì có thể sinh tâm ma (hallucination: nói chắc điều sách không có).",
+        "QA trích xuất chỉ trả một đoạn **có sẵn trong văn bản**, kèm vị trí ký tự, nên kiểm chứng được; và model train trên SQuAD 2.0 học cả việc trả lời “không có”."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Công pháp: Question Answering",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "",
+            "Nội dung"
+          ],
+          "rows": [
+            [
+              "Input",
+              "Câu hỏi + đoạn văn (context)"
+            ],
+            [
+              "Output",
+              "`answer` (chuỗi con của context), `start` / `end` (vị trí ký tự), `score`; hoặc chuỗi rỗng khi không có câu trả lời"
+            ],
+            [
+              "Model mẫu",
+              "`deepset/roberta-base-squad2` (RoBERTa base, train trên SQuAD 2.0, tiếng Anh)"
+            ],
+            [
+              "Tên khác",
+              "extractive QA, reading comprehension, “reader” trong hệ thống tìm + đọc"
+            ]
+          ]
+        },
+        {
+          "c": "Code",
+          "file": "qa_demo.py",
+          "code": "from transformers import pipeline\n\nqa = pipeline(\"question-answering\", model=\"deepset/roberta-base-squad2\")\ncontext = \"Centipede bites: wash the wound with salt water, then apply crushed sophora leaves. Drink licorice tea for three days.\"\n\nqa(question=\"What should be applied to a centipede bite?\", context=context)\n# {'score': 0.8, 'start': 60, 'end': 82, 'answer': 'crushed sophora leaves'}\n\nqa(question=\"What food must be avoided?\", context=context, handle_impossible_answer=True)\n# {'score': 0.9, 'start': 0, 'end': 0, 'answer': ''}",
+          "add": [
+            9
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "`score` ở hai dòng output là số minh họa (chưa chạy model). `start`, `end` là vị trí ký tự thật của câu trả lời trong `context`. `handle_impossible_answer=True` cho phép pipeline trả chuỗi rỗng; mặc định là `False`."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tâm pháp",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Ghép câu hỏi với đoạn văn",
+              "text": "Thành một chuỗi phù văn (token): `[CLS] câu hỏi [SEP] đoạn văn [SEP]` (RoBERTa dùng `<s>` và `</s>` thay cho `[CLS]`, `[SEP]`)."
+            },
+            {
+              "title": "Encoder đọc chung",
+              "text": "Như cross-encoder ở bài 2.3: chữ của câu hỏi và của đoạn văn đi qua attention cùng nhau. Ra một vector cho mỗi phù văn."
+            },
+            {
+              "title": "Hai logit cho mỗi phù văn",
+              "text": "Một lớp tuyến tính 2 đầu ra: **start logit** (khả năng câu trả lời bắt đầu ở đây) và **end logit** (khả năng kết thúc ở đây)."
+            },
+            {
+              "title": "Chọn span",
+              "text": "Điểm của span (i, j) = start[i] + end[j]. Chỉ xét i ≤ j, độ dài ≤ `max_answer_len` (pipeline mặc định 15, bài này dùng 5), cả hai nằm trong đoạn văn. Lấy span điểm cao nhất."
+            },
+            {
+              "title": "Không có câu trả lời",
+              "text": "Model SQuAD 2.0 học đặt điểm cao vào `[CLS]` khi đoạn văn không chứa đáp án. Điểm null = start[CLS] + end[CLS]; nếu lớn hơn span tốt nhất thì trả chuỗi rỗng."
+            },
+            {
+              "title": "Về lại chữ",
+              "text": "Bảng offset của tokenizer đổi chỉ số phù văn thành vị trí ký tự → cắt nguyên văn từ context, kèm `start` / `end` để trích dẫn."
+            }
+          ]
+        },
+        {
+          "c": "Code",
+          "file": "best_span.py",
+          "code": "def best_span(start, end, ctx_from, max_len=15):\n    \"\"\"start, end: logit từng phù văn; ctx_from: chỉ số phù văn đầu tiên của đoạn văn.\"\"\"\n    best = (float(\"-inf\"), None, None)\n    for i in range(ctx_from, len(start)):\n        for j in range(i, min(len(end), i + max_len)):   # end ≥ start, độ dài ≤ max_len\n            if start[i] + end[j] > best[0]:\n                best = (start[i] + end[j], i, j)\n    null = start[0] + end[0]                              # [CLS]\n    return best if best[0] > null else (null, None, None) # None = không có câu trả lời"
+        },
+        {
+          "c": "Prose",
+          "text": "Đây là cách chọn của bài báo BERT cho SQuAD 2.0 (có thể thêm một ngưỡng τ: chỉ trả span khi hơn điểm null một khoảng τ). Pipeline `transformers` làm phép so tương tự trên xác suất (softmax của start × softmax của end)."
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "SQuAD 2.0 dev · `deepset/roberta-base-squad2`",
+            "Số câu",
+            "Exact match"
+          ],
+          "rows": [
+            [
+              "Câu có đáp án",
+              "5.928",
+              "77,94%"
+            ],
+            [
+              "Câu **không** có đáp án",
+              "5.945",
+              "81,80%"
+            ],
+            [
+              "Tổng",
+              "11.873",
+              "79,87% (F1 82,91%)"
+            ]
+          ]
+        },
+        {
+          "c": "Callout",
+          "tone": "info",
+          "title": "Sách 300 trang thì sao?",
+          "text": "Model chỉ đọc được `max_seq_len` = 384 phù văn mỗi lần; pipeline tự cắt context thành các cửa sổ chồng nhau `doc_stride` = 128. Giả sử 1 trang ≈ 500 phù văn: 300 trang ≈ 150.000 phù văn ≈ 646 cửa sổ, tức 646 lần chạy model cho một câu hỏi. Vì vậy: tìm đoạn trước (2.1, 2.3), chỉ đưa vài đoạn tốt nhất cho QA."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Luyện công",
+      "children": [
+        {
+          "c": "Callout",
+          "tone": "info",
+          "title": "Số minh họa",
+          "text": "Đoạn văn trang 147 của “Bách Thảo Giải Độc Kinh”: “Rết cắn: rửa nước muối, đắp lá khổ sâm giã nát, uống cam thảo.” Phù văn ở đây cắt theo âm tiết cho dễ đọc (tokenizer thật cắt khác). Logit là **số minh họa**; span tốt nhất, điểm null và score được tính thật từ chúng theo đúng quy tắc ở trên (độ dài tối đa 5)."
+        },
+        {
+          "c": "AlgoTrace",
+          "title": "Ví dụ: “Rửa vết thương bằng gì?”",
+          "view": "array",
+          "mode": "watch",
+          "cols": 19,
+          "rowLabels": [
+            "phù văn",
+            "start",
+            "end"
+          ],
+          "frames": [
+            {
+              "note": "Câu hỏi: “Rửa vết thương bằng gì?”. Model đã đọc câu hỏi + đoạn văn (phần câu hỏi ẩn cho gọn) và cho mỗi phù văn (token) hai logit: start và end.",
+              "values": [
+                "[CLS]",
+                "Rết",
+                "cắn",
+                ":",
+                "rửa",
+                "nước",
+                "muối",
+                ",",
+                "đắp",
+                "lá",
+                "khổ",
+                "sâm",
+                "giã",
+                "nát",
+                ",",
+                "uống",
+                "cam",
+                "thảo",
+                ".",
+                "0,5",
+                "-1,5",
+                "-2,0",
+                "-3,0",
+                "1,8",
+                "6,2",
+                "1,2",
+                "-3,0",
+                "-0,5",
+                "0,8",
+                "0,6",
+                "-1,0",
+                "-1,5",
+                "-2,0",
+                "-3,0",
+                "-0,3",
+                "1,5",
+                "-1,0",
+                "-3,0",
+                "0,3",
+                "-2,0",
+                "-1,0",
+                "-2,5",
+                "-1,0",
+                "1,4",
+                "6,8",
+                "-2,0",
+                "-1,5",
+                "-0,5",
+                "-0,8",
+                "2,4",
+                "-1,0",
+                "1,0",
+                "-2,0",
+                "-1,5",
+                "-0,5",
+                "1,7",
+                "-2,0"
+              ]
+            },
+            {
+              "note": "Start lớn nhất: `nước` (6,2). End lớn nhất: `muối` (6,8). End đứng sau start, độ dài 2 ≤ 5: hợp lệ.",
+              "marks": {
+                "24": "current",
+                "44": "compare"
+              }
+            },
+            {
+              "note": "Thuật toán không tin riêng hai ô lớn nhất: duyệt mọi cặp (i ≤ j, độ dài ≤ 5), điểm = start[i] + end[j]. Ba cặp cao nhất ở bảng biến.",
+              "marks": {
+                "5": "found",
+                "6": "found",
+                "24": "current",
+                "44": "current"
+              },
+              "vars": {
+                "hạng 1": "“nước muối” = 13,0",
+                "hạng 2": "“rửa nước muối” = 8,6",
+                "hạng 3": "“muối” = 8,0"
+              }
+            },
+            {
+              "note": "So với “không có câu trả lời”: start[CLS] + end[CLS] = 0,5 + 0,3 = 0,8 < 13,0. Trả về “nước muối”.",
+              "marks": {
+                "0": "compare",
+                "5": "found",
+                "6": "found",
+                "19": "compare",
+                "38": "compare"
+              },
+              "vars": {
+                "span tốt nhất": "“nước muối” = 13,0",
+                "điểm null": "0,8",
+                "score": "0,93"
+              }
+            }
+          ]
+        },
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm 1: “Bị rết cắn thì đắp lá gì?”",
+          "task": "Bấm ô ở hàng **start** của phù văn mở đầu câu trả lời, rồi ô ở hàng **end** của phù văn kết thúc.",
+          "view": "array",
+          "mode": "do",
+          "cols": 19,
+          "rowLabels": [
+            "phù văn",
+            "start",
+            "end"
+          ],
+          "frames": [
+            {
+              "note": "Câu hỏi: “Bị rết cắn thì đắp lá gì?”. Bấm ô **start** của phù văn mở đầu span tốt nhất, rồi ô **end** của phù văn kết thúc.",
+              "values": [
+                "[CLS]",
+                "Rết",
+                "cắn",
+                ":",
+                "rửa",
+                "nước",
+                "muối",
+                ",",
+                "đắp",
+                "lá",
+                "khổ",
+                "sâm",
+                "giã",
+                "nát",
+                ",",
+                "uống",
+                "cam",
+                "thảo",
+                ".",
+                "0,2",
+                "-1,0",
+                "-1,5",
+                "-3,0",
+                "-0,5",
+                "1,0",
+                "-1,0",
+                "-3,0",
+                "0,5",
+                "4,2",
+                "5,6",
+                "-0,5",
+                "-1,0",
+                "-2,0",
+                "-3,0",
+                "0,0",
+                "5,9",
+                "-0,8",
+                "-3,0",
+                "0,1",
+                "-2,0",
+                "-1,0",
+                "-2,5",
+                "-1,5",
+                "-0,5",
+                "1,5",
+                "-2,0",
+                "-1,5",
+                "-0,2",
+                "-0,6",
+                "6,4",
+                "0,5",
+                "2,6",
+                "-2,0",
+                "-1,5",
+                "-0,2",
+                "3,1",
+                "-2,0"
+              ]
+            },
+            {
+              "note": "Start: `khổ` (5,6). Start lớn nhất là `cam` (5,9), nhưng end lớn nhất `sâm` lại đứng **trước** nó: cặp (16, 11) không hợp lệ.",
+              "pick": 29,
+              "marks": {
+                "29": "current"
+              },
+              "hint": "Đừng chọn riêng start lớn nhất: cộng start với end tốt nhất đứng **sau** nó (độ dài ≤ 5), so các tổng."
+            },
+            {
+              "note": "End: `sâm`. Span “khổ sâm” = 5,6 + 6,4 = 12,0, hơn điểm null 0,3.",
+              "pick": 49,
+              "marks": {
+                "10": "found",
+                "11": "found",
+                "29": "current",
+                "49": "current"
+              },
+              "vars": {
+                "hạng 1": "“khổ sâm” = 12,0",
+                "hạng 2": "“lá khổ sâm” = 10,6",
+                "hạng 3": "“cam thảo” = 9,0",
+                "score": "0,35"
+              },
+              "hint": "Trong các ô end từ start trở đi (tối đa 5 ô), ô nào lớn nhất?"
+            }
+          ]
+        },
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm 2: “Bị rết cắn phải kiêng ăn gì?”",
+          "task": "Tìm span tốt nhất (start rồi end), sau đó quyết định: trả span hay trả “không có câu trả lời”.",
+          "view": "array",
+          "mode": "do",
+          "cols": 19,
+          "rowLabels": [
+            "phù văn",
+            "start",
+            "end"
+          ],
+          "frames": [
+            {
+              "note": "Câu hỏi: “Bị rết cắn phải kiêng ăn gì?”. Đoạn văn không nói gì về kiêng ăn. Trước hết vẫn tìm span tốt nhất: bấm ô start rồi ô end.",
+              "values": [
+                "[CLS]",
+                "Rết",
+                "cắn",
+                ":",
+                "rửa",
+                "nước",
+                "muối",
+                ",",
+                "đắp",
+                "lá",
+                "khổ",
+                "sâm",
+                "giã",
+                "nát",
+                ",",
+                "uống",
+                "cam",
+                "thảo",
+                ".",
+                "3,4",
+                "-1,0",
+                "-1,5",
+                "-3,0",
+                "0,2",
+                "1,2",
+                "-1,0",
+                "-3,0",
+                "0,3",
+                "0,4",
+                "0,1",
+                "-1,0",
+                "-1,0",
+                "-2,0",
+                "-3,0",
+                "1,6",
+                "1,1",
+                "-0,8",
+                "-3,0",
+                "3,1",
+                "-2,0",
+                "-0,5",
+                "-2,5",
+                "-1,5",
+                "-0,5",
+                "1,4",
+                "-2,0",
+                "-1,5",
+                "-0,8",
+                "-1,0",
+                "1,0",
+                "-1,0",
+                "0,6",
+                "-2,0",
+                "-1,5",
+                "-0,2",
+                "1,9",
+                "-2,0"
+              ]
+            },
+            {
+              "note": "Start: `uống` (1,6).",
+              "pick": 34,
+              "marks": {
+                "34": "current"
+              },
+              "hint": "Bỏ qua cột [CLS] khi tìm span: span phải nằm trong đoạn văn. Tìm cặp start + end (end sau start) có tổng lớn nhất."
+            },
+            {
+              "note": "End: `thảo`. Span tốt nhất “uống cam thảo” chỉ được 3,5. Giờ so với ứng viên “không có câu trả lời”: bấm vào phù văn đại diện cho nó nếu nó thắng.",
+              "pick": 55,
+              "marks": {
+                "15": "compare",
+                "16": "compare",
+                "17": "compare",
+                "34": "current",
+                "55": "current"
+              },
+              "hint": "Trong các ô end từ start trở đi (tối đa 5 ô), ô nào lớn nhất?"
+            },
+            {
+              "note": "Điểm null = start[CLS] + end[CLS] = 3,4 + 3,1 = 6,5 > 3,5. Trả lời: **sách không ghi**, thay vì bịa “uống cam thảo”.",
+              "pick": 0,
+              "marks": {
+                "0": "found",
+                "19": "found",
+                "38": "found"
+              },
+              "vars": {
+                "span tốt nhất": "“uống cam thảo” = 3,5",
+                "điểm null": "6,5"
+              },
+              "hint": "Ứng viên “không có câu trả lời” nằm ở cột đầu tiên: điểm = start[CLS] + end[CLS]."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Khảo hạch",
+      "children": [
+        {
+          "c": "Quiz",
+          "pass": 80,
+          "items": [
+            {
+              "q": "Bốn phù văn t1…t4 của đoạn văn. start = [4,0; 1,0; 3,5; 0,2], end = [0,5; 3,0; 1,0; 4,2], độ dài tối đa 3. Span nào được chọn?",
+              "choices": [
+                "t1…t4",
+                "t1…t2",
+                "t3…t4",
+                "t4…t4"
+              ],
+              "answer": 2,
+              "why": "t1…t4 có tổng lớn nhất (8,2) nhưng dài 4 > 3, loại. Còn lại cao nhất là t3…t4 = 3,5 + 4,2 = 7,7, hơn t1…t2 = 7,0."
+            },
+            {
+              "q": "Start logit lớn nhất ở phù văn số 9, end logit lớn nhất ở phù văn số 4. Pipeline trả gì?",
+              "choices": [
+                "Đoạn từ phù văn 9 ngược về 4",
+                "Cặp (i, j) hợp lệ (i ≤ j, đủ ngắn) có start[i] + end[j] lớn nhất, có thể không chứa 9 hay 4",
+                "Báo lỗi",
+                "Luôn trả “không có câu trả lời”"
+              ],
+              "answer": 1,
+              "why": "Hai logit được chọn chung theo tổng, có ràng buộc end ≥ start và độ dài tối đa. Như ở Tự làm 1: start lớn nhất (`cam`) không thuộc span tốt nhất."
+            },
+            {
+              "q": "Dùng `distilbert-base-cased-distilled-squad` hỏi “Tổ sư Thanh Vân Tông tên gì?” trên một đoạn không nhắc tên ai. Model vẫn trả một cụm từ trong đoạn. Sửa thế nào?",
+              "choices": [
+                "Dùng model train trên SQuAD 2.0 (như `deepset/roberta-base-squad2`) và bật `handle_impossible_answer=True`",
+                "Tăng `max_answer_len`",
+                "Viết câu hỏi dài hơn",
+                "Giảm `doc_stride`"
+              ],
+              "answer": 0,
+              "why": "Model distil…-squad train trên SQuAD 1.1, nơi câu nào cũng có đáp án, nên nó luôn chọn một span. SQuAD 2.0 có gần nửa số câu không có đáp án; model học đẩy điểm vào [CLS]."
+            },
+            {
+              "q": "Tiểu Mộc đưa nguyên quyển 300 trang làm context. Chuyện gì xảy ra và nên làm gì?",
+              "choices": [
+                "Model đọc một lần là xong",
+                "Tăng `max_answer_len` lên 300",
+                "Pipeline báo lỗi vì quá dài, không có cách nào",
+                "Pipeline cắt thành khoảng 646 cửa sổ, chạy model chừng ấy lần cho mỗi câu hỏi; nên tìm đoạn liên quan trước (2.1, 2.3) rồi chỉ QA trên vài đoạn"
+              ],
+              "answer": 3,
+              "why": "Cửa sổ 384 phù văn, chồng nhau 128: 150.000 phù văn (giả định 500/trang) ≈ 646 cửa sổ. Tìm → sắp hạng → đọc chính là đạo trận của thiên kiếp 2.K."
+            },
+            {
+              "q": "Câu hỏi “Vì sao rết cắn lại sưng?” mà lời giải thích rải ở hai đoạn cách nhau hai trang. QA trích xuất làm được gì?",
+              "choices": [
+                "Ghép hai đoạn thành một câu trả lời mới",
+                "Trả cả hai trang",
+                "Chỉ trả một span liền mạch trong một đoạn; muốn tổng hợp nhiều chỗ thì cần sinh văn bản có dẫn nguồn (cảnh giới Nguyên Anh)",
+                "Tự viết lời giải thích ngắn gọn"
+              ],
+              "answer": 2,
+              "why": "Output của QA trích xuất luôn là một chuỗi con liên tục của context. Đó vừa là giới hạn, vừa là lý do nó không bịa."
+            },
+            {
+              "q": "Trưởng lão yêu cầu mọi câu trả lời phải kèm chỗ trong sách. Vì sao QA trích xuất hợp yêu cầu này?",
+              "choices": [
+                "Vì score luôn trên 0,9",
+                "Vì câu trả lời là nguyên văn trong context, có `start` / `end`: ghép với số trang của đoạn là trích dẫn được, ai cũng mở sách kiểm lại được",
+                "Vì model nhớ số trang lúc train",
+                "Vì model dùng GPU"
+              ],
+              "answer": 1,
+              "why": "Đoạn văn đến từ bước tìm kiếm (biết sách, trang); span có vị trí ký tự trong đoạn. Đó là toàn bộ “chứng cứ”."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Chữ ký",
+              "text": "(câu hỏi, đoạn văn) → span nguyên văn + vị trí ký tự + score, hoặc chuỗi rỗng."
+            },
+            {
+              "title": "Hai logit",
+              "text": "Mỗi phù văn có start và end. Span (i, j) = start[i] + end[j], với i ≤ j và độ dài tối đa; không lấy riêng từng argmax."
+            },
+            {
+              "title": "Dám nói “không có”",
+              "text": "So span tốt nhất với điểm [CLS]. Cần model SQuAD 2.0 và `handle_impossible_answer=True`."
+            },
+            {
+              "title": "Đọc ít, đọc đúng",
+              "text": "Context dài bị cắt cửa sổ (384 / 128): tìm và sắp hạng đoạn trước, chỉ đưa vài đoạn cho QA."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": [
+            "Nguồn: trang task [Question Answering](https://huggingface.co/tasks/question-answering); model card [deepset/roberta-base-squad2](https://huggingface.co/deepset/roberta-base-squad2) (kết quả SQuAD 2.0 dev); tài liệu [QuestionAnsweringPipeline](https://huggingface.co/docs/transformers/main_classes/pipelines#transformers.QuestionAnsweringPipeline); bài báo [BERT](https://arxiv.org/abs/1810.04805), mục SQuAD v2.0.",
+            "Logit của ba câu hỏi trong phần Luyện công và `score` trong output mẫu là số minh họa."
+          ]
+        }
+      ]
+    }
+  ]
+}

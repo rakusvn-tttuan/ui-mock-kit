@@ -1,0 +1,512 @@
+{
+  "title": "Thiên kiếp Luyện Khí",
+  "summary": "Bài thi cuối cảnh giới 0: chọn task theo chữ ký input → output, đọc model card, đoán output của pipeline. Đạt từ 80% mới mở Trúc Cơ.",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Thiên kiếp ập tới",
+      "lines": [
+        {
+          "text": "Ba tháng ở Tàng Kinh Các. Sáng nay mây đen cuộn về đỉnh Thanh Vân: **thiên kiếp Luyện Khí** (bài thi cuối cảnh giới)."
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Kiếp này không hỏi ngươi thuộc bao nhiêu bí kíp. Nó hỏi: gặp việc lạ, ngươi có biết đổi cái gì thành cái gì, chọn bí kíp nào, và đoán được bí kíp trả về thứ gì không."
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Đệ tử phải làm gì?"
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Trấn Thanh Khê vừa gửi lên một hòm việc. Giải xong hòm này, rồi chịu mười đạo lôi."
+        },
+        {
+          "text": "Sấm rền. Nắp hòm gỗ bật mở."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tình huống 1: Hòm việc của trấn Thanh Khê",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Với mỗi việc, hỏi như Trưởng lão: có gì trong tay (input), cần đổi thành gì (output)?"
+        },
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "#",
+              "mono": true
+            },
+            "Việc",
+            "Có trong tay",
+            "Cần đổi thành"
+          ],
+          "rows": [
+            [
+              "1",
+              "Lúa ngoài đồng bị bệnh",
+              "ảnh chụp lá lúa",
+              "tên bệnh (một trong 8 bệnh đã biết)"
+            ],
+            [
+              "2",
+              "Nhân chứng khai miệng",
+              "file ghi âm",
+              "văn bản lời khai"
+            ],
+            [
+              "3",
+              "Đơn kiện chất đống",
+              "văn bản đơn",
+              "tên người, địa danh trong đơn (kèm vị trí)"
+            ],
+            [
+              "4",
+              "Dân hỏi về thuế",
+              "sổ luật thuế + câu hỏi",
+              "đoạn chữ trả lời, trích từ sổ"
+            ],
+            [
+              "5",
+              "Báo cáo lũ dài 10 trang",
+              "văn bản dài",
+              "văn bản ngắn 5 câu"
+            ],
+            [
+              "6",
+              "Thư của thương nhân Tây Vực",
+              "văn bản tiếng Anh",
+              "văn bản tiếng Việt cùng nghĩa"
+            ]
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Luyện: chọn công pháp cho hòm việc",
+          "items": [
+            {
+              "q": "Việc 1: ảnh lá lúa → tên bệnh.",
+              "choices": [
+                "Object Detection",
+                "Image Classification",
+                "Image Segmentation",
+                "Text Classification"
+              ],
+              "answer": 1,
+              "why": "Input là ảnh, output là **một** nhãn cho cả ảnh. Cần khoanh vị trí vết bệnh thì mới là Object Detection."
+            },
+            {
+              "q": "Việc 2: ghi âm → văn bản.",
+              "choices": [
+                "Audio Classification",
+                "Automatic Speech Recognition",
+                "Translation",
+                "Text-to-Speech"
+              ],
+              "answer": 1,
+              "why": "Âm thanh → chữ là ASR. Chiều ngược lại (chữ → âm thanh) là Text-to-Speech."
+            },
+            {
+              "q": "Việc 3: đơn kiện → tên người, địa danh kèm vị trí.",
+              "choices": [
+                "Summarization",
+                "Fill-Mask",
+                "Text Classification",
+                "Token Classification"
+              ],
+              "answer": 3,
+              "why": "Mỗi từ được gán một nhãn (PER, LOC…): output gắn với từng vị trí trong câu, không phải một nhãn cho cả đơn."
+            },
+            {
+              "q": "Việc 4: sổ luật + câu hỏi → đoạn trả lời trích từ sổ.",
+              "choices": [
+                "Question Answering",
+                "Text Generation",
+                "Sentence Similarity",
+                "Text Classification"
+              ],
+              "answer": 0,
+              "why": "Hai input (ngữ cảnh + câu hỏi), output là một đoạn **nằm trong** ngữ cảnh: Question Answering (dạng trích xuất)."
+            },
+            {
+              "q": "Việc 5: 10 trang → 5 câu.",
+              "choices": [
+                "Feature Extraction",
+                "Text Classification",
+                "Summarization",
+                "Translation"
+              ],
+              "answer": 2,
+              "why": "Văn bản → văn bản ngắn hơn, giữ ý chính."
+            },
+            {
+              "q": "Việc 6: tiếng Anh → tiếng Việt.",
+              "choices": [
+                "Text Generation",
+                "Summarization",
+                "Translation",
+                "Token Classification"
+              ],
+              "answer": 2,
+              "why": "Văn bản → văn bản cùng nghĩa ở ngôn ngữ khác."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tình huống 2: Đọc lời tựa bí kíp",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Lời tựa bí kíp = **model card**: trang README của model trên Hub. Môn quy = **license**. Trích từ ba model card thật:"
+        },
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "Model",
+              "mono": true
+            },
+            "Task (pipeline)",
+            "Luyện trên",
+            "Chỉ số trong card",
+            "License",
+            "Giới hạn card tự ghi"
+          ],
+          "rows": [
+            [
+              "distilbert/distilbert-base-uncased-finetuned-sst-2-english",
+              "text-classification",
+              "SST-2: nhận xét phim, tiếng Anh",
+              "accuracy 91,3 (dev set)",
+              "apache-2.0",
+              "thiên lệch theo tên quốc gia"
+            ],
+            [
+              "dslim/bert-base-NER",
+              "token-classification (LOC, ORG, PER, MISC)",
+              "CoNLL-2003: tin tức tiếng Anh",
+              "F1 91,3 (test), 95,1 (dev)",
+              "mit",
+              "tin tức một giai đoạn, có thể không hợp miền khác; đôi khi gán nhãn cho mảnh subword"
+            ],
+            [
+              "facebook/bart-large-mnli",
+              "zero-shot-classification",
+              "MultiNLI: cặp câu tiếng Anh",
+              "không ghi",
+              "mit",
+              "nhãn do người dùng tự đặt, mỗi nhãn ghép thành câu giả thuyết"
+            ]
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Luyện: đọc model card",
+          "items": [
+            {
+              "q": "Trấn muốn trích tên người trong đơn kiện **tiếng Việt**. Dùng ngay `dslim/bert-base-NER` được không?",
+              "choices": [
+                "Không nên tin ngay: card ghi luyện trên tin tức tiếng Anh; phải thử trên đơn thật hoặc tìm model tiếng Việt",
+                "Được, vì F1 91,3 là rất cao",
+                "Không, vì license mit cấm",
+                "Được, NER là NER"
+              ],
+              "answer": 0,
+              "why": "F1 91,3 đo trên tin tức tiếng Anh. Chỉ số trong card chỉ đúng với dữ liệu giống dữ liệu đã đo."
+            },
+            {
+              "q": "Muốn chia thư theo nhãn \"lũ lụt / thuế / trộm cắp\" nhưng chưa có thư nào đã gán nhãn. Bí kíp nào trong bảng hợp?",
+              "choices": [
+                "Không có",
+                "distilbert SST-2",
+                "bert-base-NER",
+                "bart-large-mnli"
+              ],
+              "answer": 3,
+              "why": "`pipeline_tag: zero-shot-classification`: nhãn truyền vào lúc gọi, không cần luyện thêm. (Thư tiếng Việt thì vẫn phải thử, vì MNLI là tiếng Anh.)"
+            },
+            {
+              "q": "Card DistilBERT ghi accuracy 91,3. Với thư cầu cứu của Thư Phòng, accuracy là bao nhiêu?",
+              "choices": [
+                "91,3",
+                "Chưa biết: 91,3 đo trên nhận xét phim; phải đo trên thư thật",
+                "Cao hơn, vì thư ngắn hơn",
+                "50, vì là đoán mò"
+              ],
+              "answer": 1,
+              "why": "Chỉ số gắn với một bộ dữ liệu cụ thể. Đổi miền dữ liệu thì phải đo lại."
+            },
+            {
+              "q": "Trấn muốn dùng cả ba bí kíp trong một công cụ bán cho trấn khác. Môn quy nào cấm?",
+              "choices": [
+                "mit cấm bán",
+                "Không cái nào cấm; cả hai cho dùng thương mại nhưng phải giữ thông báo license",
+                "Phải hỏi từng tác giả",
+                "apache-2.0 cấm bán"
+              ],
+              "answer": 1,
+              "why": "apache-2.0 và mit đều là license dễ dãi. Model khác có thể dùng license cấm thương mại (ví dụ CC BY-NC): luôn đọc dòng `license` trên card."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tình huống 3: Đoán output khẩu quyết",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Chưa chạy, hãy đoán mỗi khẩu quyết trả về **dạng** gì. Dạng output là một phần của chữ ký task, ghi trong [tài liệu pipelines](https://huggingface.co/docs/transformers/main_classes/pipelines)."
+        },
+        {
+          "c": "Code",
+          "file": "doan_output.py",
+          "code": "from transformers import pipeline\n\nclf = pipeline(\"text-classification\", model=\"distilbert/distilbert-base-uncased-finetuned-sst-2-english\")\nner = pipeline(\"token-classification\", model=\"dslim/bert-base-NER\", aggregation_strategy=\"simple\")\nfill = pipeline(\"fill-mask\", model=\"google-bert/bert-base-uncased\")\nzs = pipeline(\"zero-shot-classification\", model=\"facebook/bart-large-mnli\")\nqa = pipeline(\"question-answering\", model=\"deepset/roberta-base-squad2\")\n\nclf(\"The elixir works.\")                                   # (a)\nner(\"Tran Tuan lives in Thanh Khe.\")                       # (b)\nfill(\"The elder opened the [MASK].\")                       # (c)\nzs(\"The river flooded the fields.\", candidate_labels=[\"flood\", \"tax\", \"theft\"])  # (d)\nqa(question=\"Who lives in Thanh Khe?\", context=\"Tran Tuan lives in Thanh Khe.\")  # (e)"
+        },
+        {
+          "c": "Quiz",
+          "title": "Luyện: đoán dạng output",
+          "items": [
+            {
+              "q": "(a) trả về dạng nào?",
+              "choices": [
+                "`[logit0, logit1]`",
+                "`{\"labels\": […], \"scores\": […]}`",
+                "`\"POSITIVE\"`",
+                "`[{\"label\": …, \"score\": …}]`: danh sách một phần tử"
+              ],
+              "answer": 3,
+              "why": "Text classification trả mỗi câu một `{label, score}`, gói trong danh sách. Logits đã qua softmax và `id2label` (bài 0.3)."
+            },
+            {
+              "q": "(b) với `aggregation_strategy=\"simple\"` trả về gì?",
+              "choices": [
+                "Danh sách thực thể, mỗi cái có `entity_group`, `score`, `word`, `start`, `end`",
+                "Câu đã tô màu",
+                "Một vector",
+                "Một nhãn cho cả câu"
+              ],
+              "answer": 0,
+              "why": "Gộp các mảnh subword thành thực thể trọn vẹn (`Tran Tuan` → PER), kèm vị trí ký tự `start`/`end` trong câu gốc."
+            },
+            {
+              "q": "(c) trả về bao nhiêu phần tử?",
+              "choices": [
+                "Không trả gì vì thiếu nhãn",
+                "1",
+                "5 ứng viên mặc định, mỗi cái có `score`, `token`, `token_str`, `sequence`",
+                "Toàn bộ vocab"
+              ],
+              "answer": 2,
+              "why": "Fill-mask trả `top_k` ứng viên cho ô `[MASK]`, mặc định 5, kèm câu đã điền (`sequence`)."
+            },
+            {
+              "q": "(d) trả về dạng nào?",
+              "choices": [
+                "Chỉ nhãn thắng",
+                "`[{\"label\", \"score\"}]` như (a)",
+                "Một dict `{\"sequence\", \"labels\", \"scores\"}`, nhãn xếp theo score giảm dần, tổng score bằng 1",
+                "Ba số logits"
+              ],
+              "answer": 2,
+              "why": "Zero-shot trả mọi nhãn ứng viên đã sắp xếp. Mặc định softmax trên các nhãn nên tổng bằng 1; `multi_label=True` thì mỗi nhãn chấm độc lập."
+            },
+            {
+              "q": "(e) trả về dạng nào?",
+              "choices": [
+                "Một dict `{\"score\", \"start\", \"end\", \"answer\"}`, `answer` là đoạn cắt ra từ `context`",
+                "Danh sách thực thể",
+                "Một nhãn có/không",
+                "Một câu mới do model viết"
+              ],
+              "answer": 0,
+              "why": "QA trích xuất chỉ chỉ ra vị trí trong ngữ cảnh. Câu trả lời luôn là chữ có sẵn trong `context`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Thiên kiếp",
+      "children": [
+        {
+          "c": "Quiz",
+          "pass": 80,
+          "title": "Mười đạo lôi",
+          "items": [
+            {
+              "q": "Đạo 1. Trấn có ảnh chụp sổ nợ cổ và muốn hỏi \"ai còn nợ thóc?\", nhận lại câu trả lời. Chữ ký và công pháp?",
+              "choices": [
+                "văn bản → văn bản: Summarization",
+                "ảnh → văn bản mô tả: Image-to-Text",
+                "ảnh → nhãn: Image Classification",
+                "(ảnh tài liệu + câu hỏi) → câu trả lời: Document Question Answering"
+              ],
+              "answer": 3,
+              "why": "Hai input: ảnh tài liệu và câu hỏi; output là câu trả lời. Đó là chữ ký của Document Question Answering."
+            },
+            {
+              "q": "Đạo 2. Hai việc nào có **cùng chữ ký**, nên dùng chung cách đánh giá?",
+              "choices": [
+                "Tìm tên người và tóm tắt đơn",
+                "Phân loại thư khẩn/thường và phân loại nhận xét khen/chê",
+                "Dịch thư và phân loại thư",
+                "Chép lời ghi âm và đọc chữ thành tiếng"
+              ],
+              "answer": 1,
+              "why": "Cả hai là văn bản → một nhãn trong tập cố định (Text Classification), cùng đo bằng accuracy, precision, recall."
+            },
+            {
+              "q": "Đạo 3. Thư Phòng có 1.000 câu hỏi cũ đã trả lời. Câu hỏi mới đến, cần tìm câu cũ giống nghĩa nhất. Công pháp?",
+              "choices": [
+                "Text Classification với 1.000 nhãn",
+                "Sentence Similarity",
+                "Translation",
+                "Fill-Mask"
+              ],
+              "answer": 1,
+              "why": "Input là một câu và danh sách câu, output là điểm giống nhau cho từng cặp. Mỗi câu cũ không phải một nhãn để luyện."
+            },
+            {
+              "q": "Đạo 4. BPE chạy trên câu `nhà nhà nhanh`. Lần gộp đầu tiên là gì?",
+              "choices": [
+                "`h+à` (2 lần)",
+                "`a+n` (1 lần)",
+                "`nh+à` (2 lần)",
+                "`n+h` (4 lần)"
+              ],
+              "answer": 3,
+              "why": "`n+h` có 2 lần trong hai chữ `nhà` và 2 lần trong `nhanh` (n-h-a-n-h): tổng 4, nhiều nhất."
+            },
+            {
+              "q": "Đạo 5. Tokenizer cắt `ruộng` thành `▁ru` `ộ` `ng`. Dấu `▁` cho biết gì?",
+              "choices": [
+                "Mảnh này đứng đầu một từ (sau khoảng trắng): kiểu SentencePiece, như XLM-R",
+                "Mảnh nối vào mảnh trước, như `##` của BERT",
+                "Token đặc biệt",
+                "Mảnh này bị lỗi"
+              ],
+              "answer": 0,
+              "why": "SentencePiece đánh dấu khoảng trắng bằng `▁` ở đầu từ. WordPiece làm ngược lại: đánh dấu mảnh nối bằng `##`."
+            },
+            {
+              "q": "Đạo 6. Một lô gồm hai câu dài 5 và 12 token (đã tính token đặc biệt), đệm cho bằng nhau. Câu ngắn có bao nhiêu ô `attention_mask` = 0?",
+              "choices": [
+                "0",
+                "5",
+                "7",
+                "12"
+              ],
+              "answer": 2,
+              "why": "Câu ngắn được đệm 12 − 5 = 7 ô `[PAD]`; `attention_mask` = 0 ở đúng 7 ô đó để model bỏ qua."
+            },
+            {
+              "q": "Đạo 7. Model có `id2label = {0: \"NEGATIVE\", 1: \"POSITIVE\"}`, ra logits `[1.0, 3.0]`. Pipeline trả gì?",
+              "choices": [
+                "NEGATIVE, score 0,12",
+                "POSITIVE, score 3,0",
+                "POSITIVE, score 0,88",
+                "POSITIVE, score 0,75 (= 3 / 4)"
+              ],
+              "answer": 2,
+              "why": "Hiệu hai logit là 2; sigmoid(2) = e² / (e² + 1) = 0,881. Softmax không chia theo tỉ lệ logit."
+            },
+            {
+              "q": "Đạo 8. Trong ba bước của khẩu quyết, bước nào cần đến `id2label` trong `config.json`?",
+              "choices": [
+                "Hậu xử lý",
+                "Không bước nào",
+                "Tiền xử lý",
+                "Model"
+              ],
+              "answer": 0,
+              "why": "Model chỉ ra logits theo vị trí 0, 1, …; hậu xử lý softmax rồi dịch vị trí thành tên nhãn."
+            },
+            {
+              "q": "Đạo 9. Model khen/chê luyện trên nhận xét phim trả `NEGATIVE` score 0,9995 cho một lời khen thuốc. Việc nên làm tiếp?",
+              "choices": [
+                "Tăng số chữ số thập phân",
+                "Đổi sang `top_k=None` là hết sai",
+                "Tin score vì gần 1",
+                "Lấy vài chục thẻ thật đã biết đáp án, đo xem model đúng bao nhiêu trước khi dùng"
+              ],
+              "answer": 3,
+              "why": "Score là độ tự tin, không phải xác suất đúng. Ngoài miền đã luyện, chỉ đo trên dữ liệu thật mới biết model dùng được không."
+            },
+            {
+              "q": "Đạo 10. Cần phân loại thư **tiếng Việt** và phân biệt `ma` với `má`. Chọn bí kíp nào để thử trước?",
+              "choices": [
+                "Một model `bert-base-uncased` đã luyện trên tiếng Anh",
+                "Một model đa ngôn ngữ `cased` (như họ XLM-R), đếm token và đo trên thư thật",
+                "Bất kỳ model nào có nhiều lượt tải nhất",
+                "Model có score cao nhất trên một câu thử"
+              ],
+              "answer": 1,
+              "why": "Model `uncased` bỏ dấu làm `ma` và `má` trùng nhau; tokenizer chỉ học tiếng Anh tốn nhiều token. Lượt tải và score trên một câu không nói gì về thư của mình."
+            }
+          ]
+        },
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Chữ ký trước (0.1)",
+              "text": "Có gì trong tay, cần đổi thành gì: câu trả lời chọn ra task."
+            },
+            {
+              "title": "Phù văn (0.2)",
+              "text": "Chữ → token → id; tokenizer đi cặp với model; tiếng Việt cần tokenizer giữ dấu và có vocab tiếng Việt."
+            },
+            {
+              "title": "Khẩu quyết (0.3)",
+              "text": "Tiền xử lý → model → hậu xử lý; logits → softmax → `id2label`. Score là độ tự tin."
+            },
+            {
+              "title": "Lời tựa bí kíp",
+              "text": "Đọc task, dữ liệu luyện, ngôn ngữ, chỉ số, license, giới hạn. Chỉ số chỉ đúng trên dữ liệu đã đo."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Nguồn: [huggingface.co/tasks](https://huggingface.co/tasks), [Pipelines](https://huggingface.co/docs/transformers/main_classes/pipelines) (dạng output từng pipeline), model card [distilbert SST-2](https://huggingface.co/distilbert/distilbert-base-uncased-finetuned-sst-2-english), [dslim/bert-base-NER](https://huggingface.co/dslim/bert-base-NER), [facebook/bart-large-mnli](https://huggingface.co/facebook/bart-large-mnli). Số trong đạo 4 và 7 tính bằng script; score 0,9995 ở đạo 9 là kết quả chạy thật ở bài 0.3.",
+          "note": true
+        }
+      ]
+    },
+    {
+      "c": "Dialogue",
+      "title": "Vượt kiếp",
+      "lines": [
+        {
+          "text": "Đạo lôi thứ mười tan vào đỉnh núi. Mây mở. Linh lực trong người Trần Tuấn lắng xuống, kết thành nền vững: **Trúc Cơ**."
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Qua kiếp rồi. Từ mai ngươi là **ngoại môn đệ tử**, trực **Thư Phòng**."
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Thư Phòng làm gì ạ?"
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Mỗi ngày năm nghìn lá thư cầu cứu từ các trấn đổ về. Không ai đọc xuể. Bỏ sót một lá khẩn là có người không được cứu."
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Văn bản vào, một nhãn \"khẩn\" hay \"thường\" ra... Đệ tử biết phải tìm môn công pháp nào rồi."
+        }
+      ]
+    }
+  ]
+}

@@ -18,7 +18,7 @@
           "deps": [
             "0.1"
           ],
-          "ready": false
+          "ready": true
         },
         {
           "id": "0.3",
@@ -26,7 +26,7 @@
           "deps": [
             "0.2"
           ],
-          "ready": false
+          "ready": true
         },
         {
           "id": "0.K",
@@ -34,7 +34,7 @@
           "deps": [
             "0.3"
           ],
-          "ready": false
+          "ready": true
         }
       ]
     },
@@ -48,7 +48,7 @@
           "deps": [
             "0.K"
           ],
-          "ready": false
+          "ready": true
         },
         {
           "id": "1.2",
@@ -56,7 +56,7 @@
           "deps": [
             "1.1"
           ],
-          "ready": false
+          "ready": true
         },
         {
           "id": "1.3",
@@ -64,7 +64,7 @@
           "deps": [
             "1.2"
           ],
-          "ready": false
+          "ready": true
         },
         {
           "id": "1.4",
@@ -72,7 +72,7 @@
           "deps": [
             "1.2"
           ],
-          "ready": false
+          "ready": true
         },
         {
           "id": "1.5",
@@ -80,7 +80,7 @@
           "deps": [
             "1.1"
           ],
-          "ready": false
+          "ready": true
         },
         {
           "id": "1.K",
@@ -90,7 +90,7 @@
             "1.4",
             "1.5"
           ],
-          "ready": false
+          "ready": true
         }
       ]
     },
@@ -104,7 +104,7 @@
           "deps": [
             "1.K"
           ],
-          "ready": false
+          "ready": true
         },
         {
           "id": "2.2",
@@ -112,7 +112,7 @@
           "deps": [
             "2.1"
           ],
-          "ready": false
+          "ready": true
         },
         {
           "id": "2.3",
@@ -120,7 +120,7 @@
           "deps": [
             "2.2"
           ],
-          "ready": false
+          "ready": true
         },
         {
           "id": "2.4",
@@ -128,7 +128,7 @@
           "deps": [
             "2.1"
           ],
-          "ready": false
+          "ready": true
         },
         {
           "id": "2.K",
@@ -137,7 +137,7 @@
             "2.3",
             "2.4"
           ],
-          "ready": false
+          "ready": true
         }
       ]
     },
