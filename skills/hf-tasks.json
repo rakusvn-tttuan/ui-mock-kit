@@ -18,7 +18,7 @@
           "deps": [
             "0.1"
           ],
-          "ready": false
+          "ready": true
         },
         {
           "id": "0.3",
