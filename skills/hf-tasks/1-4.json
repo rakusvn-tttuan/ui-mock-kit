@@ -1,0 +1,992 @@
+{
+  "title": "1.4 Nhãn chưa từng thấy",
+  "summary": "Zero-Shot Classification: phân loại theo nhãn đặt lúc chạy, không cần một ví dụ có nhãn nào, nhờ model NLI.",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Kiếp nạn",
+      "lines": [
+        {
+          "text": "Thư Phòng, giờ Tý. Bộ phân loại thư (bài 1.1) vẫn đưa thư khẩn lên trước. Nhưng ba hôm nay, thư từ làng Bến Đá, trấn Hạ Lưu, trấn Bạch Thủy cứ bị xếp vào những nhãn cũ chẳng khớp."
+        },
+        {
+          "who": "Lâm Nguyệt",
+          "text": "Thư nào cũng kể sốt cao, nổi ban, trâu bò lăn ra chết. Đây là ôn dịch. Mà bộ phân loại không có nhãn “ôn dịch”."
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Đệ tử gom vài trăm thư, gán nhãn, rồi bế quan (fine-tune) lại cho model?"
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Ôn dịch lan theo ngày. Ngươi có mấy ngày để gom linh thạch? Ta có gì trong tay, cần đổi thành gì?"
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Trong tay có thư và một cái tên nhãn mới. Không có ví dụ nào."
+        },
+        {
+          "who": "Trưởng lão Vân Hạc",
+          "text": "Bí kíp có nội lực truyền thừa (bài 1.2) đã đọc vô số văn. Đừng bắt nó học nhãn mới. Hãy hỏi nó: đọc thư này rồi, câu “Thư này nói về ôn dịch” có đúng không?"
+        },
+        {
+          "who": "Trần Tuấn",
+          "text": "Một câu hỏi đúng hay sai… làm sao thành điểm cho từng nhãn?"
+        }
+      ]
+    },
+    {
+      "c": "Callout",
+      "tone": "warn",
+      "title": "Vấn đề thật",
+      "text": [
+        "Model phân loại có giám sát có một đầu phân loại với số lớp cố định từ lúc huấn luyện: nó không thể trả về nhãn chưa từng có.",
+        "Thêm nhãn theo cách thường = gom dữ liệu có nhãn + fine-tune lại, mất nhiều ngày. Cần một cách nhận danh sách nhãn **lúc chạy**, không cần ví dụ."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Công pháp: Zero-Shot Classification",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Phần",
+            "Nội dung"
+          ],
+          "rows": [
+            [
+              "Input",
+              "Một văn bản + danh sách nhãn ứng viên (đặt mỗi lần gọi) + câu mẫu (tuỳ chọn)"
+            ],
+            [
+              "Output",
+              "Các nhãn xếp theo điểm giảm dần; mặc định tổng điểm = 1"
+            ],
+            [
+              "Bên trong",
+              "Một model NLI (natural language inference) đã luyện sẵn, không học gì thêm"
+            ],
+            [
+              "Model",
+              "`facebook/bart-large-mnli` (tiếng Anh) · `MoritzLaurer/mDeBERTa-v3-base-mnli-xnli` (đa ngữ, có tiếng Việt)"
+            ],
+            [
+              "Ẩn dụ",
+              "**Ngộ đạo** (zero-shot): làm được việc chưa từng được dạy, nhờ hiểu rộng"
+            ]
+          ]
+        },
+        {
+          "c": "Code",
+          "file": "zero_shot.py",
+          "code": "from transformers import pipeline\n\nclf = pipeline(\"zero-shot-classification\", model=\"facebook/bart-large-mnli\")\nclf(\"one day I will see the world\", candidate_labels=[\"travel\", \"cooking\", \"dancing\"])\n# {'labels': ['travel', 'dancing', 'cooking'],\n#  'scores': [0.9938651323318481, 0.0032737774308770895, 0.002861034357920289], ...}\n# (output in trong model card facebook/bart-large-mnli)"
+        },
+        {
+          "c": "Prose",
+          "text": "Thư tiếng Việt cần model NLI đa ngữ. Model card của `MoritzLaurer/mDeBERTa-v3-base-mnli-xnli` ghi độ chính xác NLI trên XNLI tiếng Việt là 0,795. Câu mẫu cũng nên viết bằng tiếng Việt: mặc định của pipeline là `\"This example is {}.\"`."
+        },
+        {
+          "c": "Code",
+          "file": "thu_on_dich.py",
+          "code": "clf = pipeline(\"zero-shot-classification\", model=\"MoritzLaurer/mDeBERTa-v3-base-mnli-xnli\")\nthu = \"Làng Bến Đá: ba hôm nay hơn hai mươi người sốt cao, nổi ban đỏ; trâu bò trong làng lăn ra chết.\"\nclf(thu, candidate_labels=[\"ôn dịch\", \"lũ lụt\", \"cướp bóc\", \"tranh chấp\"],\n    hypothesis_template=\"Thư này nói về {}.\")\n# số minh hoạ (chưa chạy model; tính từ logit giả định ở mục Luyện công):\n# {'labels': ['ôn dịch', 'lũ lụt', 'cướp bóc', 'tranh chấp'],\n#  'scores': [0.920, 0.062, 0.012, 0.006], ...}"
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tâm pháp",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "NLI: một cặp câu, ba nhãn",
+              "text": "Model NLI nhận (tiền đề, giả thuyết) và cho 3 logit: **contradiction** (mâu thuẫn), **neutral** (trung tính), **entailment** (kéo theo). Nó được luyện trên MNLI / XNLI: hàng trăm nghìn cặp câu do người gán nhãn."
+            },
+            {
+              "title": "Nhãn → câu giả thuyết",
+              "text": "Tiền đề = bức thư. Giả thuyết = câu mẫu (hypothesis template) điền nhãn vào chỗ `{}`.",
+              "code": "\"Thư này nói về {}.\".format(\"ôn dịch\")\n# → \"Thư này nói về ôn dịch.\""
+            },
+            {
+              "title": "Mỗi nhãn một lượt",
+              "text": "N nhãn → N cặp câu → N lượt chạy model. 50 nhãn thì tốn gấp khoảng 50 lần một lượt phân loại thường."
+            },
+            {
+              "title": "Gom thành điểm",
+              "text": [
+                "Mặc định `multi_label=False`: lấy logit entailment của mọi nhãn, softmax qua các nhãn → tổng = 1, luôn có một nhãn thắng.",
+                "`multi_label=True`: mỗi nhãn tự softmax trên [contradiction, entailment] của chính nó → điểm từng nhãn độc lập, từ 0 đến 1."
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Diagram",
+          "title": "Zero-shot = NLI chạy N lần",
+          "width": 940,
+          "height": 210,
+          "nodes": [
+            {
+              "id": "thu",
+              "x": 110,
+              "y": 50,
+              "label": "Bức thư",
+              "tag": "tiền đề"
+            },
+            {
+              "id": "nhan",
+              "x": 110,
+              "y": 160,
+              "label": "Nhãn + câu mẫu",
+              "tag": "“Thư này nói về {}.”"
+            },
+            {
+              "id": "cap",
+              "x": 350,
+              "y": 105,
+              "label": "N cặp câu",
+              "tag": "(thư, giả thuyết)"
+            },
+            {
+              "id": "nli",
+              "x": 590,
+              "y": 105,
+              "label": "Model NLI",
+              "tag": "đã luyện sẵn",
+              "style": "hub"
+            },
+            {
+              "id": "out",
+              "x": 830,
+              "y": 105,
+              "label": "Nhãn xếp hạng",
+              "tag": "softmax trên entailment",
+              "style": "done"
+            }
+          ],
+          "edges": [
+            {
+              "from": "thu",
+              "to": "cap"
+            },
+            {
+              "from": "nhan",
+              "to": "cap"
+            },
+            {
+              "from": "cap",
+              "to": "nli",
+              "label": "×N"
+            },
+            {
+              "from": "nli",
+              "to": "out",
+              "label": "logit"
+            }
+          ],
+          "caption": "Không có đầu phân loại theo nhãn: nhãn chỉ là chữ nằm trong câu giả thuyết, nên đổi được lúc chạy."
+        },
+        {
+          "c": "Prose",
+          "text": "Câu mẫu là một phần của câu hỏi. Cùng thư Bến Đá, ba câu mẫu cho ba bộ điểm khác nhau (logit là số minh hoạ, điểm là softmax tính từ logit):"
+        },
+        {
+          "c": "Table",
+          "cols": [
+            {
+              "label": "Câu mẫu",
+              "mono": true
+            },
+            "ôn dịch",
+            "lũ lụt",
+            "cướp bóc",
+            "tranh chấp"
+          ],
+          "rows": [
+            [
+              {
+                "t": "Thư này nói về {}.",
+                "mono": true
+              },
+              {
+                "t": "0,920",
+                "tone": "success"
+              },
+              "0,062",
+              "0,012",
+              "0,006"
+            ],
+            [
+              {
+                "t": "Đây là {}.",
+                "mono": true
+              },
+              {
+                "t": "0,474",
+                "tone": "success"
+              },
+              "0,351",
+              "0,096",
+              "0,078"
+            ],
+            [
+              {
+                "t": "Làng này đang gặp {}.",
+                "mono": true
+              },
+              {
+                "t": "0,633",
+                "tone": "success"
+              },
+              "0,284",
+              "0,063",
+              "0,019"
+            ]
+          ]
+        },
+        {
+          "c": "Callout",
+          "tone": "warn",
+          "title": "Khi nào hỏng",
+          "text": [
+            "Single-label luôn có nhãn thắng, kể cả khi thư không thuộc nhãn nào: thêm nhãn “khác”, hoặc dùng `multi_label=True` kèm ngưỡng.",
+            "Nhãn gần nghĩa (“ôn dịch”, “dịch bệnh”) chia nhau điểm. Nhãn một chữ, mơ hồ, hay khác ngôn ngữ của model cho điểm lộn xộn.",
+            "Nhiều nhãn thì chậm. Khi đã gom được vài trăm thư có nhãn, fine-tune một model phân loại (bài 1.1, 1.3) thường chính xác và nhanh hơn."
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Luyện công",
+      "children": [
+        {
+          "c": "AlgoTrace",
+          "title": "Làm mẫu: từ logit đến điểm",
+          "task": "Thư: “Làng Bến Đá: ba hôm nay hơn hai mươi người sốt cao, nổi ban đỏ; trâu bò trong làng lăn ra chết.” Bấm ▶ để xem pipeline tính điểm.",
+          "view": "array",
+          "cols": 5,
+          "colLabels": [
+            "ôn dịch",
+            "lũ lụt",
+            "cướp bóc",
+            "tranh chấp",
+            "dịch bệnh"
+          ],
+          "rowLabels": [
+            "logit E",
+            "logit C",
+            "e^E",
+            "P (1 nhãn)",
+            "P (multi)"
+          ],
+          "frames": [
+            {
+              "note": "Thư Bến Đá, câu mẫu “Thư này nói về {}.”. Model NLI chạy 4 lượt, mỗi nhãn một lượt, cho logit entailment (E) và contradiction (C). Logit là số minh hoạ.",
+              "values": [
+                "3,1",
+                "0,4",
+                "-1,2",
+                "-2,0",
+                "—",
+                "-2,4",
+                "1,1",
+                "2,3",
+                "2,8",
+                "—",
+                "·",
+                "·",
+                "·",
+                "·",
+                "—",
+                "·",
+                "·",
+                "·",
+                "·",
+                "—",
+                "·",
+                "·",
+                "·",
+                "·",
+                "—"
+              ],
+              "vars": {
+                "nhãn": 4,
+                "lượt NLI": 4
+              }
+            },
+            {
+              "note": "Mặc định `multi_label=False`: bỏ logit contradiction, lấy e mũ logit entailment của từng nhãn.",
+              "values": [
+                "3,1",
+                "0,4",
+                "-1,2",
+                "-2,0",
+                "—",
+                "-2,4",
+                "1,1",
+                "2,3",
+                "2,8",
+                "—",
+                "22,20",
+                "1,49",
+                "0,30",
+                "0,14",
+                "—",
+                "·",
+                "·",
+                "·",
+                "·",
+                "—",
+                "·",
+                "·",
+                "·",
+                "·",
+                "—"
+              ],
+              "marks": {
+                "10": "current",
+                "11": "current",
+                "12": "current",
+                "13": "current"
+              },
+              "vars": {
+                "tổng e^E": "24,13"
+              }
+            },
+            {
+              "note": "Chia mỗi ô cho tổng 24,13: đó là softmax qua các nhãn. Bốn điểm cộng lại = 1, “ôn dịch” thắng với 0,920.",
+              "values": [
+                "3,1",
+                "0,4",
+                "-1,2",
+                "-2,0",
+                "—",
+                "-2,4",
+                "1,1",
+                "2,3",
+                "2,8",
+                "—",
+                "22,20",
+                "1,49",
+                "0,30",
+                "0,14",
+                "—",
+                "0,920",
+                "0,062",
+                "0,012",
+                "0,006",
+                "—",
+                "·",
+                "·",
+                "·",
+                "·",
+                "—"
+              ],
+              "marks": {
+                "15": "found"
+              },
+              "vars": {
+                "tổng P": "1,000"
+              }
+            },
+            {
+              "note": "`multi_label=True`: mỗi nhãn tự so entailment với contradiction của chính nó, P = e^E / (e^E + e^C). Điểm các nhãn độc lập, không cộng thành 1.",
+              "values": [
+                "3,1",
+                "0,4",
+                "-1,2",
+                "-2,0",
+                "—",
+                "-2,4",
+                "1,1",
+                "2,3",
+                "2,8",
+                "—",
+                "22,20",
+                "1,49",
+                "0,30",
+                "0,14",
+                "—",
+                "0,920",
+                "0,062",
+                "0,012",
+                "0,006",
+                "—",
+                "0,996",
+                "0,332",
+                "0,029",
+                "0,008",
+                "—"
+              ],
+              "marks": {
+                "20": "current",
+                "21": "current",
+                "22": "current",
+                "23": "current"
+              }
+            },
+            {
+              "note": "Thêm nhãn thứ 5 “dịch bệnh”, gần nghĩa với “ôn dịch”. Thêm một lượt NLI nữa.",
+              "values": [
+                "3,1",
+                "0,4",
+                "-1,2",
+                "-2,0",
+                "2,9",
+                "-2,4",
+                "1,1",
+                "2,3",
+                "2,8",
+                "-2,1",
+                "22,20",
+                "1,49",
+                "0,30",
+                "0,14",
+                "—",
+                "0,920",
+                "0,062",
+                "0,012",
+                "0,006",
+                "—",
+                "0,996",
+                "0,332",
+                "0,029",
+                "0,008",
+                "—"
+              ],
+              "marks": {
+                "4": "current",
+                "9": "current"
+              },
+              "vars": {
+                "nhãn": 5,
+                "lượt NLI": 5
+              }
+            },
+            {
+              "note": "Softmax lại qua 5 nhãn: “ôn dịch” tụt từ 0,920 xuống 0,525 vì “dịch bệnh” lấy mất 0,430. Hai nhãn gần nghĩa giành điểm của nhau.",
+              "values": [
+                "3,1",
+                "0,4",
+                "-1,2",
+                "-2,0",
+                "2,9",
+                "-2,4",
+                "1,1",
+                "2,3",
+                "2,8",
+                "-2,1",
+                "22,20",
+                "1,49",
+                "0,30",
+                "0,14",
+                "18,17",
+                "0,525",
+                "0,035",
+                "0,007",
+                "0,003",
+                "0,430",
+                "0,996",
+                "0,332",
+                "0,029",
+                "0,008",
+                "—"
+              ],
+              "marks": {
+                "15": "compare",
+                "19": "compare"
+              }
+            },
+            {
+              "note": "`multi_label=True`: điểm 4 nhãn cũ giữ nguyên, “dịch bệnh” cũng cao. Câu hỏi “thư có thuộc nhãn này không?” được trả lời riêng cho từng nhãn.",
+              "values": [
+                "3,1",
+                "0,4",
+                "-1,2",
+                "-2,0",
+                "2,9",
+                "-2,4",
+                "1,1",
+                "2,3",
+                "2,8",
+                "-2,1",
+                "22,20",
+                "1,49",
+                "0,30",
+                "0,14",
+                "18,17",
+                "0,525",
+                "0,035",
+                "0,007",
+                "0,003",
+                "0,430",
+                "0,996",
+                "0,332",
+                "0,029",
+                "0,008",
+                "0,993"
+              ],
+              "marks": {
+                "20": "found",
+                "24": "found"
+              }
+            }
+          ]
+        },
+        {
+          "c": "AlgoTrace",
+          "title": "Tự làm: xếp hạng như pipeline",
+          "task": "Thư: “Trấn Hạ Lưu: nước sông dâng ngập ruộng; sau lũ, nhà nào cũng có người sốt, đi ngoài không dứt.” Thư nói cả lũ lẫn bệnh. Logit entailment là số minh hoạ. Bấm từng hàng logit theo thứ tự điểm giảm dần.",
+          "view": "array",
+          "mode": "do",
+          "cols": 4,
+          "colLabels": [
+            "ôn dịch",
+            "lũ lụt",
+            "cướp bóc",
+            "tranh chấp"
+          ],
+          "rowLabels": [
+            "A: logit E",
+            "A: điểm",
+            "B: logit E",
+            "B: điểm"
+          ],
+          "frames": [
+            {
+              "note": "Hàng A dùng câu mẫu “Thư này nói về {}.”, hàng B dùng “Người dân đang mắc {}.”. Bấm các ô logit của hàng A theo thứ tự pipeline trả về: điểm cao nhất trước.",
+              "values": [
+                "1,6",
+                "2,4",
+                "-1,5",
+                "-0,7",
+                "·",
+                "·",
+                "·",
+                "·",
+                "2,7",
+                "-0,6",
+                "-2,2",
+                "-1,4",
+                "·",
+                "·",
+                "·",
+                "·"
+              ]
+            },
+            {
+              "note": "A hạng 1: “lũ lụt” = 0,660.",
+              "pick": 1,
+              "values": [
+                "1,6",
+                "2,4",
+                "-1,5",
+                "-0,7",
+                "·",
+                "0,660",
+                "·",
+                "·",
+                "2,7",
+                "-0,6",
+                "-2,2",
+                "-1,4",
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "1": "done",
+                "5": "found"
+              },
+              "vars": {
+                "thứ tự A": "lũ lụt"
+              },
+              "hint": "Softmax giữ thứ tự: logit entailment lớn nhất → điểm lớn nhất."
+            },
+            {
+              "note": "A hạng 2: “ôn dịch” = 0,297.",
+              "pick": 0,
+              "values": [
+                "1,6",
+                "2,4",
+                "-1,5",
+                "-0,7",
+                "0,297",
+                "0,660",
+                "·",
+                "·",
+                "2,7",
+                "-0,6",
+                "-2,2",
+                "-1,4",
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "4": "done",
+                "5": "found"
+              },
+              "vars": {
+                "thứ tự A": "lũ lụt > ôn dịch"
+              },
+              "hint": "Softmax giữ thứ tự: logit entailment lớn nhất → điểm lớn nhất."
+            },
+            {
+              "note": "A hạng 3: “tranh chấp” = 0,030.",
+              "pick": 3,
+              "values": [
+                "1,6",
+                "2,4",
+                "-1,5",
+                "-0,7",
+                "0,297",
+                "0,660",
+                "·",
+                "0,030",
+                "2,7",
+                "-0,6",
+                "-2,2",
+                "-1,4",
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "3": "done",
+                "4": "done",
+                "5": "found",
+                "7": "done"
+              },
+              "vars": {
+                "thứ tự A": "lũ lụt > ôn dịch > tranh chấp"
+              },
+              "hint": "Softmax giữ thứ tự: logit entailment lớn nhất → điểm lớn nhất."
+            },
+            {
+              "note": "A hạng 4: “cướp bóc” = 0,013. Xong hàng A: “lũ lụt” đứng đầu. Giờ bấm hàng B (câu mẫu “Người dân đang mắc {}.”).",
+              "pick": 2,
+              "values": [
+                "1,6",
+                "2,4",
+                "-1,5",
+                "-0,7",
+                "0,297",
+                "0,660",
+                "0,013",
+                "0,030",
+                "2,7",
+                "-0,6",
+                "-2,2",
+                "-1,4",
+                "·",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "2": "done",
+                "3": "done",
+                "4": "done",
+                "5": "found",
+                "6": "done",
+                "7": "done"
+              },
+              "vars": {
+                "thứ tự A": "lũ lụt > ôn dịch > tranh chấp > cướp bóc"
+              },
+              "hint": "Softmax giữ thứ tự: logit entailment lớn nhất → điểm lớn nhất."
+            },
+            {
+              "note": "B hạng 1: “ôn dịch” = 0,943.",
+              "pick": 8,
+              "values": [
+                "1,6",
+                "2,4",
+                "-1,5",
+                "-0,7",
+                "0,297",
+                "0,660",
+                "0,013",
+                "0,030",
+                "2,7",
+                "-0,6",
+                "-2,2",
+                "-1,4",
+                "0,943",
+                "·",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "2": "done",
+                "3": "done",
+                "4": "done",
+                "5": "found",
+                "6": "done",
+                "7": "done",
+                "8": "done",
+                "12": "found"
+              },
+              "vars": {
+                "thứ tự B": "ôn dịch"
+              },
+              "hint": "Softmax giữ thứ tự: logit entailment lớn nhất → điểm lớn nhất."
+            },
+            {
+              "note": "B hạng 2: “lũ lụt” = 0,035.",
+              "pick": 9,
+              "values": [
+                "1,6",
+                "2,4",
+                "-1,5",
+                "-0,7",
+                "0,297",
+                "0,660",
+                "0,013",
+                "0,030",
+                "2,7",
+                "-0,6",
+                "-2,2",
+                "-1,4",
+                "0,943",
+                "0,035",
+                "·",
+                "·"
+              ],
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "2": "done",
+                "3": "done",
+                "4": "done",
+                "5": "found",
+                "6": "done",
+                "7": "done",
+                "8": "done",
+                "9": "done",
+                "12": "found",
+                "13": "done"
+              },
+              "vars": {
+                "thứ tự B": "ôn dịch > lũ lụt"
+              },
+              "hint": "Softmax giữ thứ tự: logit entailment lớn nhất → điểm lớn nhất."
+            },
+            {
+              "note": "B hạng 3: “tranh chấp” = 0,016.",
+              "pick": 11,
+              "values": [
+                "1,6",
+                "2,4",
+                "-1,5",
+                "-0,7",
+                "0,297",
+                "0,660",
+                "0,013",
+                "0,030",
+                "2,7",
+                "-0,6",
+                "-2,2",
+                "-1,4",
+                "0,943",
+                "0,035",
+                "·",
+                "0,016"
+              ],
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "2": "done",
+                "3": "done",
+                "4": "done",
+                "5": "found",
+                "6": "done",
+                "7": "done",
+                "8": "done",
+                "9": "done",
+                "11": "done",
+                "12": "found",
+                "13": "done",
+                "15": "done"
+              },
+              "vars": {
+                "thứ tự B": "ôn dịch > lũ lụt > tranh chấp"
+              },
+              "hint": "Softmax giữ thứ tự: logit entailment lớn nhất → điểm lớn nhất."
+            },
+            {
+              "note": "B hạng 4: “cướp bóc” = 0,007. Cùng một thư, đổi câu mẫu thì “ôn dịch” lên đầu: câu mẫu quyết định ta đang hỏi model điều gì.",
+              "pick": 10,
+              "values": [
+                "1,6",
+                "2,4",
+                "-1,5",
+                "-0,7",
+                "0,297",
+                "0,660",
+                "0,013",
+                "0,030",
+                "2,7",
+                "-0,6",
+                "-2,2",
+                "-1,4",
+                "0,943",
+                "0,035",
+                "0,007",
+                "0,016"
+              ],
+              "marks": {
+                "0": "done",
+                "1": "done",
+                "2": "done",
+                "3": "done",
+                "4": "done",
+                "5": "found",
+                "6": "done",
+                "7": "done",
+                "8": "done",
+                "9": "done",
+                "10": "done",
+                "11": "done",
+                "12": "found",
+                "13": "done",
+                "14": "done",
+                "15": "done"
+              },
+              "vars": {
+                "thứ tự B": "ôn dịch > lũ lụt > tranh chấp > cướp bóc"
+              },
+              "hint": "Softmax giữ thứ tự: logit entailment lớn nhất → điểm lớn nhất."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Khảo hạch",
+      "children": [
+        {
+          "c": "Quiz",
+          "title": "Khảo hạch 1.4: nhãn chưa từng thấy",
+          "pass": 80,
+          "items": [
+            {
+              "q": "Model phân loại của Thư Phòng có 5 nhãn, luyện từ 2.000 thư. Hôm nay cần thêm nhãn “nạn châu chấu”, chưa có thư nào gán nhãn, phải chạy ngay. Làm gì?",
+              "choices": [
+                "Fine-tune lại model với nhãn mới",
+                "Hạ ngưỡng của model cũ",
+                "Zero-shot classification với danh sách nhãn có “nạn châu chấu”",
+                "Dùng Fill-Mask đoán nhãn"
+              ],
+              "answer": 2,
+              "why": "Fine-tune cần ví dụ có nhãn; model cũ không có lớp cho nhãn mới. Zero-shot nhận nhãn lúc chạy."
+            },
+            {
+              "q": "Một thư chỉ hỏi thăm sức khoẻ trưởng lão. Gọi zero-shot (mặc định) với 4 nhãn tai hoạ, nhãn đầu được 0,61. Kết luận đúng?",
+              "choices": [
+                "Chưa kết luận được: softmax buộc 4 điểm cộng thành 1, nên luôn có nhãn thắng",
+                "Thư chắc chắn thuộc nhãn đó",
+                "Model hỏng, phải đổi model",
+                "Cần tăng số lượt NLI"
+              ],
+              "answer": 0,
+              "why": "Single-label chia 1 cho các nhãn đã đưa. Muốn hỏi “có thuộc không” thì thêm nhãn “khác” hoặc dùng multi_label + ngưỡng."
+            },
+            {
+              "q": "Đang có nhãn “ôn dịch”, thêm nhãn “dịch bệnh” (multi_label=False). Điểm của “ôn dịch” trên thư Bến Đá sẽ thế nào?",
+              "choices": [
+                "Tăng",
+                "Giữ nguyên",
+                "Thành 0",
+                "Giảm, vì nhãn gần nghĩa chia điểm"
+              ],
+              "answer": 3,
+              "why": "Ở phần Luyện công: từ 0,920 xuống 0,525. Logit của “ôn dịch” không đổi, nhưng mẫu số của softmax lớn thêm."
+            },
+            {
+              "q": "Thư Hạ Lưu nói cả lũ lẫn dịch, cần gắn cả hai nhãn. Gọi thế nào?",
+              "choices": [
+                "Lấy nhãn đứng đầu",
+                "multi_label=True, giữ các nhãn có điểm trên ngưỡng (ví dụ 0,5)",
+                "Gọi hai lần, mỗi lần một nhãn, multi_label=False",
+                "Bỏ câu mẫu"
+              ],
+              "answer": 1,
+              "why": "multi_label=True cho mỗi nhãn một điểm độc lập. Gọi single-label với đúng một nhãn thì nhãn đó luôn được 1."
+            },
+            {
+              "q": "Cần chia 10.000 thư/ngày vào 120 chủ đề. Zero-shot chạy quá chậm. Vì sao, và nên làm gì?",
+              "choices": [
+                "Vì model to; đổi đan lô (GPU) mạnh hơn là xong",
+                "Vì mỗi nhãn một lượt NLI (1,2 triệu lượt/ngày); dùng zero-shot gán nhãn nháp, người duyệt, rồi fine-tune một model phân loại",
+                "Vì câu mẫu dài; rút ngắn câu mẫu",
+                "Vì softmax chậm; bỏ softmax"
+              ],
+              "answer": 1,
+              "why": "Chi phí tăng theo số nhãn. Zero-shot là cầu nối khi chưa có dữ liệu, không phải đích."
+            },
+            {
+              "q": "Đệ tử dùng `facebook/bart-large-mnli`, câu mẫu mặc định `\"This example is {}.\"`, nhãn tiếng Việt, thư tiếng Việt. Điểm lộn xộn. Sửa gì trước?",
+              "choices": [
+                "Thêm nhiều nhãn hơn",
+                "Tăng hoả hầu (temperature)",
+                "Đặt multi_label=True",
+                "Dùng model NLI đa ngữ (ví dụ mDeBERTa-v3-base-mnli-xnli) và câu mẫu tiếng Việt"
+              ],
+              "answer": 3,
+              "why": "bart-large-mnli được luyện NLI tiếng Anh. Tiền đề, giả thuyết và nhãn nên cùng một ngôn ngữ mà model hiểu."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Nhãn đặt lúc chạy",
+              "text": "Zero-shot nhận danh sách nhãn mỗi lần gọi; không cần ví dụ có nhãn nào."
+            },
+            {
+              "title": "Nhãn → giả thuyết",
+              "text": "Model NLI chấm “thư này kéo theo câu mẫu đã điền nhãn” cho từng nhãn: N nhãn là N lượt."
+            },
+            {
+              "title": "Câu mẫu là câu hỏi",
+              "text": "Đổi câu mẫu thì điểm đổi. Viết bằng ngôn ngữ của thư, hỏi đúng điều cần hỏi."
+            },
+            {
+              "title": "Cầu nối, không phải đích",
+              "text": "Dùng khi chưa có dữ liệu; có vài trăm ví dụ rồi thì fine-tune."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "note": true,
+          "text": "Nguồn: [huggingface.co/tasks/zero-shot-classification](https://huggingface.co/tasks/zero-shot-classification); model card [facebook/bart-large-mnli](https://huggingface.co/facebook/bart-large-mnli) (ví dụ output, cách lấy entailment); model card [MoritzLaurer/mDeBERTa-v3-base-mnli-xnli](https://huggingface.co/MoritzLaurer/mDeBERTa-v3-base-mnli-xnli) (XNLI tiếng Việt 0,795); Yin và cộng sự, 2019, [Benchmarking Zero-shot Text Classification](https://arxiv.org/abs/1909.00161). Logit trong bài là số minh hoạ; điểm softmax được tính thật từ các logit đó."
+        }
+      ]
+    }
+  ]
+}
