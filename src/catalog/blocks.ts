@@ -48,6 +48,13 @@ export const blocks = {
     doc: 'Highlighted message box',
     props: z.object({ tone: tone.optional(), title: z.string().optional(), text }),
   },
+  Dialogue: {
+    doc: 'Story scene: lines spoken by named characters; a line without who is narration',
+    props: z.object({
+      title: z.string().optional(),
+      lines: z.array(z.object({ who: z.string().optional(), text: z.string() })).min(1),
+    }),
+  },
   Cards: {
     doc: 'Grid of small titled cards (key points, mechanisms)',
     props: z.object({ items: z.array(z.object({ title: z.string(), text: z.string() })).min(1) }),

@@ -7,6 +7,7 @@ import Ticket from '../blocks/Ticket.svelte';
 import Part from '../blocks/Part.svelte';
 import Prose from '../blocks/Prose.svelte';
 import Callout from '../blocks/Callout.svelte';
+import Dialogue from '../blocks/Dialogue.svelte';
 import Cards from '../blocks/Cards.svelte';
 import Table from '../blocks/Table.svelte';
 import Code from '../blocks/Code.svelte';
@@ -34,7 +35,7 @@ import Form from '../blocks/Form.svelte';
 // Props are already validated by the catalog, so `any` here is safe.
 export const registry: Record<BlockName, Component<any>> = {
   Grid, Section, Ticket, Part,
-  Prose, Callout, Cards, Table, Code, List, Gallery, Questions, Diagram, Matrix,
+  Prose, Callout, Dialogue, Cards, Table, Code, List, Gallery, Questions, Diagram, Matrix,
   Steps, Terminal, Quiz, Bisect, Reduce, Shell, Threads, DebugTrace, AlgoTrace, LineChart,
   StatCards, FilterBar, DataTable, DetailPanel, Form,
 };

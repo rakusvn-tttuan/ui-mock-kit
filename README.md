@@ -152,6 +152,7 @@ Khai báo `toc` trên page và trên Section/Ticket thì kit tự sinh mục l�
 |---|---|---|
 | `Steps` | tĩnh | các bước có đánh số, kèm code / output |
 | `Terminal` | tĩnh | transcript dòng lệnh: `$ ` = lệnh, `! ` = lỗi |
+| `Dialogue` | tĩnh | cảnh truyện: lời thoại của từng nhân vật (huy hiệu chữ cái đầu, màu theo nhân vật), dòng không có `who` là lời dẫn |
 | `Quiz` | tương tác | câu hỏi trắc nghiệm, chấm ngay, có giải thích |
 | `Bisect` | tương tác | tìm phần tử lỗi đầu tiên trong một dãy có thứ tự (git bisect, các bước xử lý) |
 | `Reduce` | tương tác | delta debugging: rút gọn input / tập khác biệt về tập nhỏ nhất vẫn lỗi |
