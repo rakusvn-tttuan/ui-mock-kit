@@ -2,10 +2,12 @@
 // /skills/<id>/<lesson>/: one lesson with prerequisites and previous/next links. A catalog-built lesson
 // (skills/<id>/<slug>.json) renders its blocks, hydrated when it has practice blocks; an imported app lesson
 // is shown in a frame. In a gated skill the page content is hidden (class `locked`, set by the layout) until
-// every lesson in its deps is passed.
+// every lesson in its deps is passed; a passed lesson shows its pass code, and typing a code in the lock box
+// (another browser, cleared storage) opens that lesson and all its deps.
 import SkillLayout from '../../../layouts/SkillLayout.astro';
 import Render from '../../../renderer/Render.svelte';
 import { inline } from '../../../lib/inline.ts';
+import { passCode } from '../../../lib/progress.ts';
 import { loadSkills, navOf, type Lesson, type Skill } from '../../../renderer/skills.ts';
 
 export function getStaticPaths() {
@@ -57,7 +59,21 @@ const gate = skill.spec.gated && page
             ))}
           </ul>
           <p class="note">Tiến độ được lưu trong trình duyệt này.</p>
+          <form class="unlock" data-unlock={skill.id}>
+            <label for="unlock-code">Đã qua các cửa này ở trình duyệt khác? Nhập mật mã của cửa xa nhất đã qua:</label>
+            <span class="field">
+              <input id="unlock-code" name="code" autocomplete="off" spellcheck="false" maxlength="12" placeholder="VD: K7Q2MX" required />
+              <button type="submit">Mở khoá</button>
+            </span>
+            <output aria-live="polite"></output>
+          </form>
         </div>
+      )}
+      {skill.spec.gated && (
+        <p class="passcode">
+          ✓ Đã qua cửa này. Mật mã: <code>{passCode(skill.id, lesson.id)}</code>
+          <span>— ghi lại để mở lại cửa này và mọi cửa trước nó ở trình duyệt khác.</span>
+        </p>
       )}
       <div class="page">
         {page.hydrate
@@ -92,6 +108,24 @@ const gate = skill.spec.gated && page
   .lock ul { margin: 0; padding-left: var(--s-5); }
   .lock li:has(a.passed) { display: none; }
   .lock .note { font-size: var(--fs-sm); color: var(--c-text-muted); }
+  .unlock { display: grid; gap: 4px; padding-top: var(--s-2); border-top: 1px solid var(--c-border); font-size: var(--fs-sm); }
+  .unlock .field { display: flex; gap: var(--s-2); }
+  .unlock input {
+    width: 12ch; padding: 4px 8px; font: 600 var(--fs-md) var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--c-text); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius-sm);
+  }
+  .unlock button {
+    padding: 4px 14px; font: inherit; font-weight: 600; cursor: pointer;
+    color: var(--c-primary-text); background: var(--c-primary); border: 1px solid var(--c-primary); border-radius: var(--radius-sm);
+  }
+  .unlock output { color: var(--c-danger); }
+  .passcode { display: none; }
+  .gate.passed > .passcode {
+    display: block; margin: var(--s-4) var(--s-5) 0; padding: var(--s-2) var(--s-4); max-width: 1100px; font-size: var(--fs-sm);
+    color: var(--c-success); background: var(--c-success-bg); border-radius: var(--radius-sm);
+  }
+  .passcode code { font: 700 var(--fs-md) var(--font-mono); letter-spacing: 0.1em; }
+  .passcode span { color: var(--c-text-muted); }
   iframe { flex: 1; width: 100%; min-height: 600px; border: 0; background: var(--c-bg); }
   .soon { padding: var(--s-5); color: var(--c-text-muted); }
 </style>
