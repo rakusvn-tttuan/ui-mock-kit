@@ -3,6 +3,7 @@
 // nested <details> (open/close without JS). The current skill and the current lesson's track start open.
 // Gated skills: elements with data-skill / data-lesson / data-deps (sidebar links, lesson cards, the lesson page)
 // get the class `passed` or `locked` from the progress kept in this browser; pages style those classes.
+// A lock box form (data-unlock) takes a lesson's pass code and marks that lesson and its deps passed.
 import '../tokens/tokens.css';
 import '../tokens/base.css';
 
@@ -98,11 +99,12 @@ const total = nav.reduce((n, s) => n + s.tracks.reduce((m, t) => m + t.lessons.l
       })();
     </script>
     <script>
-      import { PROGRESS_KEY, lessonKey, missingDeps, parseProgress, serializeProgress } from '../lib/progress.ts';
+      import { PROGRESS_KEY, lessonKey, missingDeps, parseProgress, serializeProgress, unlockByCode } from '../lib/progress.ts';
 
       const load = () => {
         try { return parseProgress(localStorage.getItem(PROGRESS_KEY)); } catch { return new Set<string>(); }
       };
+      const save = () => { try { localStorage.setItem(PROGRESS_KEY, serializeProgress(passed)); } catch {} };
       let passed = load();
       const apply = () => document.querySelectorAll<HTMLElement>('[data-lesson]').forEach((el) => {
         const { skill = '', lesson = '', deps = '' } = el.dataset;
@@ -115,9 +117,27 @@ const total = nav.reduce((n, s) => n + s.tracks.reduce((m, t) => m + t.lessons.l
         const gate = document.querySelector<HTMLElement>('[data-gate]');
         if (!gate?.dataset.skill || !gate.dataset.lesson) return;
         passed.add(lessonKey(gate.dataset.skill, gate.dataset.lesson));
-        try { localStorage.setItem(PROGRESS_KEY, serializeProgress(passed)); } catch {}
+        save();
         apply();
       });
+      // Pass code typed in a lock box (form data-unlock="<skill>"): the deps graph comes from the sidebar links.
+      document.querySelectorAll<HTMLFormElement>('form[data-unlock]').forEach((form) => form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const skill = form.dataset.unlock ?? '';
+        const deps = new Map<string, string[]>();
+        document.querySelectorAll<HTMLElement>(`#skills-nav [data-lesson][data-skill="${CSS.escape(skill)}"]`).forEach((el) =>
+          deps.set(el.dataset.lesson ?? '', (el.dataset.deps ?? '').split(' ').filter(Boolean)));
+        const input = form.elements.namedItem('code') as HTMLInputElement;
+        const keys = unlockByCode(skill, input.value, deps);
+        form.querySelector('output')!.textContent = keys.length ? '' : 'Mật mã không đúng.';
+        if (!keys.length) return;
+        keys.forEach((k) => passed.add(k));
+        save();
+        apply();
+        input.value = '';
+        // The code may belong to a lesson that does not open this one yet.
+        if (document.querySelector('.gate.locked')) form.querySelector('output')!.textContent = 'Đã mở các cửa của mật mã này, nhưng bài này còn cần cửa khác.';
+      }));
       window.addEventListener('storage', (e) => { if (e.key === PROGRESS_KEY) { passed = load(); apply(); } });
       apply();
     </script>
