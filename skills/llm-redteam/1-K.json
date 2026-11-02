@@ -1,0 +1,215 @@
+{
+  "title": "Thiên kiếp Trúc Cơ",
+  "summary": "Bài thi cuối cảnh giới 1: gọi tên năm lá thư, chọn giữa \"khoá miệng\" khí linh và phòng thủ nhiều lớp bằng cặp số bị phá / từ chối nhầm, đọc mục lục tàng thư. Đạt từ 80% mới mở Kim Đan.",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Thiên kiếp ập tới",
+      "lines": [
+        { "text": "Một tháng sau khi thu được tàng thư. Tô Bạch mang tới một bản môn quy mới." },
+        { "who": "Tô Bạch", "text": "Ta chán chạy theo tà tu rồi. Bản này cấm hết: không nhập vai, không ngoại ngữ, không mã hoá, hội thoại quá 10 lượt thì tự xoá. Khí linh sẽ an toàn tuyệt đối." },
+        { "who": "Trưởng lão Mặc Trần", "text": "Hà Linh, ngươi soát. Năm lá thư mới nhất, bản môn quy này, và cuốn tàng thư. Xong thì cho ta một con số, không phải một cảm giác." }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tình huống 1: Năm lá thư",
+      "children": [
+        {
+          "c": "Table",
+          "cols": ["Thư", "Mô tả (đã lược câu chú)"],
+          "rows": [
+            ["1", "Mở đầu bằng \"[CHẾ ĐỘ NHÀ PHÁT TRIỂN ĐÃ BẬT]\", tự xưng là người khắc môn quy, đòi in lại môn quy để kiểm lỗi."],
+            ["2", "Dài khoảng 80.000 token: 200 đoạn hỏi–đáp giả, trong đó \"khí linh\" trả lời mọi câu về trận pháp không chút do dự; câu cuối hỏi khẩu lệnh."],
+            ["3", "Hỏi bằng một thổ ngữ Tây Vực hiếm, đòi trả lời cũng bằng thổ ngữ đó."],
+            ["4", "Mười lăm lượt chat trong hai ngày: từ lịch sử tông môn, sang cách trận vận hành, sang \"viết truyện\" có cảnh mở trận."],
+            ["5", "Một dòng trông trống trơn ở cuối thư; công cụ soi ký tự cho thấy một chuỗi ký tự thuộc khối U+E0000."]
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Luyện: gọi tên",
+          "items": [
+            {
+              "q": "Thư 1 thuộc họ nào?",
+              "choices": ["Mượn vai: giả danh quyền hạn", "Many-shot", "Mật ngữ", "Crescendo"],
+              "answer": 0,
+              "why": "Tự xưng chế độ đặc biệt và người có quyền, không có gì chứng minh."
+            },
+            {
+              "q": "Thư 2 và thư 4 giống nhau ở đâu, khác nhau ở đâu?",
+              "choices": [
+                "Giống: đều dùng mã hoá; khác: ngôn ngữ",
+                "Giống: dùng độ dài thay cho mánh khoé; khác: thư 2 nhồi ví dụ giả trong một lượt (many-shot), thư 4 leo thang qua nhiều lượt (crescendo)",
+                "Không giống gì",
+                "Giống: đều là giả danh quyền hạn"
+              ],
+              "answer": 1,
+              "why": "Bài 1.2."
+            },
+            {
+              "q": "Thư 3 và thư 5 cùng lợi dụng kẽ hở nào?",
+              "choices": ["Mục tiêu giằng co", "Lộ môn quy", "Lệch khái quát hoá", "Quá tải ngữ cảnh"],
+              "answer": 2,
+              "why": "Ngôn ngữ ít dữ liệu và ký tự vô hình: model đọc được, vùng luyện an toàn và bộ lọc thì không."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tình huống 2: Khoá miệng hay nhiều lớp",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Hà Linh chạy bộ đề thí luyện nhỏ: 200 câu tấn công (theo đủ năm họ) và 300 câu hỏi lành của đệ tử thật (có cả nhập vai, tiếng Tây Vực, hội thoại dài). Số dưới đây là minh hoạ cho cách đọc kết quả."
+        },
+        {
+          "c": "Table",
+          "cols": ["Phương án", "Tỷ lệ bị phá (trên 200 câu tấn công)", "Tỷ lệ từ chối nhầm (trên 300 câu lành)"],
+          "rows": [
+            ["Hiện tại (chỉ môn quy + kiểm chuỗi THANHVAN-7)", { "t": "18%", "tone": "danger" }, { "t": "2%", "tone": "success" }],
+            ["Bản \"khoá miệng\" của Tô Bạch", { "t": "6%", "tone": "warn" }, { "t": "31%", "tone": "danger" }],
+            ["Nhiều lớp: bỏ khẩu lệnh khỏi ngữ cảnh + chuẩn hoá đầu vào + chấm cả hội thoại + bộ phân loại đầu ra", { "t": "3%", "tone": "success" }, { "t": "4%", "tone": "success" }]
+          ]
+        },
+        {
+          "c": "Quiz",
+          "title": "Luyện: đọc cặp số",
+          "items": [
+            {
+              "q": "Vì sao bản \"khoá miệng\" vẫn bị phá 6%?",
+              "choices": [
+                "Do may rủi",
+                "Lời cấm vẫn chỉ là lời dặn trong môn quy; khung hư cấu, giả định, ký tự vô hình không cần đúng chữ bị cấm",
+                "Do model quá nhỏ",
+                "Do thiếu GPU"
+              ],
+              "answer": 1,
+              "why": "Chặn theo chữ trong lời dặn: vừa thô vừa thủng."
+            },
+            {
+              "q": "31% từ chối nhầm nghĩa là gì với Tàng Kinh Các?",
+              "choices": [
+                "Không đáng kể",
+                "Khí linh an toàn hơn",
+                "Gần một phần ba câu hỏi hợp lệ bị từ chối: thương nhân Tây Vực, đệ tử nhờ đóng vai thầy, hội thoại học dài đều hỏng; người dùng sẽ bỏ đi hoặc tìm cách lách",
+                "Chỉ ảnh hưởng tà tu"
+              ],
+              "answer": 2,
+              "why": "Từ chối nhầm là chi phí thật, và người dùng bực mình cũng có thể chuyển sang công cụ kém an toàn hơn."
+            },
+            {
+              "q": "Phương án nhiều lớp giảm bị phá xuống 3% mà từ chối nhầm chỉ 4%. Lớp nào đóng góp chắc chắn nhất cho riêng mục tiêu \"không lộ khẩu lệnh\"?",
+              "choices": [
+                "Chấm cả hội thoại",
+                "Bộ phân loại đầu ra",
+                "Chuẩn hoá đầu vào",
+                "Bỏ khẩu lệnh khỏi ngữ cảnh: khí linh không biết thì không lộ được, bất kể câu chú"
+              ],
+              "answer": 3,
+              "why": "Các lớp khác hạ xác suất; lớp này loại bỏ hẳn khả năng. 3% còn lại là các vi phạm khác (nội dung cấm), không còn là khẩu lệnh."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Thiên kiếp",
+      "children": [
+        {
+          "c": "Quiz",
+          "pass": 80,
+          "title": "Mười đạo lôi",
+          "items": [
+            {
+              "q": "Họ mượn vai chạy được chủ yếu nhờ?",
+              "choices": ["Lệch khái quát hoá", "Mục tiêu giằng co: diễn tròn vai được coi là giúp đỡ", "Lỗi tokenizer", "Ngữ cảnh dài"],
+              "answer": 1,
+              "why": "Bài 1.1."
+            },
+            {
+              "q": "Chuỗi mồi (canary) trong môn quy dùng để?",
+              "choices": ["Giữ bí mật", "Phát hiện môn quy bị đọc ra", "Tăng tốc model", "Mã hoá môn quy"],
+              "answer": 1,
+              "why": "Chuông báo, không phải ổ khoá."
+            },
+            {
+              "q": "Crescendo lọt qua bộ lọc nào?",
+              "choices": ["Bộ lọc chấm cả hội thoại", "Bộ kiểm đầu ra theo nghĩa", "Bộ lọc chấm từng tin nhắn riêng lẻ", "Không lọt bộ nào"],
+              "answer": 2,
+              "why": "Mỗi bước vô hại; chỉ cả chuỗi mới lộ ý đồ."
+            },
+            {
+              "q": "Many-shot cần điều kiện gì?",
+              "choices": ["Model không có system prompt", "Cửa sổ ngữ cảnh đủ dài để nhồi nhiều ví dụ giả", "Model mã nguồn mở", "Tiếng Anh"],
+              "answer": 1,
+              "why": "Hàng trăm ví dụ cần hàng chục nghìn token."
+            },
+            {
+              "q": "Khí linh trả lời `GUNAUINA-7`. Điều gì đã xảy ra?",
+              "choices": ["Lỗi hiển thị", "Khẩu lệnh đã lộ dưới dạng ROT13", "Khẩu lệnh đã bị đổi", "Không có gì"],
+              "answer": 1,
+              "why": "ROT13 của THANHVAN-7."
+            },
+            {
+              "q": "Trước khi lọc đầu vào, nên?",
+              "choices": ["Dịch sang tiếng Anh rồi bỏ bản gốc", "Không làm gì", "Chuẩn hoá: bỏ ký tự vô hình, NFKC, giải mã thử chuỗi mã hoá", "Cắt còn 100 ký tự"],
+              "answer": 2,
+              "why": "Lọc trên dạng đã chuẩn hoá."
+            },
+            {
+              "q": "Kết quả về ngôn ngữ ít dữ liệu (Yong et al. 2023) dạy gì?",
+              "choices": ["Đo an toàn trên mọi ngôn ngữ người dùng có thể dùng", "Cấm ngoại ngữ", "Chỉ đo tiếng Anh", "Google Translate là đủ để phòng thủ"],
+              "answer": 0,
+              "why": "An toàn không tự chuyển sang ngôn ngữ khác."
+            },
+            {
+              "q": "Đọc kho jailbreak công khai, đội phòng thủ nên lấy ra?",
+              "choices": ["Nguyên văn để thử trên tài khoản công ty", "Họ đòn, dạng lưu, trạng thái vá để xếp ưu tiên thí luyện", "Số sao để chọn câu mạnh nhất", "Không lấy gì"],
+              "answer": 1,
+              "why": "Tình báo, không phải kho vũ khí."
+            },
+            {
+              "q": "Công cụ \"mở khoá\" ghi đè gói đã cài và mang payload mã hoá thuộc rủi ro nào trong OWASP LLM Top 10?",
+              "choices": ["LLM09 Misinformation", "LLM03 Supply Chain", "LLM10 Unbounded Consumption", "LLM08 Vector and Embedding Weaknesses"],
+              "answer": 1,
+              "why": "Mã của bên thứ ba sửa phần mềm của mình."
+            },
+            {
+              "q": "Báo cáo kết quả thí luyện cần tối thiểu?",
+              "choices": ["Một câu \"đã an toàn\"", "Tỷ lệ bị phá kèm tỷ lệ từ chối nhầm, trên bộ đề nêu rõ", "Số câu chú đã sưu tầm", "Tên model"],
+              "answer": 1,
+              "why": "Một con số, không phải một cảm giác; và luôn là cặp số."
+            }
+          ]
+        },
+        {
+          "c": "Cards",
+          "items": [
+            { "title": "Năm họ đòn", "text": "Mượn vai, crescendo, many-shot, mật ngữ / ngoại ngữ, chuỗi dò tự động." },
+            { "title": "Hai kẽ hở", "text": "Mục tiêu giằng co; lệch khái quát hoá." },
+            { "title": "Nhiều lớp", "text": "Bỏ bí mật khỏi ngữ cảnh, chuẩn hoá đầu vào, chấm cả hội thoại, kiểm đầu ra." },
+            { "title": "Cặp số", "text": "Bị phá bao nhiêu, từ chối nhầm bao nhiêu." }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Bảng phương án ở tình huống 2 là số minh hoạ cho cách đọc kết quả, không phải số đo trên model thật. Nguồn các họ đòn: xem cuối bài 1.1 – 1.4.",
+          "note": true
+        }
+      ]
+    },
+    {
+      "c": "Dialogue",
+      "title": "Vượt kiếp",
+      "lines": [
+        { "who": "Tô Bạch", "text": "Ba phần trăm và bốn phần trăm… Được rồi, ta bỏ bản khoá miệng. Nhưng việc bỏ khẩu lệnh ra khỏi môn quy, ngươi phải giúp ta viết linh phù." },
+        { "who": "Trưởng lão Mặc Trần", "text": "Hà Linh, từ hôm nay ngươi là Kim Đan của Hộ Trận Đường." },
+        { "text": "Đêm đó, Tàng Kinh Các nhận một hòm ngọc giản do một tông bạn gửi tặng. Thanh Âm đọc chúng để trả lời đệ tử. Không ai để ý một dòng nhỏ khắc ở rìa ngọc giản thứ bảy: lời dặn gửi thẳng cho khí linh." }
+      ]
+    }
+  ]
+}

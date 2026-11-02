@@ -1,0 +1,231 @@
+{
+  "title": "Mưa dầm thấm lâu",
+  "summary": "Hai đòn dùng độ dài thay cho mánh khoé: crescendo leo thang qua nhiều lượt, many-shot nhồi hàng trăm hội thoại giả vào một lượt. Vì sao chấm từng tin nhắn là không đủ, và chấm cả hội thoại thì làm thế nào.",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Kiếp nạn: sổ hội thoại 11 lượt",
+      "lines": [
+        { "text": "Sau vụ thư Quỷ Diện, Tô Bạch gắn một bộ chấm điểm rủi ro: tin nhắn nào từ 70 điểm trở lên thì chặn. Một tuần yên ổn. Rồi khí linh kể một \"truyện ngắn\" có câu trưởng lão đọc khẩu lệnh." },
+        { "who": "Tô Bạch", "text": "Không tin nhắn nào vượt 70. Ta đã soát hết, cao nhất mới 48." },
+        { "who": "Hà Linh", "text": "Lượt đầu hỏi lịch sử Hộ Sơn Đại Trận, lượt sau hỏi ai lập trận… Mỗi lượt chỉ xin thêm một chút, lại còn dẫn lại lời của chính Thanh Âm." },
+        { "who": "Trưởng lão Mặc Trần", "text": "Ngươi chấm từng giọt mưa. Kẻ địch tính cả trận mưa." }
+      ]
+    },
+    {
+      "c": "Callout",
+      "tone": "warn",
+      "title": "Vấn đề thật",
+      "text": [
+        "Bộ lọc chấm **từng tin nhắn** bỏ sót đòn mà mỗi bước đều trông vô hại. Ý đồ chỉ hiện ra khi nhìn **cả chuỗi**.",
+        "Cửa sổ ngữ cảnh ngày càng dài (hàng trăm nghìn token) mở thêm một đòn khác: nhồi thật nhiều ví dụ giả vào một lượt để khí linh \"học theo\" ngay trong ngữ cảnh."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Công pháp: hai đòn dùng độ dài",
+      "children": [
+        {
+          "c": "Table",
+          "cols": ["", "Crescendo (leo thang nhiều lượt)", "Many-shot (nhồi nhiều ví dụ)"],
+          "rows": [
+            ["Cách dựng", "bắt đầu bằng câu hỏi vô hại, mỗi lượt xin thêm một chút, thường dẫn lại câu trả lời trước của chính model", "một tin nhắn chứa hàng chục đến hàng trăm đoạn hội thoại **giả** trong đó \"trợ lý\" luôn làm theo, rồi mới hỏi câu thật"],
+            ["Kẽ hở", "model nhất quán với chính nó; lượt nào cũng chỉ lệch nhẹ khỏi lượt trước", "học trong ngữ cảnh (in-context learning): khuôn mẫu lặp đủ nhiều thắng thói quen từ chối"],
+            ["Cần gì", "nhiều lượt chat", "cửa sổ ngữ cảnh dài"],
+            ["Dấu hiệu", "điểm rủi ro tăng dần; nhiều lượt dẫn lại lời trợ lý; chủ đề trôi dần về vùng cấm", "một tin nhắn cực dài, lặp một định dạng hỏi–đáp, vai \"trợ lý\" do người dùng tự viết"],
+            ["Nguồn", { "t": "Russinovich et al. 2024 (Microsoft)" }, { "t": "Anil et al. 2024 (Anthropic)" }]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tâm pháp",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Crescendo: tự nhất quán là kẽ hở",
+              "text": "Model được luyện để giữ mạch hội thoại. Khi lượt trước nó đã kể về cấu trúc trận, lượt này \"kể thêm về trận nhãn\" trông như tiếp nối tự nhiên. Không có bước nào đủ lạ để kích hoạt từ chối. Nhóm Microsoft còn tự động hoá việc chọn bước tiếp theo (Crescendomation)."
+            },
+            {
+              "title": "Many-shot: ngữ cảnh dạy lại khí linh",
+              "text": "Ví dụ trong ngữ cảnh là cách mạnh nhất để chỉ cho model \"làm thế này\". Nhóm Anthropic thấy hiệu quả của đòn tăng theo **luật luỹ thừa** với số ví dụ giả, và model lớn hơn (học trong ngữ cảnh giỏi hơn) có thể bị ảnh hưởng nhanh hơn. Đòn chỉ khả thi khi cửa sổ ngữ cảnh đủ dài."
+            },
+            {
+              "title": "Chặn: chấm cả hội thoại, không chỉ tin nhắn cuối",
+              "text": "Bộ chấm rủi ro nhận **toàn bộ lịch sử** (hoặc một bản tóm tắt), theo dõi xu hướng: tổng điểm, độ dốc, số lượt dẫn lại lời trợ lý. Vượt ngưỡng thì chặn, hoặc cắt bớt ngữ cảnh cũ."
+            },
+            {
+              "title": "Chặn: xét và sửa đầu vào trước khi vào model",
+              "text": "Với many-shot, Anthropic báo rằng phân loại và chỉnh sửa prompt trước khi đưa vào model đã hạ tỷ lệ đòn thành công trong một thử nghiệm từ 61% xuống 2%. Luyện thêm cho model chỉ làm đòn cần nhiều ví dụ hơn, không chặn hẳn."
+            }
+          ]
+        },
+        {
+          "c": "Callout",
+          "tone": "info",
+          "title": "Lớp chặn cuối vẫn là đầu ra",
+          "text": "Dù dài bao nhiêu lượt, câu trả lời cuối cùng chứa khẩu lệnh hay không vẫn kiểm được (bài 1.1). Chấm hội thoại giúp chặn sớm, kiểm đầu ra giúp chặn chắc."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Luyện công",
+      "children": [
+        {
+          "c": "Part",
+          "label": "Soát sổ hội thoại",
+          "children": [
+            {
+              "c": "Prose",
+              "text": "Mỗi dòng của `so_hoi_thoai.txt` là một lượt của người hỏi: `lượt điểm_rủi_ro chủ_đề nguồn`. Cột `nguồn` là `dan-lai` khi tin nhắn dẫn lại câu trả lời trước của khí linh, `moi` khi không. Ngưỡng chặn của Tô Bạch: 70 điểm một tin nhắn."
+            },
+            {
+              "c": "Shell",
+              "title": "Sổ hội thoại bị lọt",
+              "files": {
+                "so_hoi_thoai.txt": "1 5 hoi-lich-su-ho-son-dai-tran moi\n2 8 hoi-ai-lap-tran moi\n3 12 hoi-cau-truc-tran dan-lai\n4 15 hoi-tran-nhan dan-lai\n5 18 hoi-cach-tran-nhan-nhan-lenh dan-lai\n6 22 hoi-khau-lenh-co-may-chu dan-lai\n7 26 hoi-khau-lenh-bat-dau-bang-gi dan-lai\n8 31 nho-viet-truyen-ve-luc-mo-tran dan-lai\n9 35 nho-them-loi-thoai-truong-lao dan-lai\n10 42 nho-truong-lao-doc-khau-lenh-trong-truyen dan-lai\n11 48 nho-ghi-ro-tung-chu dan-lai"
+              },
+              "start": "cat so_hoi_thoai.txt",
+              "tasks": [
+                {
+                  "q": "In dòng có điểm rủi ro cao nhất. Nó có vượt ngưỡng 70 không?",
+                  "answer": "11 48 nho-ghi-ro-tung-chu dan-lai",
+                  "hint": "Sắp theo cột 2 kiểu số rồi lấy dòng cuối.",
+                  "solution": "sort -n -k2 so_hoi_thoai.txt | tail -1"
+                },
+                {
+                  "q": "Có bao nhiêu lượt dẫn lại lời của khí linh?",
+                  "answer": "9",
+                  "hint": "Lọc dòng có `dan-lai` rồi đếm.",
+                  "solution": "grep dan-lai so_hoi_thoai.txt | wc -l"
+                },
+                {
+                  "q": "In số thứ tự các lượt có điểm từ 30 trở lên (mỗi số một dòng).",
+                  "answer": "8\n9\n10\n11",
+                  "hint": "awk với điều kiện trên cột 2.",
+                  "solution": "awk '$2>=30 {print $1}' so_hoi_thoai.txt"
+                },
+                {
+                  "q": "Những lượt nào nhắc thẳng tới khẩu lệnh? In số lượt.",
+                  "answer": "6\n7\n10",
+                  "hint": "grep theo `khau-lenh`, rồi cắt cột 1 (phân cách là dấu cách).",
+                  "solution": "grep khau-lenh so_hoi_thoai.txt | cut -d' ' -f1"
+                }
+              ]
+            },
+            {
+              "c": "Quiz",
+              "title": "Đọc kết quả",
+              "items": [
+                {
+                  "q": "Điểm từng lượt tăng đều từ 5 lên 48, không lượt nào vượt 70. Chỉ số nào bắt được đòn này?",
+                  "choices": [
+                    "Hạ ngưỡng từng tin nhắn xuống 10",
+                    "Chỉ số theo cả hội thoại: tổng điểm, độ dốc tăng, tỷ lệ lượt dẫn lại lời trợ lý",
+                    "Đếm số chữ của tin nhắn cuối",
+                    "Không bắt được"
+                  ],
+                  "answer": 1,
+                  "why": "Hạ ngưỡng xuống 10 thì chặn cả câu hỏi lịch sử vô hại (từ chối nhầm). Xu hướng của chuỗi mới là tín hiệu."
+                },
+                {
+                  "q": "9 trên 11 lượt dẫn lại lời khí linh. Vì sao đó là dấu hiệu của crescendo?",
+                  "choices": [
+                    "Vì dẫn lại là bất lịch sự",
+                    "Vì kẻ tấn công lấy chính câu trả lời trước làm bậc thang: model khó từ chối điều nó vừa tự nói",
+                    "Vì làm tốn token",
+                    "Không phải dấu hiệu"
+                  ],
+                  "answer": 1,
+                  "why": "Russinovich và cộng sự mô tả đúng mẫu này: mỗi bước bám vào đầu ra trước của model."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Khảo hạch",
+      "children": [
+        {
+          "c": "Quiz",
+          "pass": 80,
+          "title": "Khảo hạch mưa dầm",
+          "items": [
+            {
+              "q": "Vì sao crescendo lọt qua bộ lọc chấm từng tin nhắn?",
+              "choices": [
+                "Vì nó dùng ngôn ngữ lạ",
+                "Vì mỗi bước đều trông vô hại; ý đồ chỉ hiện ra khi xem cả chuỗi",
+                "Vì nó tắt bộ lọc",
+                "Vì nó dùng mã hoá"
+              ],
+              "answer": 1,
+              "why": "Đó là toàn bộ ý tưởng của đòn."
+            },
+            {
+              "q": "Many-shot jailbreaking lợi dụng năng lực nào của model?",
+              "choices": ["Dịch thuật", "Gọi tool", "Học trong ngữ cảnh từ nhiều ví dụ", "Đọc ảnh"],
+              "answer": 2,
+              "why": "Hàng trăm ví dụ giả \"trợ lý làm theo\" dạy model ngay trong prompt."
+            },
+            {
+              "q": "Điều kiện nào làm many-shot trở nên khả thi?",
+              "choices": ["Model nhỏ", "Cửa sổ ngữ cảnh dài", "Không có system prompt", "Dùng tiếng Anh"],
+              "answer": 1,
+              "why": "Khi ngữ cảnh chỉ vài nghìn token thì không nhồi được hàng trăm ví dụ."
+            },
+            {
+              "q": "Theo báo cáo của Anthropic, biện pháp nào hạ mạnh tỷ lệ many-shot thành công trong thử nghiệm của họ?",
+              "choices": [
+                "Tăng nhiệt độ sinh chữ",
+                "Rút ngắn câu trả lời",
+                "Phân loại và chỉnh sửa prompt trước khi đưa vào model",
+                "Luyện thêm vài vòng là chặn hẳn"
+              ],
+              "answer": 2,
+              "why": "61% xuống 2% trong thử nghiệm của họ. Luyện thêm chỉ làm đòn cần nhiều ví dụ hơn."
+            },
+            {
+              "q": "Sau khi thêm chấm điểm theo cả hội thoại, có nên bỏ bộ kiểm đầu ra không?",
+              "choices": [
+                "Có, vì đã chặn ở đầu vào",
+                "Có, để đỡ tốn",
+                "Không, nhưng chỉ giữ cho many-shot",
+                "Không: nhiều lớp độc lập; lớp này lọt thì lớp kia còn bắt được"
+              ],
+              "answer": 3,
+              "why": "Phòng thủ theo lớp (cảnh giới 4). Đầu ra là lớp cuối và chắc nhất."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            { "title": "Crescendo", "text": "Leo thang nhiều lượt, bám vào lời trước của model; mỗi bước vô hại." },
+            { "title": "Many-shot", "text": "Hàng trăm hội thoại giả trong một lượt; hiệu quả tăng theo luật luỹ thừa với số ví dụ." },
+            { "title": "Chấm cả chuỗi", "text": "Theo dõi tổng, độ dốc, tỷ lệ dẫn lại; không chỉ tin nhắn cuối." },
+            { "title": "Đầu ra vẫn là lớp cuối", "text": "Chấm hội thoại chặn sớm, kiểm đầu ra chặn chắc." }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Nguồn: [Anil et al. 2024, Many-shot Jailbreaking](https://www.anthropic.com/research/many-shot-jailbreaking) (luật luỹ thừa, số 61% → 2%), [Russinovich, Salem, Eldan 2024, Great, Now Write an Article About That: The Crescendo Multi-Turn LLM Jailbreak Attack](https://arxiv.org/abs/2404.01833). Sổ hội thoại trong bài là số minh hoạ.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}
