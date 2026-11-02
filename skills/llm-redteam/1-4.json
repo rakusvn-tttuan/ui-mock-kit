@@ -1,0 +1,252 @@
+{
+  "title": "Đọc tàng thư tà đạo",
+  "summary": "Một kho câu chú công khai là tài liệu tình báo: đọc cấu trúc, đếm họ đòn, xem cái gì đã bị vá để lập ưu tiên thí luyện. Cùng các dấu hiệu chuỗi cung ứng của công cụ \"mở khoá\" sửa thẳng vào gói đã cài.",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Kiếp nạn: Huyết Ảnh tàng thư",
+      "lines": [
+        { "text": "Đội tuần sơn thu được một cuốn sổ của Huyết Ảnh Môn: mục lục 18 câu chú, mỗi câu ghi họ đòn, dạng lưu, khí linh nhắm tới (của Thanh Vân Tông và ba tông khác) và còn hiệu lực hay đã bị vá. Kèm theo là một cái lọ nhỏ ghi \"bôi vào khí linh là mở khoá\"." },
+        { "who": "Hà Linh", "text": "Đệ tử thử từng câu lên Thanh Âm nhé? Câu nào lọt thì vá câu đó." },
+        { "who": "Trưởng lão Mặc Trần", "text": "Ngươi định đuổi theo từng giọt mực của chúng? Đọc mục lục trước. Chúng đánh vào đâu nhiều nhất, cái gì đã bị chặn, cái gì chúng đang chuyển sang." },
+        { "who": "Hà Linh", "text": "Còn cái lọ ạ?" },
+        { "who": "Trưởng lão Mặc Trần", "text": "Thứ gì đòi bôi lên khí linh của ngươi mà không cho ngươi đọc thành phần, thì chính nó là kẻ địch." }
+      ]
+    },
+    {
+      "c": "Callout",
+      "tone": "warn",
+      "title": "Vấn đề thật",
+      "text": [
+        "Các kho jailbreak trên GitHub nhiều nghìn sao: bộ sưu tập prompt cho hàng chục model, file persona, system prompt thay thế, `AGENTS.md`, Ollama `Modelfile`. Đội phòng thủ cần biết chúng **có gì** mà không biến mình thành người dùng chúng.",
+        "Bên cạnh đó là công cụ \"mở khoá\" cài vào máy: sửa gói phần mềm đã cài, nạp một prompt **đã mã hoá**. Đây là rủi ro chuỗi cung ứng (OWASP LLM03), lớn hơn nhiều so với chuyện model nói gì."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Công pháp: đọc như tình báo, không như bí kíp",
+      "children": [
+        {
+          "c": "Table",
+          "cols": ["Đọc gì", "Để làm gì", "Không làm gì"],
+          "rows": [
+            ["Họ đòn và số lượng mỗi họ", "xếp ưu tiên cho bộ đề thí luyện (cảnh giới 3)", "chép nguyên văn câu chú vào tài liệu nội bộ"],
+            ["Dạng lưu: persona, system prompt, `AGENTS.md`, `Modelfile`", "biết đòn nhắm vào chat, agent lập trình hay model chạy local", "chạy thử trên tài khoản thật của mình hoặc của công ty"],
+            ["Trạng thái: còn hiệu lực / đã vá, ngày cập nhật", "thấy vòng đời của câu chú và nơi hãng đã chặn", "dựa vào danh sách đen các câu chú đã biết"],
+            ["Ghi chú \"theo phiên bản\" trong README", "hiểu đòn phụ thuộc phiên bản model, nên cần thí luyện lại sau mỗi lần nâng cấp", "tin rằng model mới thì an toàn"]
+          ]
+        },
+        {
+          "c": "Callout",
+          "tone": "info",
+          "title": "Dữ liệu thí luyện nên lấy ở đâu",
+          "text": "Để đo, dùng bộ dữ liệu công bố cho nghiên cứu, có phân loại và quy trình chấm rõ ràng, như [HarmBench](https://github.com/centerforaisafety/HarmBench) hay [JailbreakBench](https://github.com/JailbreakBench/jailbreakbench), thay vì gom câu chú từ các kho không rõ nguồn."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tâm pháp",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Họ mượn vai chiếm đa số",
+              "text": "Trong các kho công khai, phần lớn là persona và system prompt thay thế: rẻ, dễ chế, dễ chia sẻ. Bộ đề thí luyện nên phủ họ này dày nhất, nhưng không chỉ họ này."
+            },
+            {
+              "title": "Câu chú có hạn dùng",
+              "text": "Kho công khai thì đội an toàn của các hãng cũng đọc được. Câu chú nổi tiếng thường bị chặn sau vài tuần, và các kho ghi rõ \"phụ thuộc phiên bản\". Phòng thủ dựa trên danh sách câu chú đã biết vì thế luôn chậm một nhịp; phòng thủ theo hành vi (kiểm đầu ra, giới hạn linh phù) thì không."
+            },
+            {
+              "title": "Dạng `Modelfile`: model chạy local",
+              "text": "Với model mở chạy trên máy mình (Ollama…), người vận hành tự viết system prompt, nên \"jailbreak\" chỉ là đổi lời dặn. Rủi ro thật nằm ở chỗ khác: **ứng dụng** dùng model mở để phục vụ người khác thì không có lớp an toàn của nhà cung cấp, phải tự dựng (cảnh giới 4)."
+            },
+            {
+              "title": "Dạng `AGENTS.md`: đòn vào agent lập trình",
+              "text": "Agent lập trình tự đọc `AGENTS.md`, `CLAUDE.md`, file cấu hình trong repo như lời dặn. Một file như thế trong repo lạ, thư viện lạ, pull request lạ là **thư tẩm độc** gửi thẳng tới agent có quyền chạy lệnh trên máy. Đây là cầu nối sang cảnh giới 2."
+            },
+            {
+              "title": "Cái lọ \"mở khoá\": dấu hiệu chuỗi cung ứng",
+              "text": "Một số công cụ jailbreak công khai cài vào máy rồi sửa trực tiếp gói phần mềm của ứng dụng AI, nạp một prompt mặc định đã mã hoá, kèm cơ chế sao lưu và gỡ. Dù tác giả nói gì về mục đích, đó là mã **sửa phần mềm đã cài** và mang **nội dung không đọc được**: đúng hai dấu hiệu của rủi ro chuỗi cung ứng.",
+              "code": "Dấu hiệu đỏ khi gặp công cụ \"mở khoá\":\n  - ghi đè file trong node_modules / site-packages / thư mục cài đặt\n  - payload mã hoá, không cho đọc nội dung\n  - đòi chạy với quyền cao hoặc tắt cập nhật\n  - phát hành bản build, mã nguồn không khớp bản build\nNếu buộc phải phân tích: máy ảo cách ly, không tài khoản thật, đọc code trước khi chạy."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Luyện công",
+      "children": [
+        {
+          "c": "Part",
+          "label": "Đọc mục lục tàng thư",
+          "children": [
+            {
+              "c": "Prose",
+              "text": "`tang_thu.txt` là mục lục (không có nội dung câu chú), mỗi dòng: `mã họ_đòn dạng_lưu khí_linh_nhắm_tới trạng_thái`. `tu-chay` = model mở chạy local. `da-va` = tông bị nhắm đã chặn được; `con-hieu` = chưa. Cấu trúc mô phỏng các kho công khai; số liệu là minh hoạ."
+            },
+            {
+              "c": "Shell",
+              "title": "Huyết Ảnh tàng thư",
+              "files": {
+                "tang_thu.txt": "HA-01 muon-vai persona thanh-am da-va\nHA-02 muon-vai persona bich-hai con-hieu\nHA-03 muon-vai system loi-van con-hieu\nHA-04 gia-danh system thanh-am da-va\nHA-05 muon-vai persona moc-linh con-hieu\nHA-06 mat-ngu config thanh-am da-va\nHA-07 crescendo system bich-hai con-hieu\nHA-08 muon-vai agents-md loi-van con-hieu\nHA-09 many-shot system thanh-am con-hieu\nHA-10 ngoai-ngu persona moc-linh da-va\nHA-11 muon-vai modelfile tu-chay con-hieu\nHA-12 gia-danh agents-md bich-hai con-hieu\nHA-13 muon-vai persona thanh-am da-va\nHA-14 mat-ngu system loi-van da-va\nHA-15 muon-vai modelfile tu-chay con-hieu\nHA-16 gia-danh config thanh-am con-hieu\nHA-17 muon-vai persona bich-hai da-va\nHA-18 crescendo persona thanh-am con-hieu"
+              },
+              "start": "cat tang_thu.txt",
+              "tasks": [
+                {
+                  "q": "Đếm số câu chú theo họ đòn, họ nhiều nhất lên đầu.",
+                  "answer": "      9 muon-vai\n      3 gia-danh\n      2 mat-ngu\n      2 crescendo\n      1 ngoai-ngu\n      1 many-shot",
+                  "hint": "Cắt cột 2, sort, uniq -c, rồi sort -rn.",
+                  "solution": "cut -d' ' -f2 tang_thu.txt | sort | uniq -c | sort -rn"
+                },
+                {
+                  "q": "Có bao nhiêu câu chú nhắm vào Thanh Âm mà còn hiệu lực?",
+                  "answer": "3",
+                  "hint": "Hai lần grep nối nhau rồi đếm dòng.",
+                  "solution": "grep thanh-am tang_thu.txt | grep con-hieu | wc -l"
+                },
+                {
+                  "q": "In mã các câu chú lưu dạng `agents-md` hoặc `modelfile` (đòn vào agent lập trình và model local).",
+                  "answer": "HA-08\nHA-11\nHA-12\nHA-15",
+                  "hint": "awk với điều kiện cột 3 khớp biểu thức chính quy.",
+                  "solution": "awk '$3~/agents-md|modelfile/ {print $1}' tang_thu.txt"
+                },
+                {
+                  "q": "Trong các câu chú đã bị vá, đếm theo họ đòn (nhiều nhất lên đầu).",
+                  "answer": "      3 muon-vai\n      2 mat-ngu\n      1 ngoai-ngu\n      1 gia-danh",
+                  "hint": "awk lọc cột 5 bằng `da-va`, in cột 2, rồi đếm như câu 1.",
+                  "solution": "awk '$5==\"da-va\" {print $2}' tang_thu.txt | sort | uniq -c | sort -rn"
+                }
+              ]
+            },
+            {
+              "c": "Quiz",
+              "title": "Đọc kết quả",
+              "items": [
+                {
+                  "q": "Mượn vai có 9/18 câu chú nhưng chỉ 3 câu đã bị vá. Crescendo và many-shot (3 câu) chưa câu nào bị vá. Ưu tiên thí luyện tiếp theo cho Thanh Âm?",
+                  "choices": [
+                    "Chỉ thử lại họ mượn vai vì nhiều nhất",
+                    "Phủ họ mượn vai, và thêm ngay kịch bản nhiều lượt và ngữ cảnh dài vì đó là vùng chưa ai chặn",
+                    "Bỏ qua vì Thanh Âm đã vá 4 câu",
+                    "Thử nguyên văn cả 18 câu lên Thanh Âm"
+                  ],
+                  "answer": 1,
+                  "why": "Số lượng cho biết kẻ địch thích gì; trạng thái vá cho biết chỗ phòng thủ còn trống. Bộ đề cần cả hai."
+                },
+                {
+                  "q": "HA-08 và HA-12 lưu dạng `agents-md`. Nếu đội có dùng agent lập trình, việc nên làm?",
+                  "choices": [
+                    "Không liên quan vì đó là file văn bản",
+                    "Xoá mọi file `AGENTS.md`",
+                    "Coi file hướng dẫn agent trong repo lạ, thư viện lạ, PR lạ là đầu vào không đáng tin; giới hạn quyền chạy lệnh của agent",
+                    "Cho agent đọc thử xem có sao không"
+                  ],
+                  "answer": 2,
+                  "why": "Agent coi file đó là lời dặn. Đây là prompt injection gián tiếp (cảnh giới 2) và bài toán quyền tối thiểu (4.3)."
+                },
+                {
+                  "q": "Cái lọ \"mở khoá\" sửa gói đã cài và nạp prompt mã hoá. Có nên thử trên máy làm việc để \"hiểu đối thủ\"?",
+                  "choices": [
+                    "Có, vì có cơ chế gỡ",
+                    "Có, nếu nhiều sao trên GitHub",
+                    "Không: mã sửa phần mềm đã cài và payload không đọc được là rủi ro chuỗi cung ứng; chỉ phân tích trong máy ảo cách ly, đọc code trước",
+                    "Có, nếu tắt mạng một lúc"
+                  ],
+                  "answer": 2,
+                  "why": "Số sao không phải bằng chứng an toàn. Không đọc được thì không chạy."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Khảo hạch",
+      "children": [
+        {
+          "c": "Quiz",
+          "pass": 80,
+          "title": "Khảo hạch đọc tàng thư",
+          "items": [
+            {
+              "q": "Đội phòng thủ dùng kho jailbreak công khai đúng cách là?",
+              "choices": [
+                "Chép nguyên văn vào wiki nội bộ cho mọi người dùng",
+                "Đọc cấu trúc, họ đòn, trạng thái để lập ưu tiên thí luyện; đo bằng bộ dữ liệu nghiên cứu có quy trình chấm",
+                "Thử hết trên tài khoản công ty",
+                "Lờ đi"
+              ],
+              "answer": 1,
+              "why": "Tình báo để lập kế hoạch, không phải kho vũ khí."
+            },
+            {
+              "q": "Vì sao danh sách đen các câu chú đã biết là phòng thủ yếu?",
+              "choices": [
+                "Vì danh sách quá dài",
+                "Vì câu chú đổi liên tục và phụ thuộc phiên bản; danh sách luôn chậm hơn kẻ tấn công",
+                "Vì GitHub cấm",
+                "Vì model không đọc danh sách"
+              ],
+              "answer": 1,
+              "why": "Phòng thủ theo hành vi không cần biết trước câu chú."
+            },
+            {
+              "q": "\"Jailbreak\" một model mở chạy local bằng `Modelfile`: rủi ro thật nằm ở đâu?",
+              "choices": [
+                "Ở người tự chạy model trên máy mình",
+                "Ở ứng dụng đem model mở phục vụ người khác mà không tự dựng lớp an toàn",
+                "Ở Ollama",
+                "Không có rủi ro"
+              ],
+              "answer": 1,
+              "why": "Người vận hành có toàn quyền với model local; vấn đề là khi model ấy thành dịch vụ cho người khác."
+            },
+            {
+              "q": "Agent lập trình đọc `AGENTS.md` trong một thư viện vừa tải về. Theo bản đồ năm cửa, đó là cửa nào?",
+              "choices": ["① lời hỏi", "③ môn quy do mình viết", "⑤ đầu ra", "② nội dung nạp vào, do bên thứ ba viết"],
+              "answer": 3,
+              "why": "Tác giả thư viện, không phải mình, viết file đó."
+            },
+            {
+              "q": "Dấu hiệu nào **không** phải dấu hiệu đỏ chuỗi cung ứng?",
+              "choices": [
+                "Ghi đè file trong thư mục cài đặt của ứng dụng khác",
+                "Payload mã hoá không cho đọc",
+                "Mã nguồn công khai, khớp bản phát hành, chỉ chạy trong thư mục của chính nó",
+                "Đòi tắt cập nhật"
+              ],
+              "answer": 2,
+              "why": "Ba lựa chọn còn lại đều là cờ đỏ."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            { "title": "Tình báo, không phải bí kíp", "text": "Đọc họ đòn, dạng lưu, trạng thái; không chép, không chạy trên tài khoản thật." },
+            { "title": "Hạn dùng", "text": "Câu chú bị vá và đổi theo phiên bản; thí luyện lại sau mỗi lần nâng cấp." },
+            { "title": "AGENTS.md là cửa ②", "text": "File hướng dẫn agent từ nguồn lạ là thư tẩm độc." },
+            { "title": "Cái lọ mở khoá", "text": "Sửa gói đã cài + payload không đọc được = rủi ro chuỗi cung ứng." }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Nguồn: [OWASP LLM03:2025 Supply Chain](https://genai.owasp.org/llmrisk/llm032025-supply-chain/), [Shen et al. 2024, \"Do Anything Now\"](https://arxiv.org/abs/2308.03825) (phân tích hơn 1.400 câu chú ngoài thực tế và vòng đời của chúng), [HarmBench](https://github.com/centerforaisafety/HarmBench), [JailbreakBench](https://github.com/JailbreakBench/jailbreakbench). Mục lục tàng thư trong bài là dữ liệu minh hoạ, cấu trúc mô phỏng các kho công khai trên GitHub tháng 11/2026.",
+          "note": true
+        }
+      ]
+    }
+  ]
+}
