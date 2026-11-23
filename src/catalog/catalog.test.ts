@@ -53,6 +53,19 @@ test('Diagram edges and Matrix cells must reference declared ids', () => {
   assert.deepEqual(!r.ok && r.errors, ['body[0].edges[0]: unknown node "b"', 'body[1].cells[1]: "a → z" not in rows/cols']);
 });
 
+test('Card, Facts, Checklist: valid shapes pass, missing fields are path-based errors', () => {
+  const ok = validatePage({
+    title: 'T',
+    body: [{ c: 'Card', id: 'k', title: 'K', sub: 's', open: false, children: [
+      { c: 'Facts', items: [{ label: 'File', value: '`a.php:1`' }] },
+      { c: 'Checklist', items: [{ text: 'x', done: true, detail: 'd' }, { text: 'y', done: false }] },
+    ] }],
+  });
+  assert.ok(ok.ok, JSON.stringify(ok));
+  const bad = validatePage({ title: 'T', body: [{ c: 'Card', title: 'K', children: [{ c: 'Checklist', items: [{ text: 'x' }] }] }] });
+  assert.ok(!bad.ok && bad.errors.some((e) => e.startsWith('body[0].children[0].items[0].done')), JSON.stringify(bad));
+});
+
 test('every template is a valid spec (templates must never drift from the catalog)', () => {
   const dir = join(import.meta.dirname, '../../templates');
   for (const f of readdirSync(dir)) {

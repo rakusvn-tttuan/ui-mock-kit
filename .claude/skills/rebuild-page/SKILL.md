@@ -17,7 +17,7 @@ Goal: same content, kit's unified look, **spec only** (no per-page code). Reuse 
 
 ## 2. Start from what exists
 
-`get_template()` (e.g. `bug-report`) and `list_catalog`. Map the outline top-down:
+`get_template()` (e.g. `bug-report`, `hanbai-investigation`) and `list_catalog`. Map the outline top-down:
 
 | Source pattern | Block |
 |---|---|
@@ -34,6 +34,10 @@ Goal: same content, kit's unified look, **spec only** (no per-page code). Reuse 
 | `<ol>` numbered steps / `<ul>` | `List{ordered}` / `List` |
 | screenshots + figcaption, zoom | `Gallery{items[src,tag,caption], phone?}` |
 | Q1…Qn with rationale | `Questions` |
+| collapsible card (`<details>` + title + muted sub line) | `Card{id,title,sub,open}` |
+| `<dl>` label → value block inside the body | `Facts` |
+| ☑ / ☐ checklist with a small detail line | `Checklist{items[text,done,detail]}` |
+| tabbed artifact (artifact-layout `al-tab`) | one `Section` per tab (TOC replaces the tab bar) |
 | groups of numbered questions / checklists under a heading | `Part{label}` + `List{ordered}` |
 | SVG box-and-arrow diagram (C4, dependency map) | `Diagram{width,height,nodes[x,y],edges[kind,label],groups,legend}` |
 | dependency / adjacency matrix (row → col counts) | `Matrix{rows,cols,cells:[r,c,total,highlighted],rings}` |
