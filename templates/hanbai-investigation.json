@@ -1,0 +1,134 @@
+{
+  "title": "<Màn hình / chức năng>: <hiện tượng chính trong một câu>",
+  "eyebrow": "<Ticket, ví dụ U00344> · <ID mục, ví dụ V-116> · Điều tra",
+  "summary": "<1–2 câu: lỗ hổng / lỗi gì, ai khai thác được, đã tái hiện chưa, sửa ở đâu>",
+  "meta": [
+    { "label": "Đối tượng", "value": "<ID> · <CWE-xx> · <đổi / không đổi spec>" },
+    { "label": "Môi trường", "value": "<server, ví dụ hnrv109>, ver.<x.y.z>" },
+    { "label": "PR", "value": "#<số>, base `<branch>`" },
+    { "label": "Ngày cập nhật", "value": "<YYYY-MM-DD>" }
+  ],
+  "toc": "Tổng quan",
+  "body": [
+    { "c": "Section", "id": "tai-lieu", "toc": "Tài liệu liên quan", "title": "Tài liệu liên quan", "children": [
+      { "c": "Card", "id": "tl-tai-lieu", "title": "Tài liệu", "sub": "<n> tài liệu", "children": [
+        { "c": "Table", "cols": ["Tài liệu", "Nội dung"], "rows": [
+          ["[Tài liệu chung <ticket>](https://<link>)", "Work request, danh sách mục"],
+          ["[Bảng danh sách đối tượng sửa, dòng <n>](https://<link>)", "Mô tả gốc <ID>"],
+          ["[Issue #<số>](https://<link>)", "<issue chung / issue con>"],
+          ["[PR #<số>](https://<link>)", "Bản sửa, base `<branch>`"],
+          ["[Whitebox](https://<link>)", "<kết quả whitebox>"],
+          ["[Thread Slack](https://<link>)", "Thread chính"]
+        ] }
+      ] }
+    ] },
+
+    { "c": "Section", "id": "dieu-tra", "toc": "① Điều tra", "title": "① Điều tra", "children": [
+      { "c": "Card", "id": "checklist-dieu-tra", "title": "Checklist điều tra", "sub": "<x>/<n> mục", "children": [
+        { "c": "Checklist", "items": [
+          { "text": "Đã cập nhật khả năng thay đổi spec / hành vi người dùng", "done": true, "detail": "Spec: <Có/Không> · hành vi người dùng: <Có/Không, giải thích> · [sheet](https://<link>) (cột <x>)" },
+          { "text": "Đã rà soát điều tra sơ bộ / nhận định ban đầu", "done": false, "detail": "<chưa rà soát — làm trước khi nhờ CDR>" }
+        ] }
+      ] },
+      { "c": "Card", "id": "tong-quan", "title": "Tổng quan", "sub": "Đối tượng, hiện tượng, mục đích", "children": [
+        { "c": "Facts", "items": [
+          { "label": "Đối tượng", "value": "<ID> · <CWE-xx> · <đổi / không đổi spec> · <hướng sửa ngắn>" },
+          { "label": "File", "value": "[<File>.php:<dòng>](https://github.com/<org>/<repo>/blob/<branch>/<path>#L<dòng>)" },
+          { "label": "Hiện tượng", "value": "<điều kiện → hàm nào trả gì → hậu quả, viết cho người không đọc code>" },
+          { "label": "Mục đích", "value": "<hành vi mong muốn sau khi sửa>" }
+        ] }
+      ] },
+      { "c": "Card", "id": "dieu-kien", "title": "Điều kiện khai thác", "sub": "Cần gì, không cần gì", "children": [
+        { "c": "Table", "cols": ["Điều kiện", "Cần"], "rows": [
+          ["<đăng nhập, quyền tối thiểu>", { "t": "Cần", "badge": true, "tone": "danger" }],
+          ["Quyền quản lý", { "t": "Không cần", "badge": true, "tone": "success" }],
+          ["<quyền trên dữ liệu bị đọc / sửa>", { "t": "Không cần", "badge": true, "tone": "success" }]
+        ] }
+      ] },
+      { "c": "Card", "id": "flow", "title": "Flow hiện tại", "sub": "Các đường vào cùng một chỗ lỗi; phần lỗi tô đỏ", "children": [
+        { "c": "Diagram", "width": 720, "height": 300,
+          "nodes": [
+            { "id": "in", "x": 130, "y": 60, "label": "<Màn hình / request>" },
+            { "id": "bad", "x": 130, "y": 160, "label": "<Request sửa tay>", "style": "ext" },
+            { "id": "v", "x": 400, "y": 60, "label": "<Validator / Dxo>" },
+            { "id": "f", "x": 400, "y": 160, "label": "<Hàm lỗi>", "style": "hub" },
+            { "id": "s", "x": 400, "y": 250, "label": "<Nơi dùng giá trị (SQL, file…)>" }
+          ],
+          "edges": [
+            { "from": "in", "to": "v" },
+            { "from": "bad", "to": "in", "kind": "bad" },
+            { "from": "v", "to": "f", "label": "giữ nguyên giá trị" },
+            { "from": "f", "to": "s", "kind": "bad", "label": "nối thẳng" }
+          ],
+          "legend": [{ "label": "Đường lỗi", "edge": "bad" }],
+          "caption": "<thay bằng flow thật; mỗi node một hàm / màn hình>" }
+      ] },
+      { "c": "Card", "id": "nguyen-nhan", "title": "Nguyên nhân", "sub": "<một dòng tóm tắt>", "children": [
+        { "c": "Code", "file": "<path>/<File>.php:<dòng>", "code": "<đoạn code gây lỗi>   // <ghi chú vì sao lỗi>" },
+        { "c": "List", "items": ["<giải thích 1>", "<giải thích 2>"] }
+      ] },
+      { "c": "Card", "id": "pham-vi", "title": "Phạm vi điều tra", "sub": "Đối tượng sửa, hồi quy, ngoài phạm vi", "children": [
+        { "c": "Table", "cols": ["#", "Màn hình / chức năng", "Ảnh hưởng", "Hành vi hiện tại", "Sau khi sửa"], "rows": [
+          [{ "t": "Nhóm 1 — Đối tượng sửa", "span": 5 }],
+          ["1", "<màn hình (`đường dẫn`)>", "<giá trị từ request / DB>", { "t": "<đã tái hiện>", "tone": "danger" }, "<sau khi sửa>"],
+          [{ "t": "Nhóm 2 — Luồng cần kiểm hồi quy", "span": 5 }],
+          ["2", "<luồng hợp lệ>", "<đã kiểm …>", { "t": "Không bị", "tone": "success" }, "Không đổi"],
+          [{ "t": "Nhóm 3 — Liên quan, ngoài phạm vi", "span": 5 }],
+          ["3", "<nhánh liên quan>", "—", "<chưa xét>", "Không sửa trong <ID>"]
+        ] }
+      ] },
+      { "c": "Card", "id": "tai-hien", "title": "Kết quả tái hiện", "sub": "<server>, trước khi sửa, <HH:MM–HH:MM> JST", "children": [
+        { "c": "Callout", "tone": "danger", "title": "Rủi ro thật", "text": "<user nào, thao tác gì, thấy gì → hậu quả của <ID>>" },
+        { "c": "Gallery", "items": [{ "src": "/placeholder.svg", "tag": "Trước", "caption": "<chú thích GIF; thay src bằng file trong public/tasks/<id>/>" }] },
+        { "c": "List", "items": ["**0:00** <bước>", "**0:20** <bước> → <kết quả>"] },
+        { "c": "Prose", "note": true, "text": "Dữ liệu: <DB, nhóm, item, record, user dùng để tái hiện>" }
+      ] },
+      { "c": "Card", "id": "phuong-an", "title": "Phương án sửa", "sub": "<đã chốt / đang cân nhắc>, sửa <n> chỗ", "children": [
+        { "c": "List", "items": ["<phương án chọn: `code`> — <giữ gì, chặn gì>", "Không chọn <phương án khác>: <lý do>"] },
+        { "c": "Part", "label": "Tiền lệ trong hệ thống", "children": [
+          { "c": "List", "items": ["<chỗ đã xử lý tương tự: `File.php:<dòng>`>"] }
+        ] }
+      ] }
+    ] },
+
+    { "c": "Section", "id": "sua", "toc": "② Sửa và kiểm tra", "title": "② Sửa và kiểm tra", "children": [
+      { "c": "Card", "id": "checklist-sua", "title": "Checklist sửa", "sub": "<x>/<n> mục", "children": [
+        { "c": "Checklist", "items": [
+          { "text": "Đã bổ sung quan điểm test", "done": false, "detail": "[Quan điểm test](#quan-diem-test)" },
+          { "text": "Đã xác nhận log warning PHP 8.5 trở lên trên server QA/DEV", "done": false, "detail": "<server, file log, khoảng thời gian>" },
+          { "text": "Đã chạy PHPUnit / whitebox", "done": false, "detail": "<số case, kết quả>" }
+        ] }
+      ] },
+      { "c": "Card", "id": "thay-doi", "title": "Thay đổi", "sub": "PR #<số>, base `<branch>`", "children": [
+        { "c": "Code", "file": "<path>/<File>.php:<dòng>", "del": [1], "add": [2], "code": "<dòng cũ>\n<dòng mới>" },
+        { "c": "List", "items": ["`<File>.php:<dòng>`: <thay đổi>", "Test mới `<TestClass>` (<n> case): <cách test>"] }
+      ] },
+      { "c": "Card", "id": "quan-diem-test", "title": "Quan điểm test", "sub": "Giống PR #<số>", "children": [
+        { "c": "List", "items": ["<thao tác hợp lệ> → <như trước>", "<thao tác tấn công> → <không lỗi, bị chặn>"] },
+        { "c": "Gallery", "items": [{ "src": "/placeholder.svg", "tag": "Sau", "caption": "<sau khi sửa: …>" }] }
+      ] }
+    ] },
+
+    { "c": "Section", "id": "bb-test", "toc": "BB test result", "title": "BB test result", "children": [
+      { "c": "Card", "id": "bb-tong-hop", "title": "Tổng hợp", "sub": "<n>/<n> OK, <server>", "children": [
+        { "c": "Table", "cols": [{ "label": "Case", "mono": true }, "Nội dung", "Bản code", "Kết quả"], "rows": [
+          ["1", "<tái hiện trước khi sửa>", "Chưa sửa", { "t": "OK", "badge": true, "tone": "success" }],
+          ["2", "<chặn tấn công sau khi sửa>", "Đã sửa", { "t": "OK", "badge": true, "tone": "success" }]
+        ] },
+        { "c": "Prose", "note": true, "text": "Bỏ section này nếu chưa chạy BB test. Evidence: <thư mục / link>" }
+      ] }
+    ] },
+
+    { "c": "Section", "id": "qa", "toc": "Q&A", "title": "Q&A", "children": [
+      { "c": "Card", "id": "qa-dieu-tra", "title": "Hỏi đáp", "sub": "<n> câu", "children": [
+        { "c": "Table", "cols": [{ "label": "#", "mono": true }, "Câu hỏi", "Kết quả"], "rows": [
+          ["1", "Vì sao sửa ở `<hàm>` mà không sửa ở `<chỗ khác>`?", "<lý do>"],
+          ["2", "Có đổi hành vi với người dùng thường không?", "<trả lời>"]
+        ] }
+      ] },
+      { "c": "Card", "id": "xac-nhan", "title": "Cần xác nhận", "sub": "Với reviewer / PO", "children": [
+        { "c": "Questions", "items": [{ "id": "Q1", "q": "<câu hỏi>", "why": "<vì sao cần hỏi>" }] }
+      ] }
+    ] }
+  ]
+}

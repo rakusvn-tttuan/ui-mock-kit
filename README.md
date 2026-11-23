@@ -127,10 +127,10 @@ Các block có cùng `source` sẽ dùng chung state: lọc, chọn dòng, thêm
 
 Trang không có `data` sẽ được hiển thị như một tài liệu và build ra **HTML thuần, không có bundle JS** (không hydrate; tính năng phóng to ảnh dùng một đoạn script inline nhỏ trong layout). Ví dụ F00297: khoảng 79 KB HTML, 0 KB JS. Các block dành cho loại trang này:
 
-- `Section`, `Ticket`, `Part`: khung chứa, có thể lồng nhau.
-- `Prose`, `Callout`, `Cards`, `Table`, `Code`, `List`, `Gallery`, `Questions`: nội dung.
+- `Section`, `Ticket`, `Part`, `Card` (thẻ thu gọn được, chạy không cần JS): khung chứa, có thể lồng nhau.
+- `Prose`, `Callout`, `Cards`, `Table`, `Code`, `List`, `Gallery`, `Questions`, `Facts` (nhãn → giá trị), `Checklist` (mục đã xong / chưa xong): nội dung.
 
-Khai báo `toc` trên page và trên Section/Ticket thì kit tự sinh mục lục bên trái. Text hỗ trợ `` `code` ``, `**đậm**`, `[link](#anchor)`. Ví dụ đầy đủ: [`tasks/F00297.json`](tasks/F00297.json), dựng lại từ một artifact báo cáo bug. Spec khung tương ứng: [`templates/bug-report.json`](templates/bug-report.json).
+Khai báo `toc` trên page và trên Section/Ticket thì kit tự sinh mục lục bên trái. Text hỗ trợ `` `code` ``, `**đậm**`, `[link](#anchor)`. Ví dụ đầy đủ: [`tasks/F00297.json`](tasks/F00297.json), dựng lại từ một artifact báo cáo bug. Spec khung tương ứng: [`templates/bug-report.json`](templates/bug-report.json). Report điều tra / sửa một mục của hanbai (Tài liệu liên quan → ① Điều tra → ② Sửa và kiểm tra → BB test → Q&A, như các artifact U00344 V-xxx): [`templates/hanbai-investigation.json`](templates/hanbai-investigation.json).
 
 ## Skills (bài học tương tác)
 
@@ -195,7 +195,7 @@ src/
   catalog/   Zod schema + validate + chữ ký rút gọn   ← hợp đồng với Claude
   ui/        primitive stateless (Button, Card, Field, Badge, Value, Text, ToneText)
   stores/    nanostores: source (rows/filter/selection), page state
-  blocks/    container: Grid, Section, Ticket, Part · nội dung: Prose, Callout, Cards, Table, Code, List, Gallery, Questions
+  blocks/    container: Grid, Section, Ticket, Part, Card · nội dung: Prose, Callout, Cards, Table, Code, List, Gallery, Questions, Facts, Checklist
              · data: StatCards, FilterBar, DataTable, DetailPanel, Form
   renderer/  spec → component (BlockNode), StateBar, loader lúc build
   layouts/ pages/   header (eyebrow, meta), mục lục bên trái
