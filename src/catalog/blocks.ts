@@ -38,6 +38,12 @@ export const blocks = {
     doc: 'Labeled sub-part inside a Ticket/Section (small uppercase label)',
     props: z.object({ id: z.string().optional(), label: z.string(), children }),
   },
+  Card: {
+    doc: 'Collapsible card (h3 title + optional sub line), open unless open=false; works without JS; id makes it linkable',
+    props: z.object({
+      id: z.string().optional(), title: z.string(), sub: z.string().optional(), open: z.boolean().optional(), children,
+    }),
+  },
 
   // ── content ─────────────────────────────────────────────────────────────
   Prose: {
@@ -122,6 +128,16 @@ export const blocks = {
   Questions: {
     doc: 'Numbered questions to confirm, each with an optional rationale',
     props: z.object({ items: z.array(z.object({ id: z.string(), q: z.string(), why: z.string().optional() })).min(1) }),
+  },
+  Facts: {
+    doc: 'Label → value pairs (overview: target, file, symptom, goal)',
+    props: z.object({ items: z.array(z.object({ label: z.string(), value: z.string() })).min(1) }),
+  },
+  Checklist: {
+    doc: 'Checklist: each item done or not, with an optional detail line (where it was checked, links)',
+    props: z.object({
+      items: z.array(z.object({ text: z.string(), done: z.boolean(), detail: z.string().optional() })).min(1),
+    }),
   },
 
   // ── learning: walkthroughs (static) and practice (interactive) ───────────
