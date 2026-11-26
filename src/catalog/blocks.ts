@@ -10,6 +10,9 @@ const col = z.object({ key: z.string(), label: z.string(), format: format.option
 const text = z.union([z.string(), z.array(z.string())]).describe('string|string[]');
 const children = z.array(z.unknown()).min(1).describe('Block[]');
 const toc = z.string().optional().describe('label in the side table of contents');
+const tools = z.array(z.enum(['search', 'sort', 'filter', 'columns'])).min(1).optional()
+  .describe('table tools: search box, sortable headers (Shift+click = secondary sort), per-column value filters, column picker');
+const hide = z.array(z.string()).optional().describe('labels of columns hidden at first (needs the columns tool)');
 const cell = z.union([
   z.string(),
   z.object({ t: z.string(), tone: tone.optional(), badge: z.boolean().optional(), mono: z.boolean().optional(), span: z.number().int().min(2).optional() }),
@@ -66,10 +69,13 @@ export const blocks = {
     props: z.object({ items: z.array(z.object({ title: z.string(), text: z.string() })).min(1) }),
   },
   Table: {
-    doc: 'Static table; cell = text or {t, tone?, badge?, mono?, span?}',
+    // Tools need JS: a page hydrates only when one of its tables asks for them.
+    interactive: (props: { tools?: unknown }) => Array.isArray(props.tools),
+    doc: 'Table; cell = text or {t, tone?, badge?, mono?, span?}. tools make it sortable / filterable (long lists); no span with tools',
     props: z.object({
       cols: z.array(z.union([z.string(), z.object({ label: z.string(), mono: z.boolean().optional() })])).min(1),
       rows: z.array(z.array(cell)).min(1),
+      tools, hide,
     }),
   },
   Code: {
@@ -126,8 +132,20 @@ export const blocks = {
     }),
   },
   Questions: {
-    doc: 'Numbered questions to confirm, each with an optional rationale',
-    props: z.object({ items: z.array(z.object({ id: z.string(), q: z.string(), why: z.string().optional() })).min(1) }),
+    doc: 'Numbered questions to confirm: rationale (why), proposed answer (rec) and the settled answer once there is one',
+    props: z.object({
+      items: z.array(z.object({
+        id: z.string(), q: z.string(), why: z.string().optional(), rec: z.string().optional(), answer: z.string().optional(),
+      })).min(1),
+    }),
+  },
+  Bars: {
+    doc: 'Horizontal bars comparing counts (rows per group); bars scale to the largest value unless max is given',
+    props: z.object({
+      title: z.string().optional(),
+      items: z.array(z.object({ label: z.string(), value: z.number().min(0), tone: tone.optional() })).min(1),
+      max: z.number().positive().optional(),
+    }),
   },
   Facts: {
     doc: 'Label → value pairs (overview: target, file, symptom, goal)',
@@ -300,8 +318,8 @@ export const blocks = {
     }),
   },
   DataTable: {
-    doc: 'Table of a source rows (filtered); click a row to select it',
-    props: z.object({ source: z.string(), title: z.string().optional(), cols: z.array(col).min(1) }),
+    doc: 'Table of a source rows (filtered); click a row to select it; tools add search / sort / filters / column picker',
+    props: z.object({ source: z.string(), title: z.string().optional(), cols: z.array(col).min(1), tools, hide }),
   },
   DetailPanel: {
     doc: 'Shows fields of the selected row of a source',
@@ -330,8 +348,14 @@ export type Cell = z.infer<typeof cell>;
 
 export const blockNames = Object.keys(blocks) as BlockName[];
 
-/** Blocks that need JS in the browser: a page using one hydrates even without data sources. */
-export const interactiveBlocks = new Set(blockNames.filter((n) => 'interactive' in blocks[n]));
+/**
+ * True when a block needs JS in the browser: a page using one hydrates even without data sources.
+ * `interactive` is true, or a test on the node's props (a Table is only interactive with tools).
+ */
+export function isInteractive(node: { c: string } & Record<string, unknown>): boolean {
+  const flag = (blocks[node.c as BlockName] as { interactive?: boolean | ((props: Record<string, unknown>) => boolean) } | undefined)?.interactive;
+  return typeof flag === 'function' ? flag(node) : flag === true;
+}
 
 /** Anchor id of a node, used by the block itself and by the table of contents. */
 export function anchorOf(node: { c: string; id?: unknown; ref?: unknown }): string | undefined {

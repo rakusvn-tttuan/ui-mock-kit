@@ -1,7 +1,7 @@
 // Page spec = meta + data sources + a tree of blocks. Validation returns short, path-based
 // errors ("body[1].cols: ...") so Claude can fix a spec without re-reading the catalog.
 import { z } from 'zod';
-import { anchorOf, blocks, blockNames, interactiveBlocks, type BlockName, type PropsOf } from './blocks.ts';
+import { anchorOf, blocks, blockNames, isInteractive, type BlockName, type PropsOf } from './blocks.ts';
 
 const row = z.record(z.string(), z.unknown());
 
@@ -11,6 +11,8 @@ export const pageSchema = z.object({
   eyebrow: z.string().optional(),
   meta: z.array(z.object({ label: z.string(), value: z.string() })).optional(),
   toc: z.string().optional(),
+  /** tabs = every top-level Section is a tab of a sticky bar (with contents, open/close all, theme); default = one long page with a side TOC. */
+  layout: z.enum(['doc', 'tabs']).optional(),
   data: z.record(z.string(), z.union([z.string(), z.array(row)])).default({}),
   /** Sources whose added rows are saved to Postgres (when the deployment has DATABASE_URL). */
   persist: z.array(z.string()).optional(),
@@ -31,8 +33,20 @@ export function validatePage(input: unknown): Validation {
   const sources = new Set(Object.keys(meta.data.data));
   meta.data.persist?.forEach((s, i) => sources.has(s) || errors.push(`persist[${i}]: unknown source "${s}" (declare it in data)`));
   meta.data.body.forEach((n, i) => validateNode(n, `body[${i}]`, sources, errors));
+  if (meta.data.layout === 'tabs') {
+    meta.data.body.forEach((n, i) => {
+      const node = n as { c?: string; id?: unknown };
+      if (node?.c !== 'Section' || typeof node.id !== 'string') errors.push(`body[${i}]: tabs layout needs a Section with an id here (each top-level block is one tab)`);
+    });
+  }
 
   return errors.length ? { ok: false, errors } : { ok: true, page: meta.data as PageSpec };
+}
+
+/** Tabs of a `layout: "tabs"` page: one per top-level Section, labelled by its toc (or title). Empty for other layouts. */
+export function tabsOf(page: PageSpec): { href: string; label: string }[] {
+  if (page.layout !== 'tabs') return [];
+  return page.body.map((n) => ({ href: `#${n.id}`, label: String(n.toc ?? n.title) }));
 }
 
 /** Side table of contents: page header + top-level blocks with `toc`; a new group starts when the block type changes. */
@@ -47,6 +61,13 @@ export function tocOf(page: PageSpec): TocEntry[] {
     entries.push({ href: `#${href}`, tag: node.c === 'Ticket' ? String(node.ref) : '—', label: node.toc, group, kind: node.c });
   }
   return entries.map(({ kind: _, ...e }) => e);
+}
+
+/** Errors of one block (and its children) on its own, e.g. while editing it in the catalog playground. */
+export function validateBlock(node: unknown, sources: string[] = []): string[] {
+  const errors: string[] = [];
+  validateNode(node, 'block', new Set(sources), errors);
+  return errors;
 }
 
 function validateNode(node: unknown, path: string, sources: Set<string>, errors: string[]): void {
@@ -75,6 +96,16 @@ const crossChecks: Partial<Record<BlockName, (props: any) => string[]>> = {
     return (p.edges ?? []).flatMap((e, i) =>
       [e.from, e.to].filter((id) => !ids.has(id)).map((id) => `edges[${i}]: unknown node "${id}"`));
   },
+  Table: (p: PropsOf<'Table'>) => [
+    ...unknownColumns(p.hide, p.cols.map((c) => (typeof c === 'string' ? c : c.label))),
+    ...(p.hide && !p.tools?.includes('columns') ? ['hide: needs "columns" in tools (the reader could not show them again)'] : []),
+    ...(p.tools ? p.rows.flatMap((row, r) => (row.some((cell) => typeof cell === 'object' && cell.span) ? [`rows[${r}]: span cannot be used with tools`] : [])) : []),
+    ...(p.tools ? p.rows.flatMap((row, r) => (row.length === p.cols.length ? [] : [`rows[${r}]: ${row.length} cells but ${p.cols.length} cols (tools need full rows)`])) : []),
+  ],
+  DataTable: (p: PropsOf<'DataTable'>) => [
+    ...unknownColumns(p.hide, p.cols.map((c) => c.label)),
+    ...(p.hide && !p.tools?.includes('columns') ? ['hide: needs "columns" in tools (the reader could not show them again)'] : []),
+  ],
   Matrix: (p: PropsOf<'Matrix'>) =>
     p.cells.flatMap(([r, c], i) => (p.rows.includes(r) && p.cols.includes(c) ? [] : [`cells[${i}]: "${r} → ${c}" not in rows/cols`])),
   Quiz: (p: PropsOf<'Quiz'>) =>
@@ -142,6 +173,10 @@ const crossChecks: Partial<Record<BlockName, (props: any) => string[]>> = {
     p.log ? p.series.flatMap((s, i) => (s.points.some(([, y]) => y <= 0) ? [`series[${i}]: log scale needs y > 0`] : [])) : [],
 };
 
+function unknownColumns(hide: string[] | undefined, labels: string[]): string[] {
+  return (hide ?? []).flatMap((h, i) => (labels.includes(h) ? [] : [`hide[${i}]: no column labelled "${h}"`]));
+}
+
 /** Items are keyed by id in practice blocks, so ids must be unique. */
 function duplicateIds(items: { id: string }[]): string[] {
   const seen = new Set<string>();
@@ -150,7 +185,7 @@ function duplicateIds(items: { id: string }[]): string[] {
 
 /** True when any block of the tree needs JS (data-bound pages hydrate anyway). */
 export function usesInteractive(nodes: Node[]): boolean {
-  return nodes.some((n) => interactiveBlocks.has(n.c) || (Array.isArray(n.children) && usesInteractive(n.children)));
+  return nodes.some((n) => isInteractive(n) || (Array.isArray(n.children) && usesInteractive(n.children)));
 }
 
 /** True when the tree has a Quiz with a pass mark, i.e. the page can mark its lesson as passed. */

@@ -1,38 +1,30 @@
 <script lang="ts">
   import Card from '../ui/Card.svelte';
+  import DataGrid from '../ui/DataGrid.svelte';
   import Value from '../ui/Value.svelte';
+  import { format } from '../lib/format.ts';
   import { useSource } from '../stores/page.ts';
+  import type { SortValue } from '../lib/tablekit.ts';
   import type { PropsOf } from '../catalog/index.ts';
 
-  let { source, title, cols }: PropsOf<'DataTable'> = $props();
+  let { source, title, cols, tools, hide }: PropsOf<'DataTable'> = $props();
 
   const { visible, selected, select } = useSource(source);
+  // Search and filters match what is shown ("1.200.000 ₫"); sorting uses the raw value behind it.
+  const texts = $derived($visible.map((row) => cols.map((c) => format(row[c.key], c.format))));
+  const raw = $derived($visible.map((row) => cols.map((c) => row[c.key] as SortValue)));
 </script>
 
 <Card {title}>
   {#if $visible.length}
-    <div class="scroll">
-      <table>
-        <thead><tr>{#each cols as c (c.key)}<th>{c.label}</th>{/each}</tr></thead>
-        <tbody>
-          {#each $visible as row, i (i)}
-            <tr class:active={$selected === row} onclick={() => select(row)}>
-              {#each cols as c (c.key)}<td><Value value={row[c.key]} as={c.format} /></td>{/each}
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    </div>
+    <DataGrid
+      heads={cols} {texts} sortValues={raw} {tools} {hide} compact
+      active={$selected ? $visible.indexOf($selected) : -1}
+      onrow={(r) => select($visible[r])}
+    >
+      {#snippet cell(r, c)}<Value value={$visible[r]?.[cols[c].key]} as={cols[c].format} />{/snippet}
+    </DataGrid>
   {:else}
     <p class="muted">Không có dữ liệu</p>
   {/if}
 </Card>
-
-<style>
-  .scroll { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-  th { text-align: left; color: var(--c-text-muted); font-weight: 500; }
-  th, td { padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--c-border); white-space: nowrap; }
-  tbody tr { cursor: pointer; }
-  tbody tr:hover, tr.active { background: var(--c-surface-2); }
-</style>

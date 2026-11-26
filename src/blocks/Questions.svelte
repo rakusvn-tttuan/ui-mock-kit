@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Badge from '../ui/Badge.svelte';
   import Text from '../ui/Text.svelte';
   import type { PropsOf } from '../catalog/index.ts';
 
@@ -12,6 +13,8 @@
       <div>
         <Text tag="p" text={item.q} />
         {#if item.why}<p class="why"><Text text={item.why} /></p>{/if}
+        {#if item.rec}<p class="rec"><b>Đề xuất:</b> <Text text={item.rec} /></p>{/if}
+        {#if item.answer}<p class="rec"><Badge tone="success" text="Đã chốt" /> <Text text={item.answer} /></p>{/if}
       </div>
     </div>
   {/each}
@@ -26,5 +29,7 @@
   }
   .id { font: 600 17px var(--font-mono); color: var(--c-primary); }
   .why { margin-top: 6px; font-size: 15px; color: var(--c-text-muted); }
+  .rec { margin-top: 6px; font-size: 15px; }
+  .rec b { color: var(--c-success); }
   @media (max-width: 520px) { .q { grid-template-columns: 1fr; gap: var(--s-1); } }
 </style>

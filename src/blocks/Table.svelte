@@ -1,38 +1,21 @@
 <script lang="ts">
   import Badge from '../ui/Badge.svelte';
+  import DataGrid from '../ui/DataGrid.svelte';
   import ToneText from '../ui/ToneText.svelte';
+  import { plainText } from '../lib/tablekit.ts';
   import type { Cell, PropsOf } from '../catalog/index.ts';
 
-  let { cols, rows }: PropsOf<'Table'> = $props();
+  let { cols, rows, tools, hide }: PropsOf<'Table'> = $props();
 
-  const heads = cols.map((c) => (typeof c === 'string' ? { label: c, mono: false } : { mono: false, ...c }));
+  const heads = cols.map((c) => (typeof c === 'string' ? { label: c } : c));
   const norm = (cell: Cell) => (typeof cell === 'string' ? { t: cell } : cell);
+  const cells = rows.map((row) => row.map(norm));
+  const texts = cells.map((row) => row.map((cell) => plainText(cell.t)));
 </script>
 
-<div class="scroll">
-  <table>
-    <thead><tr>{#each heads as h, i (i)}<th>{h.label}</th>{/each}</tr></thead>
-    <tbody>
-      {#each rows as row, r (r)}
-        <tr>
-          {#each row.map(norm) as cell, i (i)}
-            <td colspan={cell.span} class:mono={cell.mono ?? heads[i]?.mono}>
-              {#if cell.badge}<Badge tone={cell.tone} text={cell.t} />{:else}<ToneText tone={cell.tone} text={cell.t} strong={!!cell.tone} />{/if}
-            </td>
-          {/each}
-        </tr>
-      {/each}
-    </tbody>
-  </table>
-</div>
-
-<style>
-  .scroll { overflow-x: auto; border: 1px solid var(--c-border); border-radius: var(--radius-sm); background: var(--c-surface); }
-  table { width: 100%; border-collapse: collapse; font-size: 15px; }
-  th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--c-border); }
-  tr:last-child td { border-bottom: 0; }
-  th { background: var(--c-surface-2); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; }
-  /* identifiers stay on one line in cells; the table scrolls horizontally instead */
-  td :global(code) { white-space: nowrap; overflow-wrap: normal; }
-  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-</style>
+<DataGrid {heads} {texts} {tools} {hide} span={(r, c) => cells[r][c].span} mono={(r, c) => cells[r][c].mono}>
+  {#snippet cell(r, c)}
+    {@const item = cells[r][c]}
+    {#if item.badge}<Badge tone={item.tone} text={item.t} />{:else}<ToneText tone={item.tone} text={item.t} strong={!!item.tone} />{/if}
+  {/snippet}
+</DataGrid>

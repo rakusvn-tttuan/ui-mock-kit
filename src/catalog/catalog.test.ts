@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { catalogText, hasPassMark, signature, speakersOf, tocOf, usesInteractive, validatePage } from './index.ts';
+import {
+  blockGroups, blockNames, catalogText, examples, hasPassMark, signature, speakersOf, tabsOf, tocOf, usesInteractive, validateBlock, validatePage,
+} from './index.ts';
 
 const page = (body: unknown[], data: Record<string, unknown> = { orders: [] }) => ({ title: 'T', data, body });
 
@@ -32,7 +34,7 @@ test('unknown props are rejected (strict)', () => {
 test('compact signature', () => {
   assert.equal(
     signature('DataTable'),
-    'DataTable{source, title?, cols:{key, label, format?:Format}[]} — Table of a source rows (filtered); click a row to select it',
+    'DataTable{source, title?, cols:{key, label, format?:Format}[], tools?:(search|sort|filter|columns)[], hide?:string[]} — Table of a source rows (filtered); click a row to select it; tools add search / sort / filters / column picker',
   );
   assert.ok(signature('Table').includes('cols:(string|{label, mono?:boolean})[]'));
   assert.ok(catalogText().split('\n').length > 5);
@@ -143,4 +145,42 @@ test('speakersOf lists Dialogue speakers once, including inside containers', () 
     { c: 'Section', title: 'S', children: [{ c: 'Dialogue', lines: [{ who: 'A', text: 'z' }, { who: 'C', text: 'w' }] }] },
   ] });
   assert.ok(r.ok && JSON.stringify(speakersOf(r.page.body)) === '["A","B","C"]', JSON.stringify(r));
+});
+
+test('every block has a valid example and sits in exactly one playground group', () => {
+  for (const name of blockNames) {
+    const ex = examples[name];
+    assert.ok(ex, `${name}: no example in catalog/examples.ts`);
+    assert.equal(ex.node.c, name);
+    const r = validatePage({ title: 'T', data: ex.data ?? {}, body: [ex.node, ...(ex.with ?? [])] });
+    assert.ok(r.ok, `${name}: ${!r.ok && r.errors.join('; ')}`);
+  }
+  assert.deepEqual(blockGroups.flatMap((g) => g.blocks).sort(), [...blockNames].sort());
+});
+
+test('table tools: only a table with tools hydrates; hide and span are checked', () => {
+  const doc = (body: unknown[]) => ({ title: 'T', body });
+  const plain = validatePage(doc([{ c: 'Table', cols: ['A', 'B'], rows: [[{ t: 'x', span: 2 }]] }]));
+  assert.ok(plain.ok && !usesInteractive(plain.page.body), JSON.stringify(plain));
+  const tools = validatePage(doc([{ c: 'Card', title: 'K', children: [{ c: 'Table', tools: ['sort'], cols: ['A', 'B'], rows: [['1', '2']] }] }]));
+  assert.ok(tools.ok && usesInteractive(tools.page.body), JSON.stringify(tools));
+  assert.deepEqual(validateBlock({ c: 'Table', tools: ['sort'], hide: ['Z'], cols: ['A', 'B'], rows: [[{ t: 'x', span: 2 }]] }), [
+    'block.hide[0]: no column labelled "Z"',
+    'block.hide: needs "columns" in tools (the reader could not show them again)',
+    'block.rows[0]: span cannot be used with tools',
+    'block.rows[0]: 1 cells but 2 cols (tools need full rows)',
+  ]);
+  assert.deepEqual(validateBlock({ c: 'DataTable', source: 'orders', cols: [{ key: 'id', label: 'ID' }] }), ['block: unknown source "orders" (declare it in data)']);
+  assert.deepEqual(validateBlock({ c: 'DataTable', source: 'orders', tools: ['columns'], hide: ['ID'], cols: [{ key: 'id', label: 'ID' }] }, ['orders']), []);
+});
+
+test('layout tabs: every top-level block is a Section with an id; tabs take the toc label or the title', () => {
+  const section = (id: string | undefined, extra = {}) => ({ c: 'Section', id, title: 'Tiêu đề', children: [{ c: 'Prose', text: 'x' }], ...extra });
+  const bad = validatePage({ title: 'T', layout: 'tabs', body: [section('a'), { c: 'Prose', text: 'x' }, section(undefined)] });
+  assert.ok(!bad.ok && bad.errors.length === 2 && bad.errors[0].startsWith('body[1]: tabs layout'), JSON.stringify(bad));
+  const ok = validatePage({ title: 'T', layout: 'tabs', body: [section('a', { toc: 'Tab A' }), section('b')] });
+  assert.ok(ok.ok);
+  assert.deepEqual(ok.ok && tabsOf(ok.page), [{ href: '#a', label: 'Tab A' }, { href: '#b', label: 'Tiêu đề' }]);
+  const doc = validatePage({ title: 'T', body: [section('a')] });
+  assert.deepEqual(doc.ok && tabsOf(doc.page), []);
 });
