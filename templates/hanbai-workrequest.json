@@ -1,0 +1,98 @@
+{
+  "title": "<Tên work request, ví dụ: Đối ứng bảo mật ưu tiên (v11.5)>",
+  "eyebrow": "<Ticket, ví dụ U00344> · Phiếu yêu cầu công việc · <loại: Sửa lỗi / Phát triển> · đọc ngày <YYYY-MM-DD>",
+  "layout": "tabs",
+  "body": [
+    { "c": "Section", "id": "tai-lieu", "toc": "Tài liệu liên quan", "title": "Tài liệu liên quan", "children": [
+      { "c": "Card", "id": "tl-slack", "title": "Thread Slack", "sub": "#<kênh>", "children": [
+        { "c": "Prose", "text": "[Thread chính](https://<link>)" }
+      ] },
+      { "c": "Card", "id": "tl-tai-lieu", "title": "Tài liệu", "sub": "Phiếu, danh sách, workbook, issue, PR", "children": [
+        { "c": "Table", "cols": ["Tài liệu", "Nội dung", "Ghi chú"], "rows": [
+          ["[Phiếu yêu cầu công việc](https://<link>)", "Tóm tắt ở [Work request](#tom-tat)", ""],
+          ["[Bảng danh sách đối tượng](https://<link>)", "<n> dòng, xem [Danh sách](#danh-sach)", ""],
+          ["[Workbook chung của team](https://<link>)", "Tiến độ, phân loại test, Q&A", ""],
+          ["[Issue chung #<số>](https://<link>)", "Mỗi mục một issue con", ""],
+          ["[Tài liệu <ID>](https://<link>)", "Điều tra và sửa <ID>", ""]
+        ] }
+      ] }
+    ] },
+
+    { "c": "Section", "id": "workrequest", "toc": "Work request", "title": "Work request", "children": [
+      { "c": "Card", "id": "tom-tat", "title": "Tóm tắt yêu cầu", "sub": "Giữ đúng ý phiếu", "children": [
+        { "c": "Facts", "items": [
+          { "label": "Loại", "value": "<Sửa lỗi / Phát triển>" },
+          { "label": "Đối tượng", "value": "<n> dòng có <điều kiện> = `<giá trị>`" },
+          { "label": "Thời hạn", "value": "Merge vào `<branch>` trước <YYYY/M/D>" },
+          { "label": "Công số dự kiến", "value": "<số giờ / chưa xác định>" }
+        ] },
+        { "c": "Grid", "cols": 2, "children": [
+          { "c": "Part", "label": "Tổng quan", "children": [{ "c": "Prose", "text": "<Yêu cầu làm gì, phạm vi nào.>" }] },
+          { "c": "Part", "label": "Phương châm", "children": [{ "c": "List", "items": ["<Nguyên tắc sửa 1>", "<Nguyên tắc sửa 2>"] }] }
+        ] },
+        { "c": "Callout", "tone": "warn", "title": "Lưu ý", "text": "<Điều phải hỏi trước khi làm, điều không được ghi vào PR…>" }
+      ] },
+      { "c": "Card", "id": "so-lieu", "title": "Số liệu phạm vi", "sub": "Đếm từ sheet lúc <YYYY-MM-DD>", "open": false, "children": [
+        { "c": "StatCards", "items": [
+          { "label": "<Nhóm 1, ví dụ Khẩn cấp>", "value": "<n>" },
+          { "label": "<Nhóm 2>", "value": "<n>" },
+          { "label": "<Nhóm 3>", "value": "<n>" }
+        ] },
+        { "c": "Bars", "title": "Theo <tiêu chí, ví dụ nhóm lỗ hổng>", "items": [
+          { "label": "<Nhóm A>", "value": 76 },
+          { "label": "<Nhóm B>", "value": 33 },
+          { "label": "<Nhóm C>", "value": 17 }
+        ] },
+        { "c": "Prose", "note": true, "text": "Ngoài phạm vi: <các dòng không tính>. Danh sách đầy đủ ở tab [Danh sách](#danh-sach)." }
+      ] },
+      { "c": "Card", "id": "todo", "title": "Việc cần làm", "sub": "<x>/<n> xong", "children": [
+        { "c": "Part", "label": "A. Chuẩn bị", "children": [
+          { "c": "Checklist", "items": [
+            { "text": "Gửi các câu hỏi ở [Điểm cần xác nhận](#qa)", "done": true, "detail": "<ngày gửi, link thread>" },
+            { "text": "Chốt nhánh base và tên nhánh", "done": false, "detail": "<ghi chú>" }
+          ] }
+        ] },
+        { "c": "Part", "label": "B. Vòng lặp cho mỗi dòng", "children": [
+          { "c": "List", "ordered": true, "items": ["Ghi trạng thái đang làm và người phụ trách", "Đọc mô tả, đối chiếu code trên nhánh base", "Tái hiện trên môi trường test", "Sửa, kèm các chỗ cùng nguyên nhân", "Test, tạo PR, cập nhật trạng thái"] }
+        ] }
+      ] },
+      { "c": "Card", "id": "qa", "title": "Điểm cần xác nhận", "sub": "<x>/<n> đã chốt", "children": [
+        { "c": "Questions", "items": [
+          { "id": "Q1", "q": "<Câu hỏi đã có trả lời>", "why": "<Vì sao phải hỏi>", "rec": "<Đề xuất của mình>", "answer": "<Kết luận> ([link](https://<link>))" },
+          { "id": "Q2", "q": "<Câu hỏi còn mở>", "why": "<Vì sao phải hỏi>", "rec": "<Đề xuất của mình>" }
+        ] }
+      ] }
+    ] },
+
+    { "c": "Section", "id": "dieu-tra", "toc": "① Điều tra", "title": "① Điều tra", "children": [
+      { "c": "Card", "id": "dt-ket-qua", "title": "Bảng kết quả", "sub": "<n> dòng, đã phán định <x>", "children": [
+        { "c": "Prose", "note": true, "text": "<Cách đọc bảng, cột nào là dự kiến.>" },
+        { "c": "Table", "tools": ["search", "sort", "filter", "columns"],
+          "cols": [{ "label": "Ưu tiên", "mono": true }, { "label": "ID", "mono": true }, "Mức khẩn", "Nhóm", "Cách phán định", "Kết luận", "Ngày"],
+          "rows": [
+            ["6", "[<ID-1>](#<id-1>)", { "t": "<Khẩn cấp>", "tone": "danger", "badge": true }, "<Nhóm>", "<Tái hiện trên môi trường test>", { "t": "<Tái hiện được>", "tone": "success" }, "<YYYY-MM-DD>"],
+            ["12", "[<ID-2>](#<id-2>)", { "t": "<Định kỳ>", "tone": "neutral", "badge": true }, "<Nhóm>", "<Đọc code>", "", ""]
+          ] }
+      ] }
+    ] },
+
+    { "c": "Section", "id": "danh-sach", "toc": "Danh sách <n> mục", "title": "Danh sách <n> mục", "children": [
+      { "c": "Prose", "text": "<Nguồn của danh sách, thời điểm chụp.> Bấm tiêu đề cột để sắp xếp (Shift + bấm để thêm cột phụ), nút phễu để lọc, \"Cột hiển thị\" để hiện các cột đang ẩn." },
+      { "c": "Table", "tools": ["search", "sort", "filter", "columns"], "hide": ["File đại diện", "Ghi chú"],
+        "cols": [{ "label": "Ưu tiên", "mono": true }, { "label": "ID", "mono": true }, "Mức khẩn", "Nhóm", "Đổi spec", "Người phụ trách", "Trạng thái", "Mô tả", { "label": "File đại diện", "mono": true }, "Ghi chú"],
+        "rows": [
+          ["6", "<ID-1>", { "t": "<Khẩn cấp>", "tone": "danger", "badge": true }, "<Nhóm>", "<Không>", "<Tên>", { "t": "<Đã sửa>", "tone": "success" }, "<Mô tả ngắn>", "<File.php>", ""],
+          ["12", "<ID-2>", { "t": "<Định kỳ>", "tone": "neutral", "badge": true }, "<Nhóm>", "<Có>", "", "", "<Mô tả ngắn>", "<File.php>", "<Ghi chú>"]
+        ] }
+    ] },
+
+    { "c": "Section", "id": "phu-luc", "toc": "Phụ lục", "title": "Phụ lục", "children": [
+      { "c": "Card", "id": "thuat-ngu", "title": "Bảng thuật ngữ", "sub": "Việt – Nhật", "open": false, "children": [
+        { "c": "Table", "cols": ["Tiếng Việt", "Tên gốc", "Ý nghĩa"], "rows": [["<Thuật ngữ>", "<原語>", "<Giải thích ngắn>"]] }
+      ] },
+      { "c": "Card", "id": "mau-pr", "title": "Mẫu mô tả PR", "open": false, "children": [
+        { "c": "Code", "code": "## Tổng quan\n<…>\n\n## Issue\n#<số>\n\n## Điều muốn reviewer biết\n<…>" }
+      ] }
+    ] }
+  ]
+}

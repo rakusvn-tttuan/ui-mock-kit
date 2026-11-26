@@ -13,8 +13,8 @@ const { page } = task;
 // Only real tasks persist added rows; template previews stay in memory.
 const persist = task.kind === 'tasks' ? page.persist : undefined;
 ---
-<TaskLayout id={task.id} title={page.title} summary={page.summary} eyebrow={page.eyebrow} meta={page.meta} toc={task.toc}>
+<TaskLayout id={task.id} title={page.title} summary={page.summary} eyebrow={page.eyebrow} meta={page.meta} toc={task.toc} tabs={task.tabs}>
   {task.hydrate
-    ? <Render client:load body={page.body} data={task.data} task={task.id} {persist} />
-    : <Render body={page.body} data={task.data} />}
+    ? <Render client:load body={page.body} data={task.data} task={task.id} {persist} tabbed={task.tabs.length > 0} />
+    : <Render body={page.body} data={task.data} tabbed={task.tabs.length > 0} />}
 </TaskLayout>

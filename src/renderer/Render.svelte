@@ -8,11 +8,13 @@
   import type { Row } from '../stores/source.ts';
   import type { Node } from '../catalog/index.ts';
 
-  let { body, data, task, persist = [] }: {
+  let { body, data, task, persist = [], tabbed = false }: {
     body: Node[];
     data: Record<string, Row[]>;
     task?: string;
     persist?: string[];
+    /** layout "tabs": the layout's script shows one top-level block at a time (it finds them by data-tabs). */
+    tabbed?: boolean;
   } = $props();
 
   const page = providePage(createPageState(data, { task, persist }));
@@ -28,7 +30,7 @@
   <StateBar value={$view} onchange={page.setView} storage={persistent ? $storage : undefined} onreset={page.resetSaved} />
 {/if}
 
-<div class="body" class:doc={!isApp}>
+<div class="body" class:doc={!isApp} data-tabs={tabbed ? '' : undefined}>
   {#if $view === 'loading'}
     {#each body as _, i (i)}<div class="skeleton"></div>{/each}
   {:else if $view === 'error'}

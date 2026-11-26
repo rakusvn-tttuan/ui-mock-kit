@@ -1,6 +1,6 @@
 // Build-time loader: reads tasks/*.json and templates/*.json, validates against the catalog,
 // resolves mock data. An invalid spec fails the build with the same short errors the MCP server returns.
-import { tocOf, usesInteractive, validatePage, type PageSpec, type TocEntry } from '../catalog/index.ts';
+import { tabsOf, tocOf, usesInteractive, validatePage, type PageSpec, type TocEntry } from '../catalog/index.ts';
 import type { Row } from '../stores/source.ts';
 
 const specs = {
@@ -14,6 +14,8 @@ export const kinds = Object.keys(specs) as Kind[];
 
 export type Task = {
   kind: Kind; id: string; page: PageSpec; data: Record<string, Row[]>; toc: TocEntry[];
+  /** layout "tabs": one entry per top-level Section (the side TOC is then replaced by the tab bar). */
+  tabs: { href: string; label: string }[];
   /** App mock = has data sources (state bar, persistence). */
   isApp: boolean;
   /** App mocks and pages with interactive blocks (Quiz, Bisect…) hydrate; other documents are static HTML. */
@@ -27,7 +29,8 @@ export function loadPages(kind: Kind): Task[] {
     if (!result.ok) throw new Error(`${kind}/${id}.json invalid:\n  ${result.errors.join('\n  ')}`);
     const data = resolvePageData(`${kind}/${id}`, result.page.data);
     const isApp = Object.keys(data).length > 0;
-    return { kind, id, page: result.page, data, toc: tocOf(result.page), isApp, hydrate: isApp || usesInteractive(result.page.body) };
+    const tabs = tabsOf(result.page);
+    return { kind, id, page: result.page, data, toc: tabs.length ? [] : tocOf(result.page), tabs, isApp, hydrate: isApp || usesInteractive(result.page.body) };
   }).sort((a, b) => a.id.localeCompare(b.id));
 }
 
