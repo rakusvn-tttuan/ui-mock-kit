@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { blocks, blockNames, catalogText, type BlockName } from '../src/catalog/index.ts';
+import { blockNames, catalogText, describeBlock, type BlockName } from './describe.ts';
 import { outline } from './html.ts';
 import { applyPatch } from './patch.ts';
 import { ROOT, checkTask, importAssets, listTasks, readTask, writeTask } from './repo.ts';
@@ -32,13 +32,13 @@ async function save(taskId: string, spec: unknown) {
 }
 
 server.registerTool('list_catalog', {
-  description: 'Compact signatures of every block usable in a page spec. Call once, before writing a spec.',
+  description: 'Compact signatures of every block usable in a page spec. Call once, before writing a spec. Humans browse the same catalog at /catalog/ (live playground).',
 }, async () => ok(catalogText()));
 
 server.registerTool('get_component', {
-  description: 'Full JSON schema of one block. Only needed if the compact signature is unclear.',
-  inputSchema: { name: z.enum(blockNames as [BlockName, ...BlockName[]]) },
-}, async ({ name }) => ok(JSON.stringify(z.toJSONSchema(blocks[name].props, { io: 'input' }))));
+  description: 'One block: signature + a working example to copy (and its page data). Only needed if the compact signature is unclear; schema=true adds the full JSON schema.',
+  inputSchema: { name: z.enum(blockNames as [BlockName, ...BlockName[]]), schema: z.boolean().optional() },
+}, async ({ name, schema }) => ok(describeBlock(name, schema)));
 
 server.registerTool('list_pages', {
   description: 'Existing task ids with their titles.',

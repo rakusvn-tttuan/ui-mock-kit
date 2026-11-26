@@ -13,6 +13,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "mcp": "node mcp/server.ts",
+    "kit": "node scripts/kit.ts",
     "check": "node scripts/check-boundaries.ts && node scripts/validate-tasks.ts",
     "db:migrate": "node scripts/db-migrate.ts",
     "serve": "node scripts/serve-local.ts",
