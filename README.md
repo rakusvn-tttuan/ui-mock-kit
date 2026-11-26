@@ -94,7 +94,7 @@ Trong `.mcp.json` đã khai báo server `mock-kit`. Claude Code sẽ tự nhận
 | Tool | Mục đích |
 |---|---|
 | `list_catalog` | Liệt kê block, mỗi block 1 dòng (khoảng 700 token cho cả catalog) |
-| `get_component` | Trả schema đầy đủ của 1 block, chỉ gọi khi cần |
+| `get_component` | Trả chữ ký + ví dụ chạy được của 1 block (`schema: true` mới kèm JSON schema đầy đủ), chỉ gọi khi cần |
 | `get_template` | Trả spec khung cho loại trang đã có, ví dụ `bug-report` |
 | `list_pages` / `get_page` | Xem danh sách task / spec hiện tại |
 | `create_page` | Validate rồi lưu `tasks/<id>.json`. Lỗi trả dạng `body[1].cols: …` |
@@ -184,6 +184,54 @@ node scripts/import-skill.ts ../test-viz --id testing --title "Test Viz: …" --
 
 Script đọc curriculum, đánh dấu bài chưa làm là "Sắp có", copy file build vào `public/skills/<skill>/app.html` rồi ghi manifest. Skill mới nên viết bằng page spec thay vì cách này.
 
+## Catalog playground (giống Storybook)
+
+`/catalog/` liệt kê mọi block theo nhóm. Chọn một block, đổi tuỳ chọn bằng control sinh từ schema (checkbox, select, ô nhập, JSON cho giá trị lồng nhau) hoặc sửa thẳng JSON, kết quả hiện ngay. Spec sai thì báo lỗi theo đường dẫn giống MCP và giữ bản hợp lệ gần nhất. Nút "Chép spec" lấy đúng node để dán vào trang.
+
+```bash
+npm run dev      # http://localhost:4321/catalog/#Table
+```
+
+Ba cách dùng cùng một catalog:
+
+| Ai | Cách |
+|---|---|
+| Người | `/catalog/` (xem, thử), `npm run kit -- catalog | block <Tên> | templates | new <id> [template] | check <file>` |
+| Claude | MCP `list_catalog`, `get_component`, `create_page`, `patch_page` · skill `.claude/skills/build-page` |
+| Agent / script khác | `/catalog.json` trên site đã build (chữ ký + ví dụ + template), hoặc lệnh `kit` |
+
+Ví dụ của từng block nằm ở `src/catalog/examples.ts`, có test bắt buộc block nào cũng có ví dụ hợp lệ.
+
+### Bảng có công cụ
+
+`Table` (bảng tĩnh trong tài liệu) và `DataTable` (bảng theo `data`) nhận `tools`:
+
+```json
+{ "c": "Table", "tools": ["search", "sort", "filter", "columns"], "hide": ["File"],
+  "cols": [{ "label": "ID", "mono": true }, "Mức khẩn", "Nhóm", "File"],
+  "rows": [["V-008", { "t": "Khẩn cấp", "tone": "danger", "badge": true }, "Phân quyền", "ActionController.php"]] }
+```
+
+| Tool | Tác dụng |
+|---|---|
+| `search` | ô tìm trên mọi ô của dòng |
+| `sort` | bấm tiêu đề cột: tăng → giảm → bỏ. Shift + bấm: thêm cột sắp xếp phụ (hiện ▲1 ▼2) |
+| `filter` | nút phễu ở từng cột: chọn nhiều giá trị, lọc nhiều cột cùng lúc, ô trống hiện là "(trống)" |
+| `columns` | chọn cột hiển thị; `hide` là các cột ẩn sẵn |
+
+Trang chỉ hydrate (tải JS) khi có bảng dùng `tools`; bảng không có `tools` vẫn là HTML tĩnh. Logic nằm ở `src/lib/tablekit.ts` (có test), giao diện ở `src/ui/DataGrid.svelte`.
+
+### Layout dạng tab
+
+Trang dài nhiều phần (work request, tổng hợp điều tra) đặt `"layout": "tabs"` ở cấp trang. Mỗi `Section` cấp cao nhất (bắt buộc có `id`) thành một tab, nhãn lấy từ `toc` hoặc `title`. Thanh tab dính trên đầu, kèm:
+
+- Mục lục của tab đang mở (các `Card` có `id`, 2 cấp)
+- Mở hết / Đóng hết các `Card`
+- Đổi giao diện: theo hệ thống → sáng → tối (nhớ trong trình duyệt)
+- Nút lên đầu trang
+
+Link `#id` tới mục nằm ở tab khác sẽ tự chuyển tab, mở các card bao quanh rồi cuộn tới. Không có JS thì mọi phần hiện nối tiếp nhau. Template mẫu: `templates/hanbai-workrequest.json` (xem ở `/templates/hanbai-workrequest/`).
+
 ## Kiến trúc
 
 Xem bảng layer trong [CLAUDE.md](CLAUDE.md). Bảng này được kiểm tra tự động bởi `scripts/check-boundaries.ts`.
@@ -193,18 +241,19 @@ src/
   tokens/    CSS variables
   lib/       helper thuần
   catalog/   Zod schema + validate + chữ ký rút gọn   ← hợp đồng với Claude
-  ui/        primitive stateless (Button, Card, Field, Badge, Value, Text, ToneText)
+  ui/        primitive stateless (Button, Card, Field, Badge, Value, Text, ToneText, DataGrid)
   stores/    nanostores: source (rows/filter/selection), page state
-  blocks/    container: Grid, Section, Ticket, Part, Card · nội dung: Prose, Callout, Cards, Table, Code, List, Gallery, Questions, Facts, Checklist
+  blocks/    container: Grid, Section, Ticket, Part, Card · nội dung: Prose, Callout, Cards, Table, Code, List, Gallery, Questions, Facts, Checklist, Bars
              · data: StatCards, FilterBar, DataTable, DetailPanel, Form
-  renderer/  spec → component (BlockNode), StateBar, loader lúc build
+  renderer/  spec → component (BlockNode), StateBar, loader lúc build, Playground + gallery (trang /catalog/)
   layouts/ pages/   header (eyebrow, meta), mục lục bên trái
 tasks/       spec từng task + mock/  (tasks/_import/ = outline tạm, không commit)
 public/tasks/<id>/   ảnh của từng task
 templates/   spec khung theo loại trang
 skills/      manifest từng skill (bài học tương tác); app ở public/skills/<skill>/app.html
 mcp/         MCP server, JSON Patch, truy cập file, inspect/import HTML, đọc project bài học
-scripts/     check-boundaries, validate-tasks (cả skills), import-html, import-skill
+scripts/     check-boundaries, validate-tasks (cả skills), import-html, import-skill, kit (catalog từ terminal)
+.claude/skills/build-page/     playbook cho agent khi dựng trang mới từ spec
 .claude/skills/rebuild-page/   playbook cho agent khi dựng lại trang có sẵn
 middleware.js                  cổng mật khẩu khi deploy Vercel
 api/rows.js                    Vercel Function lưu dòng vào Postgres
@@ -212,4 +261,4 @@ test/                          test cho middleware và API (Postgres nhúng PGli
 vercel.json                    cấu hình build/deploy
 ```
 
-Muốn thêm block: thêm schema vào `catalog/blocks.ts`, component vào `blocks/`, và 1 dòng vào `renderer/registry.ts`.
+Muốn thêm block: thêm schema vào `catalog/blocks.ts`, component vào `blocks/`, 1 dòng vào `renderer/registry.ts`, và ví dụ + nhóm vào `catalog/examples.ts`.

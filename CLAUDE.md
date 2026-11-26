@@ -20,6 +20,7 @@ npm test                             # node --test over src/, mcp/, test/
 node --test src/lib/bisect.test.ts   # one test file (add --test-name-pattern="…" for one case)
 npm run build && npm run serve       # middleware + /api/rows + embedded PGlite, http://localhost:8787, password "dev"
 npm run mcp                          # the mock-kit MCP server (normally started by Claude Code via .mcp.json)
+npm run kit -- catalog               # the catalog without MCP: catalog | block <Name> | templates | new <id> [template] | check <file>
 ```
 
 Vercel runs `npm run check && npm run db:migrate && npm run build` (`vercel.json`); `db:migrate` is a no-op without `DATABASE_URL`.
@@ -28,7 +29,8 @@ Vercel runs `npm run check && npm run db:migrate && npm run build` (`vercel.json
 
 Use the `mock-kit` MCP tools. Do NOT write Svelte/HTML/CSS for a task.
 
-1. `get_template()` → start from a template if the kind exists (e.g. `bug-report`); `list_catalog` once.
+1. `get_template()` → start from a template if the kind exists (e.g. `bug-report`); `list_catalog` once;
+   `get_component(name)` = signature + a working example of one block.
 2. `create_page(id, spec)` → saved to `tasks/<id>.json` if valid; fix the listed paths if not.
 3. Edits: `get_page` then `patch_page(id, ops)` (JSON Patch). Never resend the whole spec for a small change.
 4. `build` → `dist/tasks/<id>/index.html`.
@@ -38,6 +40,12 @@ Rows added via `Form` that must survive reloads: list the source in `"persist": 
 when the deployment has `DATABASE_URL`; otherwise kept in memory automatically).
 Images: `public/tasks/<id>/<file>`, referenced by file name (`Gallery.src`).
 
+Long lists: `Table` / `DataTable` with `tools: ["search","sort","filter","columns"]` (multi-column sort and filters, column picker).
+Long multi-part reports: page `"layout": "tabs"` (body = Sections with `id`, one tab each; sticky bar with contents,
+open / close all Cards, light / dark theme, back to top) — start from template `hanbai-workrequest`.
+Every block can be tried at `/catalog/` (playground: live options, copy the spec); the same data is served as `/catalog.json`.
+
+**New page from scratch → `.claude/skills/build-page/SKILL.md`.**
 **Rebuilding an existing HTML page / artifact → follow `.claude/skills/rebuild-page/SKILL.md`.**
 Never read raw HTML with base64 into context: use `inspect_html` + `import_assets` (or `scripts/import-html.ts`).
 
@@ -72,17 +80,22 @@ Layers, imports allowed only downward (enforced by `npm run check`):
 | `mcp`, `scripts` | catalog / mcp, api, middleware.js | tools for Claude, CI checks, db:migrate, local server |
 | `api/*.js`, root `middleware.js` | – (npm packages only) | **deploy entrypoints**: plain JS + JSDoc, self-contained (Vercel compiles them one by one; relative `.ts` imports break at runtime). Tests in `test/` |
 
-New block = entry in `src/catalog/blocks.ts` + component in `src/blocks/` + line in `src/renderer/registry.ts`.
+New block = entry in `src/catalog/blocks.ts` + component in `src/blocks/` + line in `src/renderer/registry.ts`
++ example and group in `src/catalog/examples.ts` (shown in the `/catalog/` playground, returned by `get_component`; a test requires it).
 
 How a page gets built: `src/renderer/load.ts` (task/template routes `src/pages/[kind]/[id].astro`) and `src/renderer/skills.ts`
 (lesson routes) glob the spec JSON at build time, validate it with the catalog (an invalid spec fails the build with the
 same path-style errors MCP returns) and resolve `data` refs from `tasks/mock/`. A page hydrates (`<Render client:load>`)
-only if it has data sources or uses a block marked `interactive: true` in `blocks.ts`; otherwise it ships as static
+only if it has data sources or uses a block marked `interactive` in `blocks.ts` (`true`, or a test on the props:
+a `Table` is interactive only with `tools`); otherwise it ships as static
 HTML and `astro.config.mjs` strips all HTML comments from it. Blocks sharing a `source` share state via `src/stores/`.
 Interactive practice blocks keep their logic as a pure state machine in `src/lib/<name>.ts` with a co-located
-`*.test.ts` (see `bisect.ts`, `ddmin.ts`, `shell.ts`); the Svelte component only renders it.
+`*.test.ts` (see `bisect.ts`, `ddmin.ts`, `shell.ts`, `tablekit.ts` for the table tools); the Svelte component only renders it.
 Catalog props describe content, never styling. Styles: only `var(--…)` from tokens, scoped `<style>`.
 New recurring page kind → `templates/<kind>.json` (validated by tests).
+The tabs layout lives in `src/layouts/TaskLayout.astro`: plain links + one inline script that shows the active tab with a
+generated CSS rule (it never edits block DOM, so it works on static and hydrated pages; without JS all sections show).
+Theme = `data-theme` on `<html>` (tokens.css), saved in localStorage `mock-kit:theme`.
 Document pages (no `data`) are NOT hydrated: a block used there must render correctly as static HTML
 (interactivity only via the layout's delegated script, like Gallery's `data-zoom`).
 

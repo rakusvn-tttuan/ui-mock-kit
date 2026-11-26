@@ -30,14 +30,16 @@ Goal: same content, kit's unified look, **spec only** (no per-page code). Reuse 
 | colored left-border box | `Callout{tone}` |
 | grid of small titled boxes | `Cards` |
 | `<table>` with static rows | `Table` (badge/tone/mono/span per cell) |
+| table with search / sortable headers / column filters / column picker (table-kit `tk-*`) | `Table{tools:["search","sort","filter","columns"], hide}` |
+| label + bar + count rows (`bar-row`) | `Bars` |
 | `<pre>` code, diff, `file:line` label | `Code{file, add, del}` (line numbers) |
 | `<ol>` numbered steps / `<ul>` | `List{ordered}` / `List` |
 | screenshots + figcaption, zoom | `Gallery{items[src,tag,caption], phone?}` |
-| Q1…Qn with rationale | `Questions` |
+| Q1…Qn with rationale, proposal, settled answer | `Questions{id,q,why,rec,answer}` |
 | collapsible card (`<details>` + title + muted sub line) | `Card{id,title,sub,open}` |
 | `<dl>` label → value block inside the body | `Facts` |
 | ☑ / ☐ checklist with a small detail line | `Checklist{items[text,done,detail]}` |
-| tabbed artifact (artifact-layout `al-tab`) | one `Section` per tab (TOC replaces the tab bar) |
+| tabbed artifact (artifact-layout `al-tab`, sticky nav with contents / open-close all / theme) | page `layout: "tabs"` + one `Section{id, toc}` per tab (template `hanbai-workrequest`) |
 | groups of numbered questions / checklists under a heading | `Part{label}` + `List{ordered}` |
 | SVG box-and-arrow diagram (C4, dependency map) | `Diagram{width,height,nodes[x,y],edges[kind,label],groups,legend}` |
 | dependency / adjacency matrix (row → col counts) | `Matrix{rows,cols,cells:[r,c,total,highlighted],rings}` |
@@ -52,7 +54,7 @@ Inline: `<code>`→`` `x` ``, `<b>`→`**x**`, `<a href="#id">`→`[x](#id)`, `<
 ## 3. Gaps: add a block or approximate?
 
 - **Add a block** if the pattern is semantic and likely to recur (another report would use it). Recipe, one concern:
-  1. schema in `src/catalog/blocks.ts` (props = content, not styling)
+  1. schema in `src/catalog/blocks.ts` (props = content, not styling) + example and group in `src/catalog/examples.ts`
   2. `src/blocks/<Name>.svelte` — only `ui/`, `stores/`, `lib/`, tokens; containers take `children: Snippet` (`ContainerProps`)
   3. one line in `src/renderer/registry.ts`
 - **Approximate** one-off styling with existing blocks; note the difference in your summary. Never add style props (color, px) to the catalog.
