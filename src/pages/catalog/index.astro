@@ -1,0 +1,18 @@
+---
+// Catalog playground (the kit's "storybook"): every block with live controls. Machine-readable twin: /catalog.json.
+import TaskLayout from '../../layouts/TaskLayout.astro';
+import Playground from '../../renderer/Playground.svelte';
+import { loadGallery } from '../../renderer/gallery.ts';
+
+const base = import.meta.env.BASE_URL;
+const gallery = loadGallery(base);
+const count = gallery.groups.reduce((n, g) => n + g.entries.length, 0);
+---
+<TaskLayout
+  id="catalog"
+  title="Catalog block"
+  eyebrow="Playground"
+  summary={`${count} block dùng được trong spec. Chọn một block, đổi tuỳ chọn hoặc sửa JSON để xem kết quả ngay, rồi chép spec vào trang. Bản cho máy đọc: [catalog.json](${base}catalog.json).`}
+>
+  <Playground client:load {gallery} />
+</TaskLayout>

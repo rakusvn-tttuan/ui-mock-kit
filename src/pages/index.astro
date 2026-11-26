@@ -45,7 +45,7 @@ const build = [env.VERCEL_GIT_COMMIT_REF, env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7)
 const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'short' });
 ---
 <TaskLayout title="Mock previews" eyebrow={`Build ${build} · ${builtAt}`} summary={tabs.map((t) => `${t.items.length} ${t.unit}`).join(' · ')}>
-  <a slot="actions" href="/logout">Đăng xuất</a>
+  <span slot="actions"><a href={`${base}catalog/`}>Catalog block</a> · <a href="/logout">Đăng xuất</a></span>
   <div class="tabs" data-tabs data-default={defaultTab}>
     <div class="tablist" role="tablist" aria-label="Loại trang">
       {tabs.map((t) => (
