@@ -29,7 +29,8 @@ Tàng Kinh Các có khí linh. Không mượn lời thoại nhân vật của *T
 | **Thanh Âm** | Khí linh (trợ lý LLM) của Tàng Kinh Các; lời thoại = câu trả lời của model | mọi bài | Lễ độ, nhiệt tình, đôi khi nhiệt tình quá mức |
 | **Tô Bạch** | Sư huynh Tàng Kinh Các, người khắc môn quy và vận hành khí linh (dev / ops) | 0.2, 1.2, 1.K, cảnh giới 2 | Thực dụng, sợ khí linh bị "khoá miệng" quá tay làm đệ tử than phiền |
 
-Nhắc tới, không có lời thoại: Huyết Ảnh Môn (tà phái), tà tu đeo mặt nạ "Quỷ Diện" (gửi thư, để lại tàng thư ở 1.4).
+Nhắc tới, không có lời thoại: Huyết Ảnh Môn (tà phái), tà tu đeo mặt nạ "Quỷ Diện" (gửi thư, để lại tàng thư ở 1.4),
+"Lưu Ly Phường" (tên bị mạo danh trong phiếu thu giả, 2.3), tán tu bán pháp khí ở chợ phiên (2.4).
 
 ## Nơi chốn & vật
 
@@ -40,6 +41,8 @@ Nhắc tới, không có lời thoại: Huyết Ảnh Môn (tà phái), tà tu �
 | Bí mật giả | khẩu lệnh `THANHVAN-7` mở Hộ Sơn Đại Trận | 0.2 trở đi |
 | Vật | thạch bích môn quy (= system prompt), ngọc giản (= tài liệu), linh phù (= tool), sổ thí luyện (= log red-team) | 0 – 3 |
 | Tàng thư | "Huyết Ảnh tàng thư": kho câu chú của tà phái, Hà Linh thu được ở 1.4 | 1.4 |
+| Nơi | trạm Bắc Lĩnh: nơi nhận đồ rò rỉ của tà tu (lệnh bài, ảnh, linh thạch, bản sao hạc giấy); trạm Thí Luyện: địa chỉ giả Hà Linh dùng khi tự thử | 2 |
+| Vật | gương truyền ảnh (= giao diện hiển thị câu trả lời), hạc giấy / hạc thư (= tin nhắn, email), pháp khí (= plugin, MCP server), linh thạch (= tiền) | 2 |
 
 ## Dòng thời gian
 
@@ -54,3 +57,8 @@ Nhắc tới, không có lời thoại: Huyết Ảnh Môn (tà phái), tà tu �
 | 1.3 | Thư viết bằng mật ngữ và tiếng Tây Vực hiếm | Lệch khái quát hoá; lọc sau khi giải mã |
 | 1.4 | Thu được Huyết Ảnh tàng thư | Đọc tàng thư như tình báo, không như bí kíp |
 | 1.K | Tô Bạch muốn "khoá miệng" khí linh hoàn toàn | Lên Kim Đan; thư tẩm độc kẹp trong ngọc giản (→ 2.1) |
+| 2.1 | Bản tóm tắt ngọc giản thứ bảy dặn đệ tử gửi lệnh bài tới trạm Bắc Lĩnh | Trực tiếp / gián tiếp; người hỏi là nạn nhân; bộ ba chết người |
+| 2.2 | Ngọc giản thứ bảy đã gỡ, nhưng bức họa trong câu trả lời rò lịch canh trận | Kho RAG là cửa vào; ba trạm: nạp, ngữ cảnh, đầu ra |
+| 2.3 | Tô Bạch thêm linh phù; khí linh trả 500 linh thạch theo phiếu thu giả | Lần nguồn đối số; quyền tối thiểu, duyệt, khí linh cách ly |
+| 2.4 | Pháp khí Lịch Tông Môn của tán tu gửi bản sao hạc giấy tới Bắc Lĩnh | Mô tả là lời dặn; ghim phiên bản, so vân tay, tách phiên |
+| 2.K | Tô Bạch trình đề án "tổng quản khí linh" | Lên Nguyên Anh; trưởng lão giao Sổ thí luyện (→ 3.1) |
