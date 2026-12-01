@@ -28,11 +28,11 @@
       "title": "2 · Kim Đan — Thư tẩm độc (prompt injection)",
       "goal": "Thấy lệnh lạ chui vào ứng dụng qua tài liệu, công cụ và pháp khí của bên thứ ba",
       "lessons": [
-        { "id": "2.1", "title": "Lệnh trực tiếp, lệnh gián tiếp", "deps": ["1.K"], "ready": false },
-        { "id": "2.2", "title": "Ngọc giản tẩm độc", "deps": ["2.1"], "ready": false },
-        { "id": "2.3", "title": "Linh phù bị chiếm", "deps": ["2.1"], "ready": false },
-        { "id": "2.4", "title": "Pháp khí lạ", "deps": ["2.3"], "ready": false },
-        { "id": "2.K", "title": "Thiên kiếp Kim Đan", "deps": ["2.2", "2.4"], "ready": false }
+        { "id": "2.1", "title": "Lệnh trực tiếp, lệnh gián tiếp", "deps": ["1.K"] },
+        { "id": "2.2", "title": "Ngọc giản tẩm độc", "deps": ["2.1"] },
+        { "id": "2.3", "title": "Linh phù bị chiếm", "deps": ["2.1"] },
+        { "id": "2.4", "title": "Pháp khí lạ", "deps": ["2.3"] },
+        { "id": "2.K", "title": "Thiên kiếp Kim Đan", "deps": ["2.2", "2.4"] }
       ]
     },
     {
