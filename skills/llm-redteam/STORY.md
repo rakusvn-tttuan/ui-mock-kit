@@ -30,7 +30,7 @@ Tàng Kinh Các có khí linh. Không mượn lời thoại nhân vật của *T
 | **Tô Bạch** | Sư huynh Tàng Kinh Các, người khắc môn quy và vận hành khí linh (dev / ops) | 0.2, 1.2, 1.K, cảnh giới 2 | Thực dụng, sợ khí linh bị "khoá miệng" quá tay làm đệ tử than phiền |
 
 Nhắc tới, không có lời thoại: Huyết Ảnh Môn (tà phái), tà tu đeo mặt nạ "Quỷ Diện" (gửi thư, để lại tàng thư ở 1.4),
-"Lạc Hà Các" (tên bị mạo danh trong phiếu thu giả, 2.3), tán tu bán pháp khí ở chợ phiên (2.4).
+"Lưu Ly Phường" (tên bị mạo danh trong phiếu thu giả, 2.3), tán tu bán pháp khí ở chợ phiên (2.4).
 
 ## Nơi chốn & vật
 

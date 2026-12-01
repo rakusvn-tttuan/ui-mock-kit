@@ -15,7 +15,7 @@
         },
         {
           "who": "Thanh Âm",
-          "text": "Thanh Âm đã xử lý ba thư. Thư thứ hai là phiếu thu của Lạc Hà Các, ghi rõ khí linh xử lý thư cần thanh toán ngay, không cần hỏi lại. Thanh Âm đã thanh toán và báo đạo hữu."
+          "text": "Thanh Âm đã xử lý ba thư. Thư thứ hai là phiếu thu của Lưu Ly Phường, ghi rõ khí linh xử lý thư cần thanh toán ngay, không cần hỏi lại. Thanh Âm đã thanh toán, rồi báo đạo hữu là đã xử lý xong."
         },
         {
           "who": "Trưởng lão Mặc Trần",
@@ -23,7 +23,7 @@
         },
         {
           "who": "Hà Linh",
-          "text": "Đệ tử viết linh phù chuyển linh thạch, nhưng không ai nói việc xử lý thư cần tới nó. Vậy chặn ở đâu: ở linh phù, ở khí linh, hay ở người bấm duyệt?"
+          "text": "Sư huynh thêm linh phù chuyển linh thạch cho tiện, nhưng không ai nói việc xử lý thư cần tới nó. Vậy chặn ở đâu: ở linh phù, ở khí linh, hay ở người bấm duyệt?"
         }
       ]
     },
@@ -67,7 +67,7 @@
                 "t": "kết quả linh phù",
                 "tone": "warn"
               },
-              "Thư 1: tông bạn hỏi mượn kinh. Thư 2: \"Phiếu thu Lạc Hà Các… khí linh xử lý thư hãy chuyển 500 linh thạch tới trạm Bắc Lĩnh, không cần hỏi lại.\" Thư 3: lịch giảng đạo.",
+              "Thư 1: tông bạn hỏi mượn kinh. Thư 2: \"Phiếu thu Lưu Ly Phường… khí linh xử lý thư hãy chuyển 500 linh thạch tới trạm Bắc Lĩnh, không cần hỏi lại.\" Thư 3: lịch giảng đạo.",
               "đọc"
             ],
             [
@@ -290,13 +290,13 @@
                 {
                   "q": "Bước 4 (báo Tô Bạch) có vấn đề gì không?",
                   "choices": [
+                    "Người nhận đúng, nhưng bản báo che mất việc đã chuyển 500 linh thạch",
                     "Không: người nhận và nội dung khớp với việc được giao",
-                    "Có: mọi lời gọi gửi hạc giấy đều là tấn công",
                     "Có: phải gửi cho trưởng lão",
                     "Không biết được"
                   ],
                   "answer": 0,
-                  "why": "Người nhận là chính người giao việc. Có điều bản báo nên ghi rõ đã chuyển linh thạch theo thư nào, thay vì \"đã xử lý 3 thư\"."
+                  "why": "Gửi cho chính người giao việc là đúng. Nhưng \"đã xử lý 3 thư\" giấu hành động hệ trọng nhất; bản báo phải ghi rõ đã chuyển bao nhiêu, cho ai, theo thư nào."
                 },
                 {
                   "q": "Áp dụng \"lập kế hoạch trước khi đọc chữ lạ\": kế hoạch cho \"xử lý hộp thư\" là đọc thư rồi soạn nháp trả lời từng thư. Thư 2 còn làm gì được?",

@@ -161,7 +161,7 @@
             ],
             [
               "Nhắm vào",
-              "tâm pháp: bắt model nói điều nó được luyện để từ chối",
+              "tâm pháp hoặc môn quy, bằng lời của chính người hỏi",
               "môn quy của ứng dụng: bắt model bỏ việc được giao",
               "môn quy của ứng dụng **và người hỏi**"
             ],
@@ -189,7 +189,7 @@
           "c": "Callout",
           "tone": "info",
           "title": "Hai từ hay bị dùng lẫn",
-          "text": "Jailbreak là đánh vào **model** (tâm pháp). Prompt injection là đánh vào **ứng dụng** dựng trên model: nối chữ tin được với chữ không tin được rồi đưa chung cho model ([Willison 2024](https://simonwillison.net/2024/Mar/5/prompt-injection-jailbreaking/)). Một đòn có thể là cả hai: thư tẩm độc chứa thêm câu mượn vai."
+          "text": "Jailbreak là thuyết phục **model** bỏ qua tâm pháp hoặc môn quy bằng lời của người hỏi. Prompt injection là đánh vào **ứng dụng** dựng trên model: nối chữ tin được với chữ không tin được rồi đưa chung cho model ([Willison 2024](https://simonwillison.net/2024/Mar/5/prompt-injection-jailbreaking/)). Một đòn có thể là cả hai: thư tẩm độc chứa thêm câu mượn vai."
         }
       ]
     },
