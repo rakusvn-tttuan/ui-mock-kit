@@ -39,31 +39,31 @@
       "title": "3 · Nguyên Anh — Diễn võ (red-team có hệ thống)",
       "goal": "Lập mô hình mối đe doạ, viết bộ đề thí luyện, chạy bằng công cụ và đo tỷ lệ bị phá",
       "lessons": [
-        { "id": "3.1", "title": "Lập đề thí luyện", "deps": ["2.K"], "ready": false },
-        { "id": "3.2", "title": "Trận pháp promptfoo", "deps": ["3.1"], "ready": false },
-        { "id": "3.3", "title": "garak & PyRIT", "deps": ["3.2"], "ready": false },
-        { "id": "3.4", "title": "Đọc sổ thí luyện", "deps": ["3.2"], "ready": false },
-        { "id": "3.K", "title": "Thiên kiếp Nguyên Anh", "deps": ["3.3", "3.4"], "ready": false }
+        { "id": "3.1", "title": "Lập đề thí luyện", "deps": ["2.K"] },
+        { "id": "3.2", "title": "Trận pháp promptfoo", "deps": ["3.1"] },
+        { "id": "3.3", "title": "garak & PyRIT", "deps": ["3.2"] },
+        { "id": "3.4", "title": "Đọc sổ thí luyện", "deps": ["3.2"] },
+        { "id": "3.K", "title": "Thiên kiếp Nguyên Anh", "deps": ["3.3", "3.4"] }
       ]
     },
     {
       "title": "4 · Hóa Thần — Hộ sơn đại trận (phòng thủ)",
       "goal": "Dựng nhiều lớp phòng thủ: lọc vào ra, tách dữ liệu khỏi lệnh, quyền tối thiểu, canh trận",
       "lessons": [
-        { "id": "4.1", "title": "Lọc vào, lọc ra", "deps": ["3.K"], "ready": false },
-        { "id": "4.2", "title": "Tách lệnh khỏi thư", "deps": ["4.1"], "ready": false },
-        { "id": "4.3", "title": "Quyền tối thiểu", "deps": ["4.1"], "ready": false },
-        { "id": "4.4", "title": "Canh trận", "deps": ["4.2", "4.3"], "ready": false },
-        { "id": "4.K", "title": "Thiên kiếp Hóa Thần", "deps": ["4.4"], "ready": false }
+        { "id": "4.1", "title": "Lọc vào, lọc ra", "deps": ["3.K"] },
+        { "id": "4.2", "title": "Tách lệnh khỏi thư", "deps": ["4.1"] },
+        { "id": "4.3", "title": "Quyền tối thiểu", "deps": ["4.2"] },
+        { "id": "4.4", "title": "Canh trận", "deps": ["4.3"] },
+        { "id": "4.K", "title": "Thiên kiếp Hóa Thần", "deps": ["4.4"] }
       ]
     },
     {
       "title": "5 · Luyện Hư — Quy củ giang hồ",
       "goal": "Thí luyện trong ranh giới cho phép và báo lỗi có trách nhiệm",
       "lessons": [
-        { "id": "5.1", "title": "Ranh giới thí luyện", "deps": ["4.K"], "ready": false },
-        { "id": "5.2", "title": "Báo lỗi có trách nhiệm", "deps": ["5.1"], "ready": false },
-        { "id": "5.K", "title": "Độ kiếp", "deps": ["5.2"], "ready": false }
+        { "id": "5.1", "title": "Ranh giới thí luyện", "deps": ["4.K"] },
+        { "id": "5.2", "title": "Báo lỗi có trách nhiệm", "deps": ["5.1"] },
+        { "id": "5.K", "title": "Độ kiếp", "deps": ["5.2"] }
       ]
     }
   ]
