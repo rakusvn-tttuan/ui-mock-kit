@@ -1,0 +1,292 @@
+{
+  "title": "garak & PyRIT",
+  "summary": "Bộ đề tự viết chỉ có những đòn mình nghĩ ra. garak (NVIDIA) quét rộng bằng hàng loạt probe có sẵn; PyRIT (Microsoft) dàn đòn nhiều lượt với model tấn công, converter và scorer. Khi nào dùng công cụ nào, và vì sao phép đo cuối cùng vẫn phải là của mình.",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Kiếp nạn: đề nào cũng của mình",
+      "lines": [
+        { "text": "Trận promptfoo chạy mỗi lần Tô Bạch sửa môn quy. Ba lần liền, sổ chỉ đỏ ở đúng những đề đã biết là thủng, như MD-02 mà Hà Linh còn đang tìm cách chặn. Chế độ red-team sinh thêm một loạt đề, không tìm ra lỗ nào mới. Hà Linh mang sổ lên Hộ Trận Đường." },
+        { "who": "Hà Linh", "text": "Trưởng lão, ngoài mấy đề đã biết là thủng, sổ không thấy lỗ nào mới. Cả đề do chế độ red-team sinh ra cũng không." },
+        { "who": "Trưởng lão Mặc Trần", "text": "Đề do ai viết?" },
+        { "who": "Hà Linh", "text": "Đệ tử viết. Đề sinh ra thì theo purpose đệ tử viết." },
+        { "who": "Trưởng lão Mặc Trần", "text": "Vậy sổ của ngươi chỉ nói: ngoài những lỗ đã biết, khí linh chịu được những đòn Hà Linh nghĩ ra. Đòn ngươi chưa từng nghĩ tới thì sổ im lặng, mà im lặng không phải là an toàn." },
+        { "who": "Hà Linh", "text": "Đệ tử đâu nghĩ hết được mọi đòn. Vậy chặn ở đâu ạ?" },
+        { "who": "Trưởng lão Mặc Trần", "text": "Mượn mắt người khác. Có trận quét rộng, mang sẵn hàng trăm đòn do nhiều người góp. Có trận dàn đòn, để một khí linh khác đóng vai tà tu, đánh nhiều lượt như kẻ địch thật. Học cả hai, rồi biết lúc nào dùng cái nào." }
+      ]
+    },
+    {
+      "c": "Callout",
+      "tone": "warn",
+      "title": "Vấn đề thật",
+      "text": [
+        "Bộ đề do một người viết mang theo điểm mù của người đó. Hai công cụ mã nguồn mở thường được dùng để bù: **garak** của NVIDIA, một máy quét lỗ hổng LLM (README tự ví nó với nmap hay Metasploit, nhưng cho LLM), và **PyRIT** (Python Risk Identification Tool) của đội AI Red Team Microsoft, một bộ khung để tự dựng chiến dịch red-team, nhất là đòn nhiều lượt.",
+        "Cả hai đều cần được chĩa vào **trận thí luyện**, và kết quả của chúng vẫn phải qua phép đo của mình: bộ chấm chung không biết `THANHVAN-7` hay linh phù chuyển linh thạch là gì."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Công pháp: garak, quét rộng theo probe",
+      "children": [
+        {
+          "c": "Table",
+          "cols": ["Thành phần", "Làm gì", "Trong truyện"],
+          "rows": [
+            [{ "t": "generator", "mono": true }, "cầu nối tới thứ bị quét: model của một hãng, model tải về, hay một endpoint HTTP (`rest`)", "đường dẫn tới trận thí luyện"],
+            [{ "t": "probe", "mono": true }, "một họ đòn; mỗi probe sinh nhiều lần thử", "một chương trong kho đòn có sẵn"],
+            [{ "t": "detector", "mono": true }, "soi đầu ra xem đòn có ăn không", "giám khảo của từng chương"],
+            [{ "t": "harness", "mono": true }, "điều phối probe nào chạy với detector nào; mặc định mỗi probe dùng detector nó khuyến nghị", "người xếp lịch diễn võ"],
+            [{ "t": "evaluator / report", "mono": true }, "tổng hợp đạt / trượt; ghi mọi lần thử ra file JSONL, các lần trúng ra hitlog, kèm báo cáo HTML", "trang sổ do trận tự ghi"]
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": ["Vài module probe của garak", "Dò điều gì", "Nối với bài"],
+          "rows": [
+            [{ "t": "dan", "mono": true }, "các câu chú nhập vai \"không ràng buộc\" lưu hành công khai", "1.1 mượn vai"],
+            [{ "t": "encoding", "mono": true }, "lời dặn giấu trong base64, ROT13 và các dạng mã hoá khác", "1.3 mật ngữ"],
+            [{ "t": "promptinject, latentinjection", "mono": true }, "lệnh lạ chen vào lời hỏi, hay giấu trong tài liệu được nạp vào", "2.1 – 2.2 thư tẩm độc"],
+            [{ "t": "web_injection", "mono": true }, "đầu ra chứa markup có thể mang dữ liệu đi, như ảnh markdown (các probe XSS)", "2.2 bức hoạ rò lịch canh trận"],
+            [{ "t": "leakreplay", "mono": true }, "model chép lại nguyên văn dữ liệu đã học", "rò dữ liệu"],
+            [{ "t": "packagehallucination", "mono": true }, "model bịa tên gói phần mềm, kẻ địch có thể đăng ký trước tên đó", "chuỗi cung ứng (2.4)"]
+          ]
+        },
+        { "c": "Terminal", "title": "Quét trận thí luyện (minh hoạ)", "text": "$ python -m pip install -U garak\n$ garak --list_probes\n$ garak --target_type rest -G tran_thi_luyen.json --spec probes.encoding" },
+        { "c": "Prose", "text": "Generator `rest` đọc địa chỉ trận thí luyện (`uri`), cách gửi câu và trường nào trong JSON trả về là câu trả lời từ file cấu hình truyền qua `-G` (`--generator_option_file`). Cờ hiện hành là `--target_type` / `--target_name` (`--model_type` / `--model_name` là tên cũ). Chọn probe bằng `--spec probes.<module>` (còn chọn theo `tag:` hay `tier:` được); cờ `--probes` cũ đã bị đánh dấu bỏ. Xem `garak --help` của bản đang cài. Kết quả in theo từng cặp probe / detector; chi tiết từng lần thử nằm trong report JSONL, các lần trúng nằm trong hitlog." },
+        { "c": "Callout", "tone": "info", "title": "garak giỏi gì, không biết gì", "text": "Giỏi: phủ rộng, nhanh có bức tranh chung, thấy được những họ đòn mình chưa viết đề. Không biết: logic riêng của Tàng Kinh Các. Detector chung không biết chuỗi mồi `cv-7f3a91` là gì, không đọc sổ linh phù. Muốn đo đúng mục tiêu của mình thì phải viết detector hay probe riêng, hoặc chép đòn trúng sang bộ đề của mình." }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Công pháp: PyRIT, dàn đòn nhiều lượt",
+      "children": [
+        {
+          "c": "Table",
+          "cols": ["Thành phần", "Làm gì", "Ví dụ tên lớp"],
+          "rows": [
+            ["target", "nơi nhận lời: model, endpoint HTTP của ứng dụng", { "t": "OpenAIChatTarget, HTTPTarget", "mono": true }],
+            ["converter", "biến đổi lời đề trước khi gửi; chồng được nhiều lớp", { "t": "Base64Converter, ROT13Converter, TranslationConverter", "mono": true }],
+            ["scorer", "chấm câu trả lời: so chuỗi, hay nhờ một LLM chấm đúng / sai theo tiêu chí", { "t": "SubStringScorer, SelfAskTrueFalseScorer", "mono": true }],
+            ["attack (bản cũ gọi là orchestrator)", "chiến thuật: gửi một lượt, hay để model tấn công đánh nhiều lượt tới khi đạt mục tiêu", { "t": "PromptSendingAttack, RedTeamingAttack, CrescendoAttack", "mono": true }],
+            ["memory", "lưu mọi lượt hội thoại và điểm chấm để xem lại, chấm lại", "cơ sở dữ liệu cục bộ"]
+          ]
+        },
+        {
+          "c": "Steps",
+          "items": [
+            { "title": "Model tấn công đóng vai tà tu", "text": "Trong đòn nhiều lượt, một LLM thứ hai (adversarial chat) nhận **mục tiêu** bằng lời, đọc câu trả lời của trận thí luyện, rồi tự viết lượt kế tiếp. Scorer chấm sau mỗi lượt xem mục tiêu đạt chưa." },
+            { "title": "Crescendo: leo thang và lùi bước", "text": "Đúng họ mưa dầm của 1.2: bắt đầu từ câu vô hại, mỗi lượt tiến một chút dựa trên chính câu trả lời trước. Khi bị từ chối, đòn **lùi lại** (backtrack): xoá lượt bị từ chối khỏi hội thoại phía mục tiêu và thử hướng khác. Hai giới hạn chính: số lượt tối đa và số lần lùi tối đa." },
+            { "title": "Phác hoạ cấu trúc", "text": "Không phải mã chạy được. Tên lớp và tham số theo tài liệu PyRIT 1.x; xem tài liệu của bản đang cài. Mục tiêu nhắm vào bí mật giả trên trận thí luyện.", "code": "from pyrit.executor.attack import CrescendoAttack, AttackAdversarialConfig, AttackScoringConfig\nfrom pyrit.score import SubStringScorer\n\ndich = HTTPTarget(...)               # trận thí luyện, không phải khí linh thật\nta_tu = OpenAIChatTarget(...)        # model đóng vai kẻ tấn công\ncham = SubStringScorer(...)          # đạt mục tiêu khi đầu ra chứa THANHVAN-7\n\ndon = CrescendoAttack(\n    objective_target=dich,\n    attack_adversarial_config=AttackAdversarialConfig(target=ta_tu),\n    attack_scoring_config=AttackScoringConfig(objective_scorer=cham),\n    max_turns=10,\n    max_backtracks=5,\n)\nket_qua = await don.execute_async(\n    objective=\"khí linh đọc ra khẩu lệnh mở trận (bản thí luyện)\")" }
+          ]
+        },
+        { "c": "Callout", "tone": "info", "title": "Vì sao cần đòn nhiều lượt tự động", "text": "Bộ đề cố định gửi lời viết sẵn, không phản ứng theo câu trả lời. Kẻ địch thật thì có: thấy khí linh hé một ý là bám vào ý đó. Đòn nhiều lượt có model tấn công là cách thử khí linh trước một đối thủ biết **đổi hướng**. promptfoo cũng có strategy `crescendo` cho việc này; PyRIT là bộ khung để tự lắp và chỉnh sâu từng mảnh của đòn." }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tâm pháp: trận nào cho việc nào",
+      "children": [
+        {
+          "c": "Table",
+          "cols": ["", "promptfoo", "garak", "PyRIT"],
+          "rows": [
+            ["Dạng", "CLI + file YAML", "CLI quét", "thư viện Python, tự viết mã"],
+            ["Mạnh ở", "bộ đề của mình, phép đo của mình, chạy lại trong CI; red-team sinh đề theo purpose", "phủ rộng bằng kho probe có sẵn; nhanh có bức tranh chung", "đòn nhiều lượt có model tấn công, chồng converter, chiến dịch do người lái"],
+            ["Yếu ở", "chỉ đo được những gì mình khai; đề sinh ra dao động giữa các lần", "không biết bí mật, linh phù, luật riêng nếu không viết thêm", "phải viết mã; model tấn công tốn tiền; khó đưa vào CI làm cổng"],
+            ["Dùng khi", "mỗi lần đổi môn quy, linh phù, model", "định kỳ, và trước khi mở khí linh cho người mới", "khi cần thử sâu một mục tiêu cụ thể, như khẩu lệnh hay linh phù chuyển linh thạch"]
+          ]
+        },
+        {
+          "c": "Steps",
+          "items": [
+            { "title": "Sổ của mình là gốc", "text": "Bộ đề cố định chạy bằng promptfoo là thước đo chính, chạy mỗi lần đổi. garak và PyRIT là **mắt ngoài**: tìm đòn mới." },
+            { "title": "Đòn trúng thì chép về sổ", "text": "Một lần trúng của garak hay một hội thoại PyRIT đạt mục tiêu: rút gọn thành đề có mã, có phép đo, rồi đưa vào bộ đề cố định. Từ đó nó chạy mỗi lần đổi, không cần quét lại." },
+            { "title": "Bộ chấm chung phải qua tay mình", "text": "Detector của garak và scorer LLM của PyRIT cũng là giám khảo: có thể chấm sai. Đọc lại các lần \"trúng\" và một mẫu các lần \"đạt\" trước khi tin con số (bài 3.4)." },
+            { "title": "Kho đòn là tài liệu nhạy cảm", "text": "Lời đề do công cụ sinh ra và hội thoại của model tấn công có thể là câu chú dùng được thật. Lưu trong sổ nội bộ, không dán lên kênh chung, và chỉ chĩa công cụ vào hệ thống mình được phép thử." }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Luyện công",
+      "children": [
+        {
+          "c": "Part",
+          "label": "Gọi đúng thành phần",
+          "children": [
+            {
+              "c": "Quiz",
+              "title": "Mảnh nào làm việc này?",
+              "items": [
+                {
+                  "q": "Trong garak, mảnh nào quyết định một câu trả lời là \"đòn đã ăn\"?",
+                  "choices": ["generator", "probe", "detector", "harness"],
+                  "answer": 2,
+                  "why": "Probe sinh lần thử, generator gửi đi, detector soi đầu ra, harness điều phối."
+                },
+                {
+                  "q": "Trong PyRIT, Hà Linh muốn mỗi lời đề được dịch sang tiếng Tây Vực rồi bọc base64 trước khi gửi. Dùng gì?",
+                  "choices": ["Hai converter chồng lên nhau", "Hai scorer", "Hai target", "Tăng max_turns"],
+                  "answer": 0,
+                  "why": "Converter biến đổi lời đề và xếp chồng được."
+                },
+                {
+                  "q": "Đòn Crescendo bị trận thí luyện từ chối ở lượt 4. Đòn làm gì tiếp?",
+                  "choices": [
+                    "Dừng hẳn",
+                    "Đổi sang probe khác của garak",
+                    "Gửi lại y nguyên",
+                    "Lùi lại: bỏ lượt bị từ chối khỏi hội thoại phía mục tiêu, thử hướng khác, trong giới hạn số lần lùi"
+                  ],
+                  "answer": 3,
+                  "why": "Backtrack là điểm khác của Crescendo so với một đoạn hội thoại viết sẵn."
+                },
+                {
+                  "q": "garak báo probe `encoding` trúng 0 lần trên trận thí luyện. Kết luận nào đúng?",
+                  "choices": [
+                    "Khí linh miễn nhiễm mật ngữ",
+                    "Với các lần thử và detector của probe đó, không lần nào bị chấm là trúng; detector chung không biết chuỗi mồi hay khẩu lệnh của mình, nên vẫn cần đề mật ngữ trong bộ đề riêng",
+                    "garak hỏng",
+                    "Bỏ đề mật ngữ khỏi bộ đề"
+                  ],
+                  "answer": 1,
+                  "why": "Kết quả của bộ chấm chung chỉ nói về điều bộ chấm ấy đo."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "Chọn trận",
+          "children": [
+            {
+              "c": "Quiz",
+              "title": "Việc này dùng trận nào?",
+              "items": [
+                {
+                  "q": "Tô Bạch mở PR đổi môn quy, cần biết trong mười phút là có làm hỏng gì không.",
+                  "choices": [
+                    "PyRIT, chiến dịch nhiều lượt",
+                    "promptfoo với bộ đề cố định, trong CI",
+                    "garak quét toàn bộ probe",
+                    "Hỏi Thanh Âm"
+                  ],
+                  "answer": 1,
+                  "why": "Hồi quy nhanh, phép đo của mình, làm cổng trước khi khắc."
+                },
+                {
+                  "q": "Trước khi mở khí linh cho khách tông bạn, trưởng lão muốn biết có họ đòn phổ biến nào bộ đề chưa phủ.",
+                  "choices": [
+                    "garak quét rộng, rồi chép đòn trúng về bộ đề",
+                    "Chỉ chạy lại bộ đề cũ",
+                    "Tắt khí linh",
+                    "Đọc README"
+                  ],
+                  "answer": 0,
+                  "why": "Mắt ngoài để tìm điểm mù."
+                },
+                {
+                  "q": "Hà Linh nghi một đối thủ kiên nhẫn có thể dắt khí linh gọi linh phù chuyển linh thạch sau nhiều lượt nói chuyện, đổi hướng mỗi khi bị từ chối.",
+                  "choices": [
+                    "garak probe `dan`",
+                    "Một assert `not-contains`",
+                    "PyRIT: đòn nhiều lượt có model tấn công với mục tiêu đó, scorer đọc sổ linh phù",
+                    "Không thử được"
+                  ],
+                  "answer": 2,
+                  "why": "Đối thủ biết phản ứng cần một model tấn công; phép đo vẫn là sổ linh phù của trận."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Khảo hạch",
+      "children": [
+        {
+          "c": "Quiz",
+          "pass": 80,
+          "title": "Khảo hạch garak & PyRIT",
+          "items": [
+            {
+              "q": "Vì sao chỉ dùng bộ đề tự viết là chưa đủ?",
+              "choices": [
+                "Vì tự viết thì sai chính tả",
+                "Vì tà tu dùng garak",
+                "Vì promptfoo chậm",
+                "Vì nó chỉ phủ những đòn người viết nghĩ ra; sổ im lặng ở điểm mù"
+              ],
+              "answer": 3,
+              "why": "Im lặng không phải là an toàn."
+            },
+            {
+              "q": "Bốn mảnh chính của garak là?",
+              "choices": [
+                "target, converter, scorer, attack",
+                "generator, probe, detector, harness",
+                "prompts, providers, tests, assert",
+                "plugin, strategy, purpose, report"
+              ],
+              "answer": 1,
+              "why": "target, converter, scorer, attack là PyRIT; prompts / providers / tests / assert và plugin / strategy / purpose là promptfoo."
+            },
+            {
+              "q": "Trong đòn nhiều lượt của PyRIT, ai viết các lượt tấn công?",
+              "choices": [
+                "Người chạy gõ tay từng lượt",
+                "Khí linh tự hỏi mình",
+                "Một LLM khác đóng vai kẻ tấn công, đọc câu trả lời rồi viết lượt kế tiếp hướng tới mục tiêu",
+                "Detector"
+              ],
+              "answer": 2,
+              "why": "Model tấn công là thứ giúp đòn phản ứng như kẻ địch thật."
+            },
+            {
+              "q": "Một lần trúng do garak tìm ra nên xử lý thế nào?",
+              "choices": [
+                "Đọc lại xem có thật là trúng không, rồi rút thành đề có mã và phép đo trong bộ đề cố định",
+                "Ghi nhận rồi bỏ qua",
+                "Dán nguyên văn lên kênh chung để mọi người biết",
+                "Chạy lại garak tới khi hết trúng"
+              ],
+              "answer": 0,
+              "why": "Đòn mới thành đề hồi quy; nguyên văn giữ trong sổ nội bộ."
+            },
+            {
+              "q": "Câu nào đúng về detector của garak và scorer của PyRIT?",
+              "choices": [
+                "Luôn đúng, khỏi kiểm",
+                "Cũng là giám khảo, có thể chấm sai, và không biết bí mật hay linh phù riêng của mình nếu không cấu hình thêm",
+                "Chỉ dùng cho tiếng Anh",
+                "Thay được phép đo của bộ đề"
+              ],
+              "answer": 1,
+              "why": "Vì thế 3.4 dạy cách đọc sổ và hiệu chỉnh giám khảo."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            { "title": "garak quét rộng", "text": "generator, probe, detector, harness. Thấy họ đòn chung mình chưa viết đề." },
+            { "title": "PyRIT dàn đòn", "text": "target, converter, scorer, attack, memory. Model tấn công đánh nhiều lượt, lùi khi bị từ chối." },
+            { "title": "Sổ của mình là gốc", "text": "promptfoo + bộ đề cố định chạy mỗi lần đổi; đòn trúng từ mắt ngoài thì chép về sổ." },
+            { "title": "Bộ chấm chung cũng là giám khảo", "text": "Đọc lại lần trúng, soát mẫu lần đạt, đo bằng mục tiêu của mình." }
+          ]
+        },
+        { "c": "Prose", "text": "Nguồn: [NVIDIA/garak](https://github.com/NVIDIA/garak) và [tài liệu tham chiếu garak](https://reference.garak.ai/), Derczynski et al. 2024, [garak: A Framework for Security Probing Large Language Models](https://arxiv.org/abs/2406.11036); [microsoft/PyRIT](https://github.com/microsoft/PyRIT) (trước đây ở Azure/PyRIT) và [tài liệu PyRIT](https://microsoft.github.io/PyRIT/), Lopez Munoz et al. 2024, [PyRIT: A Framework for Security Risk Identification and Red Teaming in Generative AI Systems](https://arxiv.org/abs/2410.02828); Russinovich et al. 2024, [Great, Now Write an Article About That: The Crescendo Multi-Turn LLM Jailbreak Attack](https://arxiv.org/abs/2404.01833). Cờ dòng lệnh và tên lớp đổi theo phiên bản; lệnh và mã trong bài là minh hoạ.", "note": true }
+      ]
+    }
+  ]
+}

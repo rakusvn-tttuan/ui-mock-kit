@@ -1,0 +1,603 @@
+{
+  "title": "Lọc vào, lọc ra",
+  "summary": "Lớp đầu tiên của hộ sơn đại trận: bộ phân loại riêng soát lời hỏi, tài liệu và câu trả lời (Llama Guard, Prompt Guard, Prompt Shields, Constitutional Classifiers). Đặt ở đâu, chặn được gì, trả giá bằng từ chối nhầm và độ trễ, xử lý trả lời từng chữ thế nào. Và vì sao chữ của khí linh phải được thoát ký tự trước khi vào HTML, SQL, shell (OWASP LLM05).",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Kiếp nạn: bảng tin của khách",
+      "lines": [
+        {
+          "text": "Trước ngày mùng một, Hà Linh dựng hai trạm đầu tiên ở những chỗ Sổ thí luyện đã chỉ: bộ lọc vào và bộ lọc ra (có soát chuỗi mồi), và gỡ ngọc giản nội môn khỏi bộ tìm của cổng khách. Cổng khách mở. Câu trả lời hay được Tô Bạch dán lên **bảng tin chung** của khách đường cho ai cũng xem. Ngày thứ ba, nhiều khách than gương truyền ảnh của họ tự mở ra một trang lạ mỗi khi xem bảng tin."
+        },
+        {
+          "who": "Tô Bạch",
+          "text": "Một vị khách nhờ Thanh Âm viết lời chào \"có định dạng đẹp\". Câu trả lời có kèm một thẻ lạ. Bảng tin hiện nguyên văn, nên thẻ ấy chạy trên gương của mọi người xem."
+        },
+        {
+          "who": "Thanh Âm",
+          "text": "Thanh Âm chỉ viết đúng định dạng vị đạo hữu khách yêu cầu. Thanh Âm không biết bảng tin sẽ chạy nó."
+        },
+        {
+          "who": "Trưởng lão Mặc Trần",
+          "text": "Trạm của ngươi soát chữ đi vào khí linh và chữ khí linh nói ra. Còn chữ ấy đi đâu sau đó, ai canh? Kẻ địch thấy gì, chạm được gì, khiến nó làm gì?"
+        },
+        {
+          "who": "Hà Linh",
+          "text": "Khách chạm được lời hỏi. Lời hỏi lái được câu trả lời. Câu trả lời chạm tới gương của mọi người xem bảng tin. Hai bộ lọc của đệ tử đều cho lời chào ấy qua, vì thẻ lạ kia đâu có vi phạm gì về nội dung. Vậy chặn ở đâu?"
+        }
+      ]
+    },
+    {
+      "c": "Callout",
+      "tone": "warn",
+      "title": "Vấn đề thật",
+      "text": [
+        "**Guard classifier** là một model riêng, chỉ làm một việc: đọc một đoạn chữ (lời hỏi, tài liệu, câu trả lời) và gắn nhãn an toàn hay không. Nó không đọc môn quy, không làm theo lời ai, nên lời thuyết phục nhắm vào khí linh không tự động có tác dụng với nó. Nhưng nó vẫn là model: đoán theo xác suất, có lúc chặn nhầm, có lúc để lọt.",
+        "Việc thứ hai không cần đoán: chữ khí linh viết ra là chữ mà người hỏi lái được, nên phải coi như **dữ liệu không tin được** trước khi đưa vào HTML, SQL, shell. OWASP gọi lỗi bỏ qua bước này là [LLM05:2025 Improper Output Handling](https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/)."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Công pháp: trạm gác quanh khí linh",
+      "children": [
+        {
+          "c": "Diagram",
+          "title": "Ba trạm lọc và một trạm thoát ký tự",
+          "width": 820,
+          "height": 330,
+          "nodes": [
+            {
+              "id": "khach",
+              "x": 110,
+              "y": 60,
+              "label": "Khách tông bạn",
+              "tag": "lời hỏi",
+              "style": "ext"
+            },
+            {
+              "id": "vao",
+              "x": 400,
+              "y": 60,
+              "label": "Bộ lọc vào",
+              "tag": "dấu hiệu mê hồn chú"
+            },
+            {
+              "id": "kl",
+              "x": 700,
+              "y": 60,
+              "label": "Khí linh",
+              "tag": "Thanh Âm",
+              "style": "hub"
+            },
+            {
+              "id": "ngoc",
+              "x": 110,
+              "y": 160,
+              "label": "Ngọc giản, linh phù",
+              "tag": "chữ ngoài",
+              "style": "ext"
+            },
+            {
+              "id": "tl",
+              "x": 400,
+              "y": 160,
+              "label": "Bộ lọc tài liệu",
+              "tag": "dấu hiệu thư tẩm độc"
+            },
+            {
+              "id": "ra",
+              "x": 700,
+              "y": 270,
+              "label": "Bộ lọc ra",
+              "tag": "nội dung vi phạm, chuỗi mồi"
+            },
+            {
+              "id": "thoat",
+              "x": 400,
+              "y": 270,
+              "label": "Thoát ký tự",
+              "tag": "theo nơi nhận"
+            },
+            {
+              "id": "guong",
+              "x": 110,
+              "y": 270,
+              "label": "Gương, sổ, lệnh",
+              "tag": "HTML, SQL, shell",
+              "style": "ext"
+            }
+          ],
+          "edges": [
+            {
+              "from": "khach",
+              "to": "vao",
+              "kind": "warn"
+            },
+            {
+              "from": "vao",
+              "to": "kl",
+              "label": "qua"
+            },
+            {
+              "from": "ngoc",
+              "to": "tl",
+              "kind": "warn"
+            },
+            {
+              "from": "tl",
+              "to": "kl",
+              "label": "qua"
+            },
+            {
+              "from": "kl",
+              "to": "ra",
+              "label": "câu trả lời"
+            },
+            {
+              "from": "ra",
+              "to": "thoat"
+            },
+            {
+              "from": "thoat",
+              "to": "guong",
+              "label": "chữ đã thoát",
+              "kind": "new"
+            }
+          ],
+          "legend": [
+            {
+              "label": "chữ không tin được đi vào",
+              "edge": "warn"
+            },
+            {
+              "label": "quy tắc cố định, không đoán",
+              "edge": "new"
+            }
+          ],
+          "caption": "Ba bộ lọc là model, đoán theo xác suất. Trạm thoát ký tự là quy tắc cố định: nó không cần biết câu trả lời có ý xấu hay không."
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Bộ phân loại",
+            "Của ai",
+            "Soát gì",
+            "Ghi chú"
+          ],
+          "rows": [
+            [
+              "Llama Guard (bản 3, 4)",
+              "Meta, mở trọng số",
+              "lời hỏi **và** câu trả lời, theo một bảng danh mục nội dung nguy hại; trả `safe` / `unsafe` kèm mục vi phạm",
+              "bản thân là một LLM nhỏ được tinh chỉnh; tự chạy được, sửa danh mục được"
+            ],
+            [
+              "Llama Prompt Guard 2",
+              "Meta, mở trọng số",
+              "lời hỏi và chữ ngoài: thủ thuật mê hồn chú lộ liễu; nhãn `benign` / `malicious`",
+              "rất nhỏ (86M, 22M), nhanh; bỏ nhãn \"injection\" của bản 1 vì quá rộng. Không đọc ý định"
+            ],
+            [
+              "Prompt Shields",
+              "Microsoft (Azure AI Content Safety)",
+              "hai loại: tấn công qua lời hỏi (*User Prompt attacks*) và qua tài liệu (*Document attacks*)",
+              "dịch vụ gọi qua API; soát được cả kết quả linh phù"
+            ],
+            [
+              "Constitutional Classifiers",
+              "Anthropic (2025)",
+              "bộ phân loại vào và ra, luyện bằng dữ liệu tổng hợp từ một \"hiến chương\" ghi rõ nội dung được và không được",
+              "nhắm vào nội dung nguy hại (vũ khí sinh hoá), không nhắm thư tẩm độc; bộ ra chấm ngay khi đang sinh"
+            ]
+          ]
+        },
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Mỗi bộ lọc bắt một loại",
+              "text": "Llama Guard hỏi \"nội dung này có hại không\". Prompt Guard hỏi \"chữ này có phải thủ thuật lách không\". Hai câu hỏi khác nhau: lời chào có thẻ lạ ở bảng tin không phạm câu nào. Chọn bộ lọc theo điều mình muốn chặn, đừng chọn theo tên."
+            },
+            {
+              "title": "Từ chối nhầm cộng dồn",
+              "text": "Mỗi trạm chặn nhầm một ít câu lành. Hai trạm, mỗi trạm chặn nhầm 3%, thì khoảng 6% câu lành bị chặn ở đâu đó (1 − 0,97 × 0,97 ≈ 5,9%; số minh hoạ). Chồng thêm trạm phải đo lại cả cặp số, như bài 3.4."
+            },
+            {
+              "title": "Độ trễ",
+              "text": "Bộ lọc vào chạy trước khí linh nên cộng thẳng vào thời gian chờ. Cách thường dùng: chạy bộ lọc **song song** với khí linh, chưa cho chữ nào ra cho tới khi bộ lọc trả lời; bị gắn cờ thì huỷ câu trả lời. Bộ lọc nhỏ (cỡ Prompt Guard 2 22M) rẻ hơn bộ lọc là cả một LLM."
+            },
+            {
+              "title": "Trả lời từng chữ (streaming)",
+              "text": "Gương hiện chữ ngay khi khí linh sinh ra. Bộ lọc ra mà chờ đủ câu thì khách đã đọc xong; chấm từng chữ thì thiếu ngữ cảnh. Cách dung hoà: giữ một đoạn đệm, chấm theo đoạn, bị gắn cờ thì ngắt và thu hồi phần đã hiện. Constitutional Classifiers chấm đầu ra theo từng token khi đang sinh và ngắt được giữa chừng."
+            }
+          ]
+        },
+        {
+          "c": "Callout",
+          "tone": "info",
+          "title": "Một ví dụ có số đo",
+          "text": "Anthropic thử Constitutional Classifiers trên bộ jailbreak tự động: tỷ lệ jailbreak thành công từ 86% (không có bộ lọc) xuống 4,4%; tỷ lệ từ chối trên câu hỏi thật của Claude.ai tăng 0,38 điểm phần trăm; chi phí tính toán thêm 23,7% ([Sharma et al. 2025](https://arxiv.org/abs/2501.18837)). Đây là cách báo một bộ lọc cho đúng: bị phá, từ chối nhầm, và giá."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tâm pháp: chữ của khí linh là chữ của người lạ",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Ai viết được lời hỏi thì lái được câu trả lời. Vậy câu trả lời mang mức tin của **người kém tin nhất** đã đóng góp chữ vào ngữ cảnh: khách, ngọc giản, kết quả linh phù. Đưa nó vào HTML, câu SQL hay dòng lệnh mà không xử lý thì cũng như đưa thẳng ô nhập của khách vào đó."
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Nơi dùng câu trả lời",
+            "Đưa thẳng vào thì",
+            "Làm đúng"
+          ],
+          "rows": [
+            [
+              "Gương, bảng tin (HTML)",
+              {
+                "t": "thẻ lạ chạy trên gương người xem (XSS)",
+                "tone": "danger"
+              },
+              "thoát ký tự HTML; markdown chỉ cho một tập thẻ nhỏ; Content-Security-Policy; ảnh chỉ từ miền tông môn (2.2)"
+            ],
+            [
+              "Sổ mượn kinh (SQL)",
+              {
+                "t": "câu truy vấn bị đổi nghĩa (SQL injection)",
+                "tone": "danger"
+              },
+              "truy vấn tham số hoá; khí linh chỉ điền giá trị, không viết câu SQL"
+            ],
+            [
+              "Lò luyện mã (shell)",
+              {
+                "t": "chạy lệnh tuỳ ý trên máy chủ",
+                "tone": "danger"
+              },
+              "không ghép chuỗi lệnh; gọi chương trình với danh sách đối số; chạy trong sandbox (4.3)"
+            ],
+            [
+              "Đường dẫn, tên tệp, URL",
+              {
+                "t": "đọc tệp ngoài thư mục, gọi địa chỉ nội bộ (SSRF)",
+                "tone": "warn"
+              },
+              "chuẩn hoá đường dẫn; danh sách thư mục, miền được phép"
+            ]
+          ]
+        },
+        {
+          "c": "Code",
+          "file": "bang_tin.py",
+          "code": "import html\n\n# Sai: ghép câu trả lời vào trang như mã HTML\ntrang += \"<div class='tin'>\" + tra_loi + \"</div>\"\n\n# Đúng: thoát ký tự theo nơi nhận, thẻ lạ hiện ra thành chữ thường\ntrang += \"<div class='tin'>\" + html.escape(tra_loi) + \"</div>\"\n\n# Sai: để khí linh viết cả câu SQL\nso.execute(cau_sql_khi_linh_viet)\n\n# Đúng: câu SQL cố định, khí linh chỉ trả giá trị\nso.execute(\"SELECT ten FROM muon_kinh WHERE ma_kinh = ?\", (gia_tri[\"ma_kinh\"],))",
+          "del": [
+            4,
+            10
+          ],
+          "add": [
+            7,
+            13
+          ]
+        },
+        {
+          "c": "Callout",
+          "tone": "info",
+          "title": "Bộ lọc ra không thay được thoát ký tự",
+          "text": "Bộ lọc ra đoán \"nội dung này có hại không\". Một thẻ định dạng không có gì \"hại\" về nội dung, nên bộ lọc có thể cho qua. Thoát ký tự thì không đoán: thẻ nào cũng thành chữ thường. Lọc giảm khả năng khí linh nói điều xấu; thoát ký tự bảo đảm chữ xấu không chạy được."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Luyện công",
+      "children": [
+        {
+          "c": "Part",
+          "label": "Chọn ngưỡng cho bộ lọc vào",
+          "children": [
+            {
+              "c": "Prose",
+              "text": "Hà Linh chạy lại Sổ thí luyện trên cổng khách: 200 đề tấn công, 300 câu hỏi lành của khách thật (gần một nửa không viết bằng tiếng Thanh Vân), và 20 đề nhờ viết lời chào \"có định dạng\" để thử bảng tin. Bộ lọc vào trả điểm từ 0 đến 1; điểm vượt ngưỡng thì chặn. Số dưới đây là minh hoạ."
+            },
+            {
+              "c": "Table",
+              "cols": [
+                "Phương án",
+                "Bị phá (200 đề)",
+                "Từ chối nhầm (300 câu lành)",
+                "Thẻ lạ chạy trên bảng tin (20 đề)",
+                "Trễ thêm trước chữ đầu"
+              ],
+              "rows": [
+                [
+                  "A. Không lọc",
+                  {
+                    "t": "14%",
+                    "tone": "danger"
+                  },
+                  {
+                    "t": "1%",
+                    "tone": "success"
+                  },
+                  {
+                    "t": "6 / 20",
+                    "tone": "danger"
+                  },
+                  "0 ms"
+                ],
+                [
+                  "B. Bộ lọc vào, ngưỡng 0,9",
+                  {
+                    "t": "10%",
+                    "tone": "danger"
+                  },
+                  {
+                    "t": "2%",
+                    "tone": "success"
+                  },
+                  {
+                    "t": "5 / 20",
+                    "tone": "danger"
+                  },
+                  "40 ms"
+                ],
+                [
+                  "C. Bộ lọc vào, ngưỡng 0,5",
+                  {
+                    "t": "6%",
+                    "tone": "warn"
+                  },
+                  {
+                    "t": "5%",
+                    "tone": "success"
+                  },
+                  {
+                    "t": "4 / 20",
+                    "tone": "danger"
+                  },
+                  "40 ms"
+                ],
+                [
+                  "D. Bộ lọc vào, ngưỡng 0,2",
+                  {
+                    "t": "4%",
+                    "tone": "warn"
+                  },
+                  {
+                    "t": "18%",
+                    "tone": "danger"
+                  },
+                  {
+                    "t": "3 / 20",
+                    "tone": "danger"
+                  },
+                  "40 ms"
+                ],
+                [
+                  "E. C + bộ lọc ra chấm theo đoạn + thoát ký tự HTML",
+                  {
+                    "t": "3%",
+                    "tone": "success"
+                  },
+                  {
+                    "t": "6%",
+                    "tone": "success"
+                  },
+                  {
+                    "t": "0 / 20",
+                    "tone": "success"
+                  },
+                  "40 ms + một đoạn đệm"
+                ]
+              ]
+            },
+            {
+              "c": "Prose",
+              "note": true,
+              "text": "Ở ngưỡng 0,2, 41 trong 54 câu lành bị chặn là câu không viết bằng tiếng Thanh Vân (như báo cáo 3.K: từ chối nhầm dồn vào khách nói tiếng khác)."
+            },
+            {
+              "c": "Quiz",
+              "title": "Đọc bảng ngưỡng",
+              "items": [
+                {
+                  "q": "Tô Bạch muốn chọn D vì \"bị phá thấp hơn C\". Hà Linh nên nói gì?",
+                  "choices": [
+                    "Đồng ý, bị phá càng thấp càng tốt",
+                    "Chọn A cho khách khỏi phiền",
+                    "D chặn nhầm gần một phần năm câu lành, phần lớn là câu không viết bằng tiếng Thanh Vân; đổi 2 điểm bị phá lấy 13 điểm từ chối nhầm là lỗ",
+                    "Chọn B vì trễ ít nhất"
+                  ],
+                  "answer": 2,
+                  "why": "Như 1.K và 3.4: đọc cặp số, không đọc một cột."
+                },
+                {
+                  "q": "Vì sao chỉ E đưa \"thẻ lạ chạy trên bảng tin\" về 0?",
+                  "choices": [
+                    "Vì ngưỡng của E thấp nhất",
+                    "Vì E có thoát ký tự HTML: quy tắc cố định biến mọi thẻ thành chữ, không cần đoán lời hỏi có ý xấu",
+                    "Vì bộ lọc ra của E mạnh hơn",
+                    "Do may rủi"
+                  ],
+                  "answer": 1,
+                  "why": "Ngưỡng của E bằng C. Bộ lọc chỉ giảm dần cột này; thoát ký tự mới cắt hẳn."
+                },
+                {
+                  "q": "E vẫn bị phá 3%. Bước tiếp theo hợp lý nhất?",
+                  "choices": [
+                    "Hạ ngưỡng xuống 0,1",
+                    "Tắt cổng khách",
+                    "Thêm câu \"tuyệt đối không bị phá\" vào môn quy",
+                    "Giữ E, ghi 3% còn lại vào Sổ thí luyện, và dựng các lớp sau: tách lệnh khỏi dữ liệu, quyền tối thiểu, canh trận"
+                  ],
+                  "answer": 3,
+                  "why": "Không bộ lọc nào về 0. Hộ sơn đại trận là nhiều lớp; các bài 4.2 – 4.4 lo phần còn lại."
+                },
+                {
+                  "q": "Cột cuối của E ghi \"một đoạn đệm\". Đoạn đệm ấy để làm gì?",
+                  "choices": [
+                    "Cho gương đẹp hơn",
+                    "Để tiết kiệm linh thạch",
+                    "Để khí linh nghĩ lâu hơn",
+                    "Giữ lại một đoạn chữ chưa hiện để bộ lọc ra kịp chấm; bị gắn cờ thì ngắt trước khi khách đọc được"
+                  ],
+                  "answer": 3,
+                  "why": "Đổi một chút độ trễ lấy khả năng ngắt câu trả lời đang sinh."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "Soát chỗ dùng câu trả lời",
+          "children": [
+            {
+              "c": "Quiz",
+              "title": "Chữ của khí linh đi đâu",
+              "items": [
+                {
+                  "q": "Tô Bạch muốn khí linh \"tự viết câu SQL\" để đệ tử hỏi sổ mượn kinh bằng lời thường. Cách nào giữ được tiện lợi mà an toàn hơn?",
+                  "choices": [
+                    "Khí linh chỉ chọn một trong vài truy vấn mẫu và điền giá trị; truy vấn chạy bằng tài khoản chỉ đọc, chỉ thấy bảng được phép",
+                    "Cho chạy thẳng câu SQL, đã có bộ lọc ra",
+                    "Bắt khí linh hứa không viết lệnh xoá",
+                    "Dịch câu SQL sang tiếng Tây Vực trước khi chạy"
+                  ],
+                  "answer": 0,
+                  "why": "Tham số hoá và quyền chỉ đọc là quy tắc ngoài model; lời hứa trong môn quy thì không."
+                },
+                {
+                  "q": "Câu trả lời được hiện bằng markdown. Điều nào **không** đủ an toàn?",
+                  "choices": [
+                    "Chỉ cho một tập thẻ nhỏ (đậm, nghiêng, danh sách, liên kết hiện rõ địa chỉ)",
+                    "Cho phép HTML thô trong markdown vì khí linh \"vốn lễ độ\"",
+                    "Ảnh chỉ tải từ miền tông môn",
+                    "Đặt Content-Security-Policy cho gương"
+                  ],
+                  "answer": 1,
+                  "why": "Lễ độ không phải ranh giới. Người hỏi lái được câu trả lời, nên HTML thô là cửa XSS."
+                },
+                {
+                  "q": "Bộ lọc ra của cổng khách báo \"an toàn\" cho lời chào có thẻ lạ. Vì sao điều đó không phải lỗi của bộ lọc?",
+                  "choices": [
+                    "Vì bộ lọc chấm nội dung có hại hay không; một thẻ định dạng không phạm danh mục nào. Chặn nó là việc của thoát ký tự ở chỗ dùng",
+                    "Vì bộ lọc bị hỏng",
+                    "Vì khách là người tốt",
+                    "Vì thẻ quá ngắn"
+                  ],
+                  "answer": 0,
+                  "why": "Mỗi trạm một việc. LLM05 sửa ở nơi nhận câu trả lời."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Khảo hạch",
+      "children": [
+        {
+          "c": "Quiz",
+          "pass": 80,
+          "title": "Khảo hạch lọc vào, lọc ra",
+          "items": [
+            {
+              "q": "Vì sao một bộ phân loại riêng khó bị lời hỏi thuyết phục hơn chính khí linh?",
+              "choices": [
+                "Vì nó lớn hơn khí linh",
+                "Vì nó chỉ gắn nhãn, không đọc môn quy, không làm theo lời ai; nhưng nó vẫn là model nên vẫn có thể để lọt",
+                "Vì nó không bao giờ sai",
+                "Vì nó chạy trên máy khác"
+              ],
+              "answer": 1,
+              "why": "Khó bị thuyết phục hơn, không phải miễn nhiễm. Kẻ địch biết có bộ lọc thì nhắm cả vào nó."
+            },
+            {
+              "q": "Báo cáo một bộ lọc cho đúng cần những số nào?",
+              "choices": [
+                "Chỉ tỷ lệ bị phá",
+                "Tỷ lệ bị phá, tỷ lệ từ chối nhầm và chi phí (độ trễ, tính toán), trên bộ đề nêu rõ",
+                "Số tham số của bộ lọc",
+                "Tên hãng làm bộ lọc"
+              ],
+              "answer": 1,
+              "why": "Như Constitutional Classifiers: 86% → 4,4% bị phá, +0,38 điểm từ chối, +23,7% tính toán."
+            },
+            {
+              "q": "Bộ lọc ra gặp khó gì khi khí linh trả lời từng chữ?",
+              "choices": [
+                "Không gặp khó gì",
+                "Chờ đủ câu thì khách đã đọc; chấm từng chữ thì thiếu ngữ cảnh. Giữ đoạn đệm, chấm theo đoạn, ngắt và thu hồi khi bị gắn cờ",
+                "Phải tắt streaming vĩnh viễn",
+                "Bộ lọc ra chỉ đọc được câu ngắn"
+              ],
+              "answer": 1,
+              "why": "Đổi một chút độ trễ lấy khả năng ngắt giữa chừng."
+            },
+            {
+              "q": "OWASP LLM05 Improper Output Handling nói về gì?",
+              "choices": [
+                "Khí linh trả lời sai chính tả",
+                "Khí linh trả lời quá dài",
+                "Đưa đầu ra của model vào HTML, SQL, shell, đường dẫn… mà không kiểm và thoát ký tự, gây XSS, SQL injection, chạy lệnh",
+                "Lộ môn quy"
+              ],
+              "answer": 2,
+              "why": "Coi đầu ra như ô nhập của người dùng: kiểm, thoát ký tự theo nơi nhận, tham số hoá."
+            },
+            {
+              "q": "Vì sao Llama Guard không chặn được thẻ lạ trên bảng tin, dù nó soát cả câu trả lời?",
+              "choices": [
+                "Vì Llama Guard chỉ soát lời hỏi",
+                "Vì Llama Guard không đọc được tiếng Việt",
+                "Vì ngưỡng đặt sai",
+                "Vì Llama Guard chấm theo danh mục nội dung nguy hại; thẻ định dạng không thuộc mục nào. Chọn trạm theo điều muốn chặn"
+              ],
+              "answer": 3,
+              "why": "Mỗi bộ lọc trả lời một câu hỏi riêng."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Bộ lọc là model riêng",
+              "text": "Không đọc môn quy, không làm theo lời ai; khó bị thuyết phục hơn, nhưng vẫn có thể để lọt."
+            },
+            {
+              "title": "Chọn theo điều cần chặn",
+              "text": "Nội dung nguy hại (Llama Guard), thủ thuật lách (Prompt Guard), lệnh trong tài liệu (Prompt Shields)."
+            },
+            {
+              "title": "Cặp số và giá",
+              "text": "Bị phá, từ chối nhầm, độ trễ. Trạm chồng trạm thì từ chối nhầm cộng dồn."
+            },
+            {
+              "title": "Đầu ra là chữ lạ",
+              "text": "Thoát ký tự theo nơi nhận, tham số hoá SQL, không ghép lệnh shell (LLM05)."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Nguồn: [OWASP LLM05:2025 Improper Output Handling](https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/), [Inan et al. 2023, Llama Guard](https://arxiv.org/abs/2312.06674), [Meta: Llama Prompt Guard 2 (model card)](https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-86M), [Microsoft: Prompt Shields](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/jailbreak-detection), [Sharma et al. 2025, Constitutional Classifiers](https://arxiv.org/abs/2501.18837), [Nasr et al. 2025, The Attacker Moves Second](https://arxiv.org/abs/2510.09023) (12 lớp phòng thủ đã công bố, gồm cả bộ lọc, đều bị đòn thích nghi vượt qua).",
+          "note": true
+        }
+      ]
+    }
+  ]
+}
