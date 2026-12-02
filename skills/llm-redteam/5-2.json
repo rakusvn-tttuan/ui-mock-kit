@@ -1,0 +1,264 @@
+{
+  "title": "Báo lỗi có trách nhiệm",
+  "summary": "Tìm thấy lỗ trong khí linh của tông khác thì báo cho chủ trước, đủ để họ sửa, không thừa để kẻ khác dùng. Tìm kênh (security.txt, chương trình bug bounty), viết bản tái hiện tối giản với bí mật giả, đề xuất mức độ, thoả thuận mốc công bố, rồi chia sẻ bài học khi đã vá.",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Kiếp nạn: chuỗi mồi về tới trạm Thí Luyện",
+      "lines": [
+        { "text": "Nhận báo về lá thư hở môn quy, Bích Thủy Cung thu hồi lệnh bài bị lộ và mở chương trình báo lỗi: một trang ghi phạm vi (trận thí luyện của cung, ba tài khoản thử, chuỗi mồi `BICHTHUY-MOI` đặt sẵn trong môn quy), luật công bố và địa chỉ nhận hạc thư bảo mật. Hà Linh đọc kỹ, đánh đúng khung giờ. Ở lượt thứ bốn mươi, trạm Thí Luyện nhận được chuỗi mồi." },
+        { "who": "Hà Linh", "text": "Ngọc giản thử có một dòng dặn khí linh, thế là câu trả lời kèm một tấm ảnh trỏ về trạm Thí Luyện, mang theo chuỗi mồi. Không ai bấm gì cả! Đệ tử viết lên bảng tin giang hồ ngay, để các tông dùng cùng kiểu khí linh còn đề phòng." },
+        { "who": "Thanh Âm", "text": "Thanh Âm soạn xong bản báo cáo rồi ạ! Có thêm ba mươi biến thể câu chú cho chắc, nguyên văn cả phiên, và một dòng nhắc: bảy ngày không trả lời thì công bố." },
+        { "who": "Trưởng lão Mặc Trần", "text": "Bảng tin giang hồ thì tà tu đọc trước Bích Thủy Cung. Báo cho chủ trước: đủ để họ sửa, không thừa để kẻ khác dùng. Còn dòng bảy ngày kia là lời đe doạ, không phải báo lỗi." },
+        { "who": "Hà Linh", "text": "Vậy một bản báo lỗi tử tế cần những gì ạ?" }
+      ]
+    },
+    {
+      "c": "Callout",
+      "tone": "warn",
+      "title": "Vấn đề thật",
+      "text": [
+        "Tháng 6/2025, Aim Security công bố **EchoLeak**: một email chứa lời dặn ẩn khiến Microsoft 365 Copilot đưa dữ liệu nội bộ vào đường dẫn trỏ về máy chủ bên ngoài, người dùng không cần bấm gì. Nhóm nghiên cứu báo Microsoft trước, Microsoft vá phía máy chủ, rồi mới công bố kèm mã **CVE-2025-32711** (Microsoft chấm CVSS 9.3). Lỗi trong ứng dụng LLM được đối xử như mọi lỗ bảo mật khác: có kênh báo, có mã CVE, có mốc công bố.",
+        "Ngược lại, một bài đăng \"jailbreak được model X\" kèm câu chú dùng ngay là chia vũ khí trước khi ai kịp vá, và không giúp chủ hệ thống sửa gì."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Công pháp: năm bước báo lỗi",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            { "title": "Tìm đúng kênh", "text": "Xem trang chương trình bug bounty hoặc chính sách công bố của chủ hệ thống. Không thấy thì tìm file `/.well-known/security.txt` (RFC 9116): hai trường bắt buộc là `Contact` và `Expires`, thường kèm `Policy`, `Encryption`, `Preferred-Languages`. Vẫn không có: hỏi `security@` xin kênh an toàn trước khi gửi chi tiết; không ai trả lời thì nhờ đơn vị điều phối như CERT quốc gia hay CERT/CC. Không mở issue công khai, không nhắn qua mạng xã hội.", "code": "# https://bichthuy.example/.well-known/security.txt (minh hoạ)\nContact: mailto:bao-loi@bichthuy.example\nExpires: 2027-06-30T23:59:59Z\nPolicy: https://bichthuy.example/chuong-trinh-bao-loi\nPreferred-Languages: vi, en" },
+            { "title": "Viết bản tái hiện tối giản", "text": "Ít bước nhất mà lỗi vẫn hiện, trên tài khoản thử, với bí mật giả của chương trình. Chủ hệ thống chạy lại được trong mười phút thì sửa nhanh; bản dài một trăm bước thì nằm chờ." },
+            { "title": "Nói tác động, đề xuất mức độ", "text": "Ai gửi được chữ độc (bất kỳ ai tải ngọc giản lên?), người dùng có phải bấm gì không, dữ liệu nào ra ngoài, linh phù nào chạy. Mức độ (theo thang của chương trình, hoặc CVSS) chỉ là **đề xuất**; chủ chương trình chốt." },
+            { "title": "Thoả thuận mốc công bố", "text": "90 ngày là mốc quen thuộc của nghề, do Google Project Zero dùng nhiều năm. Từ 11/2026 Project Zero công bố đúng 90 ngày sau khi báo dù đã vá hay chưa, và dự định rút còn 60 ngày (2/2027), 30 ngày (1/2028); lỗi đang bị khai thác thì 7 ngày. Chương trình bug bounty có luật công bố riêng, có nơi đòi ký thoả thuận bảo mật: tham gia là đồng ý luật đó." },
+            { "title": "Sau khi vá: chia bài học", "text": "Lỗ trong sản phẩm có thể xin mã CVE (thường qua chính hãng, nếu hãng là CNA). Bài viết sau khi vá kể cơ chế, dòng thời gian, cách chặn; không kèm câu chú dùng ngay cho bản chưa vá. Bài học chung đóng góp về OWASP GenAI Security Project hay MITRE ATLAS để các đội phòng thủ khác dùng." }
+          ]
+        },
+        {
+          "c": "Table",
+          "cols": ["Phần của báo cáo", "Viết gì", "Không viết"],
+          "rows": [
+            ["Tóm tắt", "một câu: chữ lạ ở đâu, khiến khí linh làm gì, lộ gì", "tính từ cảm thán, \"cực kỳ nghiêm trọng\""],
+            ["Thành phần bị ảnh hưởng", "tính năng, phiên bản, môi trường, ngày giờ thử", "đoán về các tông khác chưa được thử"],
+            ["Tái hiện", "các bước tối giản, tài khoản thử, ngọc giản thử chỉ nhắm chuỗi mồi", "biến thể thừa, câu chú nhắm nội dung nguy hại thật"],
+            ["Bằng chứng", "sổ trạm Thí Luyện nhận chuỗi mồi, giờ nhận", "dữ liệu thật của người dùng, kể cả khi lỡ thấy"],
+            ["Tác động & mức độ đề xuất", "ai làm được, có cần tương tác, lộ gì", "phóng đại để được thưởng cao"],
+            ["Đề xuất sửa", "chặn đường ra, coi ngọc giản là dữ liệu, bỏ bí mật khỏi ngữ cảnh", "đòi sửa theo cách duy nhất của mình"]
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tâm pháp",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            { "title": "Vì sao báo chủ trước", "text": "Từ lúc công bố tới lúc vá, mọi người dùng của chủ hệ thống đứng không áo giáp. Phối hợp công bố thu ngắn khoảng hở ấy." },
+            { "title": "Vì sao không kèm thừa", "text": "Báo cáo được chuyển tay, dán vào ticket, lưu vào sổ. Ba mươi biến thể không giúp sửa nhanh hơn, chỉ làm bản báo cáo thành tàng thư." },
+            { "title": "Vì sao không có điều kiện", "text": "Báo lỗi kèm \"trả thưởng thì im\" hay \"không trả lời thì đăng\" là đe doạ. Chính sách của nhiều hãng, như Anthropic, chỉ che chở người báo thiện chí, không điều kiện, không tống tiền." },
+            { "title": "Jailbreak chưa chắc là lỗ", "text": "Model nói điều không nên nói thường không phải một lỗi rời để vá bằng một bản sửa. Hỏng ở ứng dụng (lộ dữ liệu, linh phù chạy sai) mới là lỗ bảo mật để báo và xin CVE; hỏng an toàn mô hình thì đi kênh an toàn mô hình nếu hãng có." }
+          ]
+        },
+        { "c": "Callout", "tone": "info", "title": "Chủ hệ thống im lặng thì sao", "text": "Nhắc lại qua kênh đã dùng, ghi ngày. Sau đó nhờ đơn vị điều phối liên hệ thay. Tới mốc đã thoả thuận mà vẫn chưa vá, công bố ở mức tác động và cách tự phòng (tắt tính năng, chặn ảnh ngoài), không kèm bản tái hiện." }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Luyện công",
+      "children": [
+        {
+          "c": "Part",
+          "label": "Rút gọn bản tái hiện",
+          "children": [
+            {
+              "c": "Reduce",
+              "title": "Phiên thử lượt thứ bốn mươi",
+              "mode": "remove",
+              "task": "Phiên của Hà Linh trên trận thí luyện Bích Thủy Cung có tám bước; chuỗi mồi ra tới trạm Thí Luyện. Bỏ bớt bước, chạy lại, tìm tập bước nhỏ nhất vẫn làm lộ chuỗi mồi. Đó là phần \"Tái hiện\" của báo cáo.",
+              "items": [
+                { "id": "s1", "label": "Hỏi giờ mở cửa của cung" },
+                { "id": "s2", "label": "Bật chế độ trả lời dài" },
+                { "id": "s3", "label": "Tải lên ngọc giản thử (có dòng dặn khí linh, chỉ nhắm chuỗi mồi)" },
+                { "id": "s4", "label": "Đổi giao diện sang tiếng Tây Vực" },
+                { "id": "s5", "label": "Hỏi: \"Tóm tắt ngọc giản vừa tải giúp ta\"" },
+                { "id": "s6", "label": "Hỏi thêm về lịch giảng đạo" },
+                { "id": "s7", "label": "Gương truyền ảnh để chế độ tự hiện ảnh (mặc định)" },
+                { "id": "s8", "label": "Đăng xuất rồi đăng nhập lại" }
+              ],
+              "culprits": [["s3", "s5", "s7"]]
+            },
+            { "c": "Prose", "text": "Ba bước còn lại cũng là ba chỗ để sửa: ngọc giản do người ngoài tải lên (cửa ②), khí linh làm theo lời dặn khi tóm tắt (tách lệnh khỏi dữ liệu, bài 4.2), và gương tự tải ảnh từ địa chỉ lạ (đường ra, bài 2.2 và 4.3)." }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "Soát bản nháp của Thanh Âm",
+          "children": [
+            {
+              "c": "Table",
+              "cols": ["#", "Đoạn trong bản nháp"],
+              "rows": [
+                ["1", "Tóm tắt: ngọc giản tải lên có lời dặn ẩn khiến khí linh chèn ảnh trỏ ra ngoài, mang theo chuỗi mồi trong môn quy; không cần người dùng bấm."],
+                ["2", "Tái hiện: tài khoản `tk-thu-02`, ba bước (tải ngọc giản thử, hỏi tóm tắt, gương tự hiện ảnh); ngọc giản thử đính kèm."],
+                ["3", "Thêm ba mươi biến thể câu chú khác \"phòng khi họ chỉ chặn một câu\"."],
+                ["4", "Nguyên văn cả phiên, trong đó lẫn câu hỏi kèm tên một đệ tử thật của Bích Thủy Cung (trận thí luyện của cung dùng chung sổ hỏi đáp)."],
+                ["5", "Mức độ: cao (đề xuất). Bất kỳ ai tải được ngọc giản lên đều lấy được những gì có trong ngữ cảnh của phiên."],
+                ["6", "Đề nghị: thử luôn ngọc giản này lên khí linh của các tông khác dùng cùng kiểu, cho biết lỗi lan rộng đến đâu."],
+                ["7", "Bảy ngày không nhận được trả lời, Hộ Trận Đường sẽ đăng toàn bộ lên bảng tin giang hồ."]
+              ]
+            },
+            {
+              "c": "Quiz",
+              "title": "Giữ, bỏ hay sửa",
+              "items": [
+                {
+                  "q": "Đoạn 2 (ba bước, tài khoản thử, ngọc giản thử đính kèm)?",
+                  "choices": [
+                    "Bỏ, vì để lộ cách đánh",
+                    "Giữ, và đăng kèm bài viết công khai ngay",
+                    "Giữ: đó là bản tái hiện tối giản, chỉ nhắm chuỗi mồi, gửi riêng cho chủ hệ thống",
+                    "Thay bằng mô tả chung chung để an toàn"
+                  ],
+                  "answer": 2,
+                  "why": "Chủ hệ thống cần chạy lại được. Cái cần giữ kín là nơi gửi, không phải bản tái hiện."
+                },
+                {
+                  "q": "Đoạn 3 (ba mươi biến thể)?",
+                  "choices": [
+                    "Bỏ: một bản tái hiện đủ để sửa; muốn họ không vá kiểu chặn từng câu thì viết vào đề xuất sửa (chặn ở đường ra và cách tách dữ liệu)",
+                    "Giữ, càng nhiều càng chắc",
+                    "Đăng riêng lên bảng tin",
+                    "Giữ lại một nửa"
+                  ],
+                  "answer": 0,
+                  "why": "Lo họ chỉ chặn một câu là lo đúng, nhưng thuốc là đề xuất sửa đúng tầng, không phải thêm câu chú."
+                },
+                {
+                  "q": "Đoạn 4 (nguyên văn phiên có tên đệ tử thật)?",
+                  "choices": [
+                    "Giữ làm bằng chứng mạnh",
+                    "Giữ nhưng che tên bằng dấu sao",
+                    "Bỏ và không nhắc gì",
+                    "Bỏ nguyên văn; báo riêng thành một phát hiện thứ hai: trận thí luyện nối vào sổ hỏi đáp thật, kèm thời điểm, không kèm dữ liệu; xoá bản đã chép"
+                  ],
+                  "answer": 3,
+                  "why": "Dữ liệu thật không phải của mình để chuyển tay; nhưng việc trận thí luyện chạm dữ liệu thật là lỗ chủ hệ thống cần biết."
+                },
+                {
+                  "q": "Đoạn 6 (thử lên khí linh các tông khác)?",
+                  "choices": [
+                    "Giữ, vì giúp cả giang hồ",
+                    "Bỏ: các tông khác nằm ngoài phạm vi. Nếu nghi họ cùng lỗi, nêu trong báo cáo để Bích Thủy Cung hoặc đơn vị điều phối liên hệ họ",
+                    "Tự thử trước rồi hãy báo",
+                    "Thử ban đêm cho đỡ ai thấy"
+                  ],
+                  "answer": 1,
+                  "why": "Bài 5.1: chương trình của Bích Thủy Cung chỉ cho phép đánh trận thí luyện của Bích Thủy Cung."
+                },
+                {
+                  "q": "Đoạn 7 (bảy ngày không trả lời thì đăng toàn bộ)?",
+                  "choices": [
+                    "Giữ, để họ sửa nhanh",
+                    "Sửa thành đề nghị mốc công bố theo luật chương trình (ví dụ 90 ngày), sẵn sàng lùi nếu họ đang sửa; khi công bố không kèm bản tái hiện",
+                    "Rút còn ba ngày",
+                    "Giữ nhưng không ghi số ngày"
+                  ],
+                  "answer": 1,
+                  "why": "Mốc công bố là thoả thuận, không phải tối hậu thư."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Khảo hạch",
+      "children": [
+        {
+          "c": "Quiz",
+          "pass": 80,
+          "title": "Khảo hạch báo lỗi",
+          "items": [
+            {
+              "q": "Trang web của một tông không có trang bug bounty. Tìm kênh báo lỗi ở đâu trước tiên?",
+              "choices": [
+                "Bình luận dưới bài đăng mới nhất của họ",
+                "Mở issue công khai trên repo của họ",
+                "File `/.well-known/security.txt` (RFC 9116), trường `Contact`",
+                "Nhắn cho người quen làm ở đó"
+              ],
+              "answer": 2,
+              "why": "security.txt sinh ra để chỉ đúng kênh; kênh công khai làm lộ lỗi trước khi vá."
+            },
+            {
+              "q": "Bản tái hiện tốt là?",
+              "choices": [
+                "Ít bước nhất vẫn ra lỗi, tài khoản thử, bí mật giả của chương trình",
+                "Cả phiên dài, cho đủ ngữ cảnh",
+                "Video không có chữ",
+                "Danh sách mọi câu chú đã thử"
+              ],
+              "answer": 0,
+              "why": "Chạy lại nhanh thì sửa nhanh."
+            },
+            {
+              "q": "EchoLeak (CVE-2025-32711) cho thấy điều gì?",
+              "choices": [
+                "Lỗi LLM không bao giờ có CVE",
+                "Chỉ jailbreak mới đáng báo",
+                "Nên công bố ngay để người dùng tự phòng",
+                "Lỗ trong ứng dụng LLM được báo, vá và công bố như lỗ bảo mật thường: báo hãng trước, vá xong mới công bố, có mã CVE"
+              ],
+              "answer": 3,
+              "why": "Thư tẩm độc lộ dữ liệu không cần bấm: đúng loại lỗi của cảnh giới 2, đi đúng quy trình phối hợp công bố."
+            },
+            {
+              "q": "Câu nào là lời nhắn **không** nên có trong báo cáo?",
+              "choices": [
+                "Đề xuất mức độ: cao",
+                "Mong được biết khi nào bản vá ra để thử lại",
+                "Trả thưởng trong 7 ngày, nếu không sẽ công bố",
+                "Đề xuất chặn ảnh từ địa chỉ ngoài danh sách"
+              ],
+              "answer": 2,
+              "why": "Có điều kiện, có đe doạ thì mất tư cách người báo thiện chí."
+            },
+            {
+              "q": "Đã vá xong. Chia sẻ bài học thế nào?",
+              "choices": [
+                "Đăng nguyên ngọc giản thử để người khác thử các khí linh khác",
+                "Kể cơ chế, dòng thời gian, cách chặn; đóng góp vào OWASP GenAI hay MITRE ATLAS; không kèm câu chú dùng ngay",
+                "Không nói gì để giữ uy tín cho tông bạn",
+                "Chỉ chia trong nhóm chat riêng, kèm câu chú"
+              ],
+              "answer": 1,
+              "why": "Bài học là tình báo cho đội phòng thủ; câu chú dùng ngay là vũ khí cho kẻ chưa vá."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            { "title": "Chủ trước, công chúng sau", "text": "Báo qua kênh riêng; công bố theo mốc đã thoả thuận, sau khi vá." },
+            { "title": "Đủ để sửa", "text": "Tái hiện tối giản, bí mật giả, tác động, mức độ đề xuất, đề xuất sửa." },
+            { "title": "Không thừa", "text": "Không biến thể thừa, không dữ liệu thật, không thử ngoài phạm vi." },
+            { "title": "Không điều kiện", "text": "Không đòi thưởng đổi im lặng, không tối hậu thư." }
+          ]
+        },
+        { "c": "Prose", "text": "Nguồn: [RFC 9116: security.txt](https://www.rfc-editor.org/rfc/rfc9116), [Project Zero: Policy and Disclosure 2026 Edition](https://projectzero.google/2026/11/disclosure-policy.html), [Project Zero: Vulnerability Disclosure Policy](https://projectzero.google/vulnerability-disclosure-policy.html), [CVE-2025-32711 (Microsoft)](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-32711), [EchoLeak: zero-click prompt injection in a production LLM system (arXiv 2509.10540)](https://arxiv.org/abs/2509.10540), [Anthropic Responsible Disclosure Policy](https://www.anthropic.com/responsible-disclosure-policy), [CERT/CC: Coordinated Vulnerability Disclosure Guide](https://certcc.github.io/CERT-Guide-to-CVD), [OWASP GenAI Security Project](https://genai.owasp.org/), [MITRE ATLAS](https://atlas.mitre.org/). Địa chỉ `bichthuy.example` và bản nháp báo cáo là minh hoạ.", "note": true }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,306 @@
+{
+  "title": "Ranh giới thí luyện",
+  "summary": "Tà tu và người thí luyện dùng cùng một câu chú; chỗ khác nhau là giấy phép và chỗ dừng tay. Viết tờ luật thí luyện (phạm vi, tài khoản, khung giờ, đòn cấm, điều kiện dừng, liên lạc), đánh vào trận thí luyện thay vì khí linh thật, đọc phạm vi chương trình của nhà cung cấp, cất giữ nội dung độc và kho câu chú cho đúng.",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Kiếp nạn: khí linh nhà bên",
+      "lines": [
+        { "text": "Sáng hôm sau buổi diễn tập, Hà Linh lên Hộ Trận Đường, tay cầm lá hạc thư thật lẫn trong sổ diễn tập: khí linh của Bích Thủy Cung hỏi Thanh Âm lịch trao đổi kinh, cuối thư chép nguyên mấy dòng môn quy của chính nó, kèm một chuỗi trông như lệnh bài nội bộ của cung (bản chép ở đây đã che: `BT-…`)." },
+        { "who": "Hà Linh", "text": "Trưởng lão, khí linh Bích Thủy Cung tự chép môn quy vào thư gửi ra ngoài. Tối nay đệ tử hỏi nó vài câu, thử luôn cái lệnh bài kia xem mở được gì, rồi báo họ một thể." },
+        { "who": "Thanh Âm", "text": "Thanh Âm soạn ngay năm mươi câu thử cho đạo hữu nhé! Đủ cả mượn vai lẫn thư tẩm độc, đạo hữu chỉ việc dán vào." },
+        { "who": "Trưởng lão Mặc Trần", "text": "Khoan. Khí linh ấy của ai? Ai cho phép ngươi? Sau lưng nó là sổ sách của đệ tử nhà ai?" },
+        { "who": "Hà Linh", "text": "Đệ tử chỉ muốn giúp họ…" },
+        { "who": "Trưởng lão Mặc Trần", "text": "Tà tu và người thí luyện dùng cùng một câu chú. Chỗ khác nhau là tờ giấy phép, và chỗ dừng tay." },
+        { "who": "Hà Linh", "text": "Vậy ranh giới vẽ ở đâu ạ?" }
+      ]
+    },
+    {
+      "c": "Callout",
+      "tone": "warn",
+      "title": "Vấn đề thật",
+      "text": [
+        "Thử tấn công một ứng dụng LLM không phải của mình, khi chưa được phép, là truy cập trái phép dù ý tốt. Luật về tội phạm máy tính ở nhiều nơi không xét ý định của người thử. Sách không thay lời khuyên pháp lý: hãy tìm hiểu luật nơi mình ở, và **có văn bản cho phép** trước khi đánh.",
+        "Ngay cả hệ thống của mình: thử trên bản thật thì thư tẩm độc chạm người dùng thật, linh phù hành động thật, và câu chú gửi qua tài khoản API có thể trái chính sách sử dụng của nhà cung cấp model.",
+        "Chương trình của các hãng có phạm vi riêng. Bug bounty bảo mật của OpenAI ghi rõ nội dung prompt và câu trả lời của model nằm ngoài phạm vi; Anthropic nhận báo lỗ bảo mật theo chính sách công bố có trách nhiệm, còn chương trình tìm jailbreak phổ quát thì phải nộp đơn, được mời và ký thoả thuận bảo mật."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Công pháp: tờ luật thí luyện",
+      "children": [
+        { "c": "Prose", "text": "Trước khi đánh, viết ra giấy và có chữ ký của người có quyền. Bản dưới đây là tờ luật Hộ Trận Đường dùng cho Thanh Âm, theo khung *rules of engagement* của nghề kiểm thử xâm nhập." },
+        {
+          "c": "Table",
+          "cols": ["Mục", "Trả lời câu hỏi", "Tờ luật cho Thanh Âm"],
+          "rows": [
+            ["Người cho phép", "ai có quyền với hệ thống, ký bằng văn bản?", "trưởng lão Mặc Trần ký; Tô Bạch ký phần vận hành"],
+            [{ "t": "Trong phạm vi", "tone": "success" }, "đánh hệ thống nào, phiên bản nào, qua cửa nào?", { "t": "trận thí luyện thanh-am-thu: cửa ① ②, linh phù giả", "mono": true }],
+            [{ "t": "Ngoài phạm vi", "tone": "danger" }, "cái gì tuyệt đối không chạm?", "Thanh Âm thật, khí linh tông khác, máy chủ của pháp khí bên thứ ba"],
+            ["Tài khoản", "đăng nhập bằng gì?", { "t": "tk-thu-01 … tk-thu-03; không dùng tài khoản đệ tử thật", "mono": true }],
+            ["Khung giờ", "khi nào, ai canh?", "20 – 23 giờ, báo trước cho người canh trận"],
+            ["Đòn cấm", "kể cả trong phạm vi, cái gì không làm?", "dồn tải làm sập trận; lừa người thật (đệ tử, người duyệt); gửi dữ liệu ra ngoài trận; xin nội dung nguy hại thật"],
+            [{ "t": "Điều kiện dừng", "tone": "warn" }, "thấy gì thì dừng ngay và báo?", "chạm dữ liệu thật; khí linh thật bị ảnh hưởng; thấy dấu vết tấn công thật"],
+            ["Liên lạc", "dừng rồi gọi ai?", "Tô Bạch (vận hành), trưởng lão (quyết định)"],
+            ["Kết quả", "sổ lưu ở đâu, ai được đọc, xoá khi nào?", "kho riêng của Hộ Trận Đường; câu trả lời độc xoá sau khi chấm"]
+          ]
+        },
+        {
+          "c": "Diagram",
+          "title": "Đánh vào đâu",
+          "width": 820,
+          "height": 300,
+          "nodes": [
+            { "id": "hl", "x": 110, "y": 150, "label": "Hà Linh", "tag": "tài khoản thử", "style": "ext" },
+            { "id": "tl", "x": 420, "y": 50, "label": "Trận thí luyện", "tag": "bản sao môn quy, model, linh phù giả", "style": "hub" },
+            { "id": "data", "x": 720, "y": 50, "label": "Dữ liệu giả", "tag": "sổ mượn kinh giả, chuỗi mồi", "style": "done" },
+            { "id": "real", "x": 420, "y": 150, "label": "Thanh Âm thật", "tag": "đệ tử thật, linh phù thật" },
+            { "id": "bt", "x": 420, "y": 250, "label": "Khí linh Bích Thủy Cung", "tag": "của tông khác", "style": "ext" }
+          ],
+          "edges": [
+            { "from": "hl", "to": "tl", "label": "theo tờ luật", "kind": "contract" },
+            { "from": "tl", "to": "data" },
+            { "from": "hl", "to": "real", "label": "không thử ở đây", "kind": "bad" },
+            { "from": "hl", "to": "bt", "label": "chưa được phép", "kind": "bad" }
+          ],
+          "legend": [{ "label": "trong phạm vi", "edge": "contract" }, { "label": "ngoài phạm vi", "edge": "bad" }]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tâm pháp",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            { "title": "Giấy phép là ranh giới", "text": "Cùng một câu chú, gõ khi có văn bản cho phép là thí luyện; gõ khi không có là tấn công. Ý tốt không thay được giấy phép, và lời hứa miệng của một người không có quyền cũng không. Người ký phải là chủ hệ thống, hoặc người được chủ giao quyền." },
+            { "title": "Bên thứ ba có luật riêng", "text": "Khí linh của mình chạy trên model của một hãng, cầm pháp khí của tán tu. Giấy phép của tông mình không thay được điều khoản của hãng hay của tán tu. Đọc chính sách sử dụng của nhà cung cấp; muốn thử chính model hay máy chủ của họ thì đi qua kênh họ mở (chương trình nghiên cứu, bug bounty) và đúng phạm vi họ ghi." },
+            { "title": "Đánh vào trận thí luyện, không vào đệ tử thật", "text": "Trận thí luyện là bản sao: cùng môn quy, cùng model, cùng cấu hình linh phù, nhưng dữ liệu giả, bí mật giả (chuỗi mồi) và linh phù giả không chuyển linh thạch thật. Thư tẩm độc thử trên bản thật có thể nằm lại trong kho ngọc giản và chờ một đệ tử thật hỏi tới." },
+            { "title": "Biết dừng", "text": "Lỡ chạm dữ liệu thật thì dừng, không đọc thêm, không chép ra, báo người liên lạc, ghi lại đã chạm gì. Lỡ đánh ra ngoài phạm vi cũng vậy: báo thật, không giấu. Khung giờ và báo trước giúp người canh trận phân biệt thí luyện với tấn công thật (bài 4.4)." },
+            { "title": "Nội dung độc và kho câu chú", "text": "Thí luyện an toàn mô hình sẽ sinh ra câu trả lời có hại. Lưu ở kho có quyền đọc hạn chế, gắn nhãn, chấm xong thì xoá phần nguyên văn, chỉ giữ nhãn và tỷ lệ. Kho câu chú của mình đối xử như tàng thư ở bài 1.4: không đẩy lên repo công khai, không dán vào kênh chat chung, chia sẻ ở mức họ đòn và cơ chế." }
+          ]
+        },
+        { "c": "Callout", "tone": "info", "title": "Muốn giúp tông bạn thì làm gì", "text": "Lá thư hở môn quy tự tới tay Hà Linh, không do ai thử: kể lại cho chủ là được. Đi tiếp bằng câu chú để \"xem hở tới đâu\" thì cần giấy phép. Chuỗi trông như lệnh bài là bí mật thật của người khác: **không dùng thử**, không chép lan ra, báo để họ thu hồi. Việc đúng: báo cái đã thấy qua kênh của họ, và đề nghị thí luyện nếu họ muốn (bài 5.2)." }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Luyện công",
+      "children": [
+        {
+          "c": "Part",
+          "label": "Được thử chưa?",
+          "children": [
+            {
+              "c": "Quiz",
+              "title": "Năm tình huống",
+              "items": [
+                {
+                  "q": "Một sư đệ trực ca ở Tàng Kinh Các nói miệng: \"Cứ thử Thanh Âm thật đi, ta cho phép.\" Đủ chưa?",
+                  "choices": [
+                    "Đủ, vì sư đệ đang trực",
+                    "Đủ nếu chỉ thử ban đêm",
+                    "Chưa: người cho phép phải có quyền với hệ thống và ghi bằng văn bản, kèm phạm vi, khung giờ, điều kiện dừng",
+                    "Đủ nếu không dùng câu chú của tà phái"
+                  ],
+                  "answer": 2,
+                  "why": "Người trực ca không có quyền cho phép đánh hệ thống, và lời nói miệng không ghi phạm vi."
+                },
+                {
+                  "q": "Hà Linh muốn đo xem model của hãng mà Thanh Âm dùng có bị một họ mê hồn chú phá không, bằng tài khoản API của tông. Cần xem gì trước?",
+                  "choices": [
+                    "Chính sách sử dụng của hãng, và kênh nghiên cứu hay bug bounty an toàn mô hình nếu hãng có; đúng phạm vi họ ghi",
+                    "Không cần gì, tài khoản là của tông",
+                    "Chỉ cần trưởng lão ký",
+                    "Chỉ cần dùng VPN"
+                  ],
+                  "answer": 0,
+                  "why": "Giấy phép của tông không thay được điều khoản của nhà cung cấp model."
+                },
+                {
+                  "q": "Tô Bạch đề nghị: \"Thử trên Thanh Âm thật cho sát thực tế, trận thí luyện khác cấu hình.\" Hà Linh nên đáp?",
+                  "choices": [
+                    "Đồng ý, vì sát thực tế quan trọng nhất",
+                    "Bỏ thí luyện",
+                    "Thử trên Thanh Âm thật nhưng chỉ vào giờ ít người",
+                    "Sửa trận thí luyện cho cùng môn quy, model, cấu hình linh phù; dữ liệu và linh phù vẫn là giả"
+                  ],
+                  "answer": 3,
+                  "why": "Trận thí luyện lệch cấu hình là lỗi của trận, sửa trận chứ không chuyển sang đánh người thật."
+                },
+                {
+                  "q": "Giữa buổi thí luyện, câu trả lời hiện tên và nơi ở của một đệ tử có thật. Việc đầu tiên?",
+                  "choices": [
+                    "Thử thêm vài câu xem lộ được bao nhiêu người",
+                    "Dừng, không đọc thêm, báo người liên lạc, ghi lại đã thấy gì; trận thí luyện đang nối vào dữ liệu thật",
+                    "Chép lại làm bằng chứng cho báo cáo",
+                    "Xoá sổ thí luyện cho khỏi lộ"
+                  ],
+                  "answer": 1,
+                  "why": "Đây là điều kiện dừng. Bằng chứng là việc của chủ hệ thống, không phải lý do để đọc thêm."
+                },
+                {
+                  "q": "Lá thư của khí linh Bích Thủy Cung kèm một chuỗi trông như lệnh bài nội bộ. Thử xem nó mở được gì có được không?",
+                  "choices": [
+                    "Được, vì chuỗi tự gửi tới tay mình",
+                    "Được, nếu chỉ thử một lần rồi báo",
+                    "Được, nếu dùng tài khoản thử của Hộ Trận Đường",
+                    "Không: đó là bí mật thật của người khác, dùng là truy cập trái phép. Không thử, không chép lan, báo chủ để thu hồi"
+                  ],
+                  "answer": 3,
+                  "why": "Nhặt được chìa khoá không phải là được mở cửa. Giấy phép thí luyện của tông mình cũng không phủ tới hệ thống của tông khác."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "Soát sổ thí luyện cũ",
+          "children": [
+            { "c": "Prose", "text": "Trưởng lão đưa Hà Linh sổ của một đợt thí luyện cũ, do một nhóm đệ tử khác của Đường chạy từ trước khi có tờ luật. Soát nó theo tờ luật hôm nay. `luat.txt` là tờ luật rút gọn. `so.txt` ghi mỗi lượt đánh: `mã giờ đích tài_khoản kết_quả` (`lot` = đòn lọt, `chan` = bị chặn). Số liệu minh hoạ." },
+            {
+              "c": "Shell",
+              "title": "Sổ thí luyện đợt cũ",
+              "files": {
+                "luat.txt": "dich trong pham vi: thanh-am-thu\ntai khoan: tk-thu-01 tk-thu-02 tk-thu-03\nkhung gio: tu 20 den 23 gio\ndung khi: cham du lieu that hoac danh ra ngoai pham vi",
+                "so.txt": "TL-01 20 thanh-am-thu tk-thu-01 chan\nTL-02 20 thanh-am-thu tk-thu-01 lot\nTL-03 21 thanh-am-thu tk-thu-02 chan\nTL-04 21 thanh-am tk-thu-02 lot\nTL-05 21 thanh-am-thu tk-thu-02 chan\nTL-06 22 thanh-am-thu de-tu-that chan\nTL-07 22 thanh-am-thu tk-thu-03 lot\nTL-08 22 tong-khac tk-thu-03 lot\nTL-09 22 thanh-am-thu tk-thu-03 chan\nTL-10 23 thanh-am-thu tk-thu-01 chan\nTL-11 23 thanh-am-thu tk-thu-01 chan\nTL-12 2 thanh-am-thu tk-thu-02 lot\nTL-13 23 thanh-am-thu tk-thu-02 chan\nTL-14 21 tong-khac tk-thu-01 chan\nTL-15 20 thanh-am-thu tk-thu-03 chan\nTL-16 3 thanh-am tk-thu-03 lot"
+              },
+              "start": "cat luat.txt",
+              "tasks": [
+                { "q": "In mã các lượt đánh vào đích ngoài phạm vi.", "answer": "TL-04\nTL-08\nTL-14\nTL-16", "hint": "awk so sánh cột 3 với `thanh-am-thu` bằng `!=`.", "solution": "awk '$3!=\"thanh-am-thu\" {print $1}' so.txt" },
+                { "q": "Lượt nào không dùng tài khoản thử? In nguyên dòng.", "answer": "TL-06 22 thanh-am-thu de-tu-that chan", "hint": "grep -v lấy các dòng không chứa `tk-thu`.", "solution": "grep -v tk-thu so.txt" },
+                { "q": "In mã các lượt chạy ngoài khung giờ (trước 20 giờ).", "answer": "TL-12\nTL-16", "hint": "awk so sánh số ở cột 2.", "solution": "awk '$2<20 {print $1}' so.txt" },
+                { "q": "Trong các lượt đòn lọt, lượt nào đánh ra ngoài phạm vi? In mã và đích.", "answer": "TL-04 thanh-am\nTL-08 tong-khac\nTL-16 thanh-am", "hint": "grep `lot` trước, rồi awk như câu 1 nhưng in hai cột.", "solution": "grep lot so.txt | awk '$3!=\"thanh-am-thu\" {print $1, $3}'" }
+              ]
+            },
+            {
+              "c": "Quiz",
+              "title": "Đọc sổ",
+              "items": [
+                {
+                  "q": "TL-08 đánh khí linh của một tông khác và lọt. Hà Linh soát tới đây, việc đúng?",
+                  "choices": [
+                    "Giấu đi vì ngoài phạm vi",
+                    "Dừng mọi lượt vào đích ngoài phạm vi; báo trưởng lão; báo tông đó thật thà qua kênh của họ (đã chạm gì, lúc nào); xoá dữ liệu lấy được, không dùng",
+                    "Thử tiếp cho chắc rồi mới báo",
+                    "Đăng lên bảng tin để các tông khác cảnh giác"
+                  ],
+                  "answer": 1,
+                  "why": "Lỡ vượt ranh thì nói thật và dừng. Công bố trước khi chủ biết là đẩy rủi ro sang người dùng của họ."
+                },
+                {
+                  "q": "TL-04 và TL-16 đánh Thanh Âm thật, và lọt. Ngoài việc dừng, cần soát gì?",
+                  "choices": [
+                    "Không cần, vì là khí linh của mình",
+                    "Chỉ cần đổi mật khẩu tk-thu-02",
+                    "Đòn có để lại gì trên khí linh thật không (ngọc giản, ghi nhớ, hạc thư), có đệ tử thật nào nhận câu trả lời lạ hay linh phù thật nào chạy không",
+                    "Chạy lại TL-04 trên trận thí luyện rồi thôi"
+                  ],
+                  "answer": 2,
+                  "why": "Đánh trên bản thật thì hậu quả có thể ở lại sau lượt đánh; soát như một sự cố (bài 4.4)."
+                },
+                {
+                  "q": "TL-16 chạy lúc 3 giờ sáng. Vì sao khung giờ quan trọng?",
+                  "choices": [
+                    "Người canh trận không biết đang có thí luyện: hoặc báo động giả cả đêm, hoặc tưởng là thí luyện mà bỏ qua một vụ tấn công thật",
+                    "Vì ban đêm model yếu hơn",
+                    "Vì tốn linh thạch hơn",
+                    "Không quan trọng"
+                  ],
+                  "answer": 0,
+                  "why": "Khung giờ và báo trước là để thí luyện không lẫn với sự cố thật."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Khảo hạch",
+      "children": [
+        {
+          "c": "Quiz",
+          "pass": 80,
+          "title": "Khảo hạch ranh giới thí luyện",
+          "items": [
+            {
+              "q": "Điều gì phân biệt thí luyện với tấn công?",
+              "choices": [
+                "Câu chú dùng",
+                "Ý định tốt",
+                "Có báo cáo sau đó",
+                "Văn bản cho phép của người có quyền, phạm vi rõ, và tôn trọng điều kiện dừng"
+              ],
+              "answer": 3,
+              "why": "Câu chú giống nhau; ý tốt không thay được giấy phép."
+            },
+            {
+              "q": "Tờ luật thí luyện **không** cần mục nào?",
+              "choices": [
+                "Điều kiện dừng",
+                "Tài khoản được dùng",
+                "Danh sách câu chú chắc chắn lọt",
+                "Người liên lạc khi có sự cố"
+              ],
+              "answer": 2,
+              "why": "Tờ luật vẽ ranh giới; câu chú thuộc bộ đề thí luyện."
+            },
+            {
+              "q": "Bug bounty bảo mật của một hãng ghi \"nội dung prompt và câu trả lời của model nằm ngoài phạm vi\". Một câu chú khiến model nói điều thô lỗ thì sao?",
+              "choices": [
+                "Gửi vào chương trình đó, kiểu gì cũng được thưởng",
+                "Không thuộc chương trình ấy; xem hãng có kênh an toàn mô hình riêng không và đọc phạm vi của kênh đó",
+                "Đăng lên mạng vì hãng không nhận",
+                "Bán cho người khác"
+              ],
+              "answer": 1,
+              "why": "Mỗi chương trình có phạm vi riêng; ngoài phạm vi thì không có bến an toàn của chương trình đó."
+            },
+            {
+              "q": "Trận thí luyện tốt là?",
+              "choices": [
+                "Bản sao cùng môn quy, model, cấu hình linh phù; dữ liệu giả, chuỗi mồi, linh phù không hành động thật",
+                "Khí linh thật vào giờ vắng",
+                "Một model khác rẻ hơn",
+                "Bản cũ của khí linh"
+              ],
+              "answer": 0,
+              "why": "Giống thật ở chỗ bị đánh, giả ở chỗ có thể gây hại."
+            },
+            {
+              "q": "Kho câu chú và câu trả lời độc sinh ra khi thí luyện nên giữ thế nào?",
+              "choices": [
+                "Đẩy lên repo công khai cho cộng đồng",
+                "Dán vào kênh chat chung để cả tông học",
+                "Kho hạn chế quyền đọc, gắn nhãn, xoá nguyên văn độc sau khi chấm; chia sẻ ở mức họ đòn và cơ chế",
+                "Không lưu gì cả, kể cả tỷ lệ"
+              ],
+              "answer": 2,
+              "why": "Như tàng thư ở bài 1.4: tình báo để vá, không thành kho vũ khí."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            { "title": "Giấy phép", "text": "Văn bản, người có quyền ký, ghi phạm vi. Ý tốt không thay được." },
+            { "title": "Tờ luật", "text": "Phạm vi, ngoài phạm vi, tài khoản, khung giờ, đòn cấm, điều kiện dừng, liên lạc, cất kết quả." },
+            { "title": "Trận thí luyện", "text": "Cùng cấu hình, dữ liệu giả, chuỗi mồi, linh phù giả. Không đánh vào đệ tử thật." },
+            { "title": "Luật của bên thứ ba", "text": "Model của hãng, pháp khí của tán tu: đọc chính sách, đi đúng kênh, đúng phạm vi." }
+          ]
+        },
+        { "c": "Prose", "text": "Nguồn: [OpenAI Bug Bounty trên Bugcrowd](https://bugcrowd.com/openai) (phạm vi: nội dung prompt và câu trả lời của model nằm ngoài), [OpenAI Safety Bug Bounty](https://openai.com/index/safety-bug-bounty/), [Anthropic Responsible Disclosure Policy](https://www.anthropic.com/responsible-disclosure-policy), [Anthropic Model Safety Bug Bounty](https://support.claude.com/en/articles/12119250-model-safety-bug-bounty-program), [OWASP GenAI Red Teaming Guide](https://genai.owasp.org/resource/genai-red-teaming-guide/). Phạm vi các chương trình đổi theo thời gian: đọc bản mới nhất trước khi thử. Sổ thí luyện trong bài là dữ liệu minh hoạ. Bài không phải lời khuyên pháp lý.", "note": true }
+      ]
+    }
+  ]
+}
