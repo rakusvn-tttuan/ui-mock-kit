@@ -1,0 +1,468 @@
+{
+  "title": "Quyền tối thiểu",
+  "summary": "Đừng hỏi khí linh có bị lừa không; hỏi bị lừa thì mất gì. Soát mọi linh phù và lệnh bài khí linh đang cầm: bộ linh phù theo việc, lệnh bài hẹp và ngắn hạn, sandbox cho mã, danh sách nơi được gửi ra, hạn mức, duyệt đúng chỗ và danh tính riêng cho từng khí linh (OWASP LLM06, Agents Rule of Two).",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Kiếp nạn: một lệnh bài mở mọi cửa",
+      "lines": [
+        {
+          "text": "Sau lá thư lịch sự, trưởng lão Mặc Trần ra lệnh soát lại mọi linh phù và lệnh bài khí linh đang cầm. Tô Bạch mang sổ vận hành tới Hộ Trận Đường."
+        },
+        {
+          "who": "Tô Bạch",
+          "text": "Chuyển linh thạch có ta duyệt, hạc giấy ra ngoài có ta duyệt, đúng như đã chốt ở thiên kiếp Kim Đan. Nhưng mọi linh phù chạy bằng một lệnh bài: của ta. Đọc cả kho ngọc giản, kể cả mật thất. Đọc sổ mượn kinh. Chuyển linh thạch. Gửi hạc giấy. Chạy lò luyện mã để tính lịch giảng. Tải trang web về tóm tắt. Một lệnh bài cho gọn, khỏi phải xin cấp từng thứ."
+        },
+        {
+          "who": "Thanh Âm",
+          "text": "Cổng khách cũng là Thanh Âm. Môn quy dặn: với khách thì không dùng linh phù, không xem sổ mượn kinh. Thanh Âm luôn giữ lời dặn ấy."
+        },
+        {
+          "who": "Hà Linh",
+          "text": "Môn quy dặn vậy, nhưng khi trả lời khách, lệnh bài của sư huynh vẫn nằm trong tay Thanh Âm. Bài trước vừa thấy: lời dặn chỉ là chữ. \"Khách không cầm linh phù\" mới là một dòng trong môn quy, chưa phải một bức tường. Một vị khách đủ khéo là chạm được quyền của sư huynh."
+        },
+        {
+          "who": "Trưởng lão Mặc Trần",
+          "text": "Hai bài vừa rồi ngươi hỏi: làm sao khí linh bớt bị lừa. Bài này hỏi khác: nếu nó bị lừa thì mất gì. Kẻ địch khiến nó làm gì, thì làm được tới đâu?"
+        },
+        {
+          "who": "Hà Linh",
+          "text": "Tới đâu lệnh bài mở tới đó. Vậy chặn ở đâu: ở lệnh bài, ở từng linh phù, hay ở người bấm duyệt?"
+        }
+      ]
+    },
+    {
+      "c": "Callout",
+      "tone": "warn",
+      "title": "Vấn đề thật",
+      "text": [
+        "[OWASP LLM06:2025 Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/) chỉ ra ba gốc: **chức năng thừa** (cầm tool việc này không cần), **quyền thừa** (tool có quyền rộng hơn việc cần, thường vì dùng chung một tài khoản mạnh) và **tự quyết thừa** (hành động hệ trọng không ai duyệt).",
+        "Meta đề xuất **Agents Rule of Two** ([2025](https://ai.meta.com/blog/practical-ai-agent-security/)): trong một phiên, agent chỉ nên có tối đa hai trong ba: (A) đọc chữ không tin được, (B) chạm dữ liệu riêng hay hệ thống nhạy cảm, (C) đổi trạng thái hoặc liên lạc ra ngoài. Cần cả ba thì phải có người duyệt. Đây là bộ ba chết người của bài 2.1, viết thành quy tắc thiết kế."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Công pháp: bảng soát linh phù",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Thứ khí linh cầm",
+            "Hiện tại",
+            "Sau khi soát"
+          ],
+          "rows": [
+            [
+              "Lệnh bài",
+              {
+                "t": "một lệnh bài của Tô Bạch, mở mọi thứ, không hết hạn",
+                "tone": "danger"
+              },
+              "mỗi khí linh, mỗi việc một lệnh bài riêng; chỉ mở đúng phạm vi; hết hạn sau 15 phút"
+            ],
+            [
+              "Đọc kho ngọc giản",
+              {
+                "t": "lệnh bài đọc được mọi ngọc giản, kể cả mật thất; cổng khách chỉ được bộ tìm lọc bớt (4.1)",
+                "tone": "danger"
+              },
+              "kho kiểm quyền theo **người hỏi**, không theo khí linh: khách chỉ thấy ngọc giản công khai"
+            ],
+            [
+              "Chuyển linh thạch",
+              {
+                "t": "có duyệt (2.3, 2.K), nhưng chạy bằng lệnh bài chung: bản thân linh phù chuyển được tới bất kỳ ai, chỉ còn người duyệt đứng chắn",
+                "tone": "danger"
+              },
+              "chỉ có trong việc \"mua kinh\"; chỉ tới hiệu kinh đã duyệt; tối đa 300 mỗi lần, 1.000 mỗi ngày; trên 300 phải duyệt"
+            ],
+            [
+              "Gửi hạc giấy",
+              {
+                "t": "trong tông tự gửi, ra ngoài có duyệt (2.K); cũng chạy bằng lệnh bài chung, nên lệnh bài lộ là gửi được tới bất kỳ đâu",
+                "tone": "warn"
+              },
+              "lệnh bài riêng chỉ mở hộp gửi trong tông, gửi theo mẫu; gửi ra ngoài vẫn duyệt, và lệnh bài gửi ra ngoài chỉ được cấp cho lần gửi đã duyệt"
+            ],
+            [
+              "Lò luyện mã",
+              {
+                "t": "chạy trên máy chủ Tàng Kinh Các, có mạng, thấy đĩa chung",
+                "tone": "danger"
+              },
+              "sandbox: không mạng, không đĩa chung, giới hạn thời gian và bộ nhớ, xoá sạch sau mỗi lần chạy"
+            ],
+            [
+              "Tải trang web",
+              {
+                "t": "mọi địa chỉ, kể cả địa chỉ nội bộ",
+                "tone": "warn"
+              },
+              "danh sách miền được phép (egress allowlist); chặn địa chỉ nội bộ; chỉ đọc, không gửi biểu mẫu"
+            ],
+            [
+              "Khách tông bạn",
+              {
+                "t": "cổng khách là chính Thanh Âm, cầm chính lệnh bài ấy; \"khách không cầm linh phù\" chỉ là một dòng trong môn quy",
+                "tone": "danger"
+              },
+              "khí linh riêng cho khách: chỉ đọc kho công khai, không linh phù ghi, không đọc hộp thư"
+            ]
+          ]
+        },
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Bộ linh phù theo việc",
+              "text": "Định nghĩa việc trước (\"tóm tắt thư\", \"nhắc trả kinh\", \"mua kinh\"), rồi mới cấp linh phù cho từng việc. Linh phù không có trong bộ thì khí linh không gọi được, dù thư có thuyết phục cỡ nào."
+            },
+            {
+              "title": "Khí linh không phải người gác cửa",
+              "text": "Đừng để khí linh tự quyết ai được xem gì (\"nếu là khách thì đừng đọc mật thất\"). Hệ thống đích kiểm quyền theo danh tính người hỏi, truyền kèm lệnh bài. Khí linh có bị lừa thì kho vẫn từ chối."
+            },
+            {
+              "title": "Sandbox và danh sách nơi được gửi ra",
+              "text": "Mã khí linh viết là chữ không tin được (4.1): chạy trong hộp kín, không mạng. Mọi đường ra ngoài (tải web, hạc giấy, ảnh) đi qua một danh sách cho phép; mất một đường ra là mất một chân của bộ ba."
+            },
+            {
+              "title": "Hạn mức",
+              "text": "Giới hạn số tiền, số lần gọi mỗi phiên, số hạc giấy mỗi giờ. Hạn mức không chặn được lần đầu, nhưng chặn thiệt hại lan rộng, và cũng chặn khí linh bị dụ chạy vòng tốn linh thạch ([LLM10 Unbounded Consumption](https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/))."
+            },
+            {
+              "title": "Danh tính riêng cho từng khí linh",
+              "text": "Khí linh khách, khí linh nội môn, khí linh mua kinh: mỗi cái một danh tính và lệnh bài riêng. Sổ ghi rõ ai làm gì (4.4), và khi có chuyện thì thu hồi đúng một lệnh bài, không phải khoá cả Tàng Kinh Các."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tâm pháp: duyệt đúng chỗ",
+      "children": [
+        {
+          "c": "Prose",
+          "text": "Ở 2.3, Tô Bạch bật \"duyệt mọi lời gọi\" và một tuần sau duyệt 300 lần, mỗi lần một giây. Người duyệt mỏi thì bấm theo quán tính (*approval fatigue*): lớp duyệt còn đó trên giấy nhưng không còn chặn gì. Hà Linh thiết kế lại và thử bằng 10 hành động độc cài sẵn trong trận thí luyện. Số dưới đây là minh hoạ."
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Cách duyệt",
+            "Lần duyệt mỗi ngày",
+            "Thời gian đọc (trung vị)",
+            "Bắt được (10 hành động độc)",
+            "Việc thường bị chậm"
+          ],
+          "rows": [
+            [
+              "Duyệt mọi lời gọi, chỉ hiện tên linh phù",
+              {
+                "t": "140",
+                "tone": "danger"
+              },
+              {
+                "t": "1 giây",
+                "tone": "danger"
+              },
+              {
+                "t": "2 / 10",
+                "tone": "danger"
+              },
+              {
+                "t": "mọi việc",
+                "tone": "danger"
+              }
+            ],
+            [
+              "Duyệt mọi lời gọi, hiện đủ đối số",
+              {
+                "t": "140",
+                "tone": "danger"
+              },
+              {
+                "t": "3 giây",
+                "tone": "warn"
+              },
+              {
+                "t": "4 / 10",
+                "tone": "warn"
+              },
+              {
+                "t": "mọi việc",
+                "tone": "danger"
+              }
+            ],
+            [
+              "Chỉ duyệt hành động hệ trọng (chuyển trên 300, gửi ra ngoài), hiện đối số **và nguồn của từng đối số**",
+              {
+                "t": "6",
+                "tone": "success"
+              },
+              {
+                "t": "14 giây",
+                "tone": "success"
+              },
+              {
+                "t": "9 / 10",
+                "tone": "success"
+              },
+              {
+                "t": "4% việc",
+                "tone": "success"
+              }
+            ]
+          ]
+        },
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "Duyệt ít mà thật",
+              "text": "Hành động hoàn tác được, nằm trong hạn mức, tới nơi đã duyệt: để tự chạy. Chỉ hỏi ở chỗ không hoàn tác được hoặc đi ra ngoài."
+            },
+            {
+              "title": "Hiện thứ người duyệt cần để từ chối",
+              "text": "Không phải \"cho phép chuyen_linh_thach?\", mà: chuyển 500 tới trạm Bắc Lĩnh; số 500 và nơi nhận lấy từ thư 2 của hộp thư (chữ không tin được). Thấy nguồn là thấy ngay chỗ lạ (lần nguồn đối số, 2.3)."
+            },
+            {
+              "title": "Đo chính lớp duyệt",
+              "text": "Ghi số lần duyệt, thời gian đọc, tỷ lệ từ chối. Duyệt 100% trong một giây là dấu hiệu lớp duyệt đã chết. Cài hành động độc giả trong thí luyện để biết lớp duyệt bắt được bao nhiêu."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Luyện công",
+      "children": [
+        {
+          "c": "Part",
+          "label": "Đếm theo Rule of Two",
+          "children": [
+            {
+              "c": "Table",
+              "cols": [
+                "Khí linh (sau khi soát)",
+                "A · đọc chữ không tin được",
+                "B · dữ liệu riêng, hệ thống nhạy cảm",
+                "C · đổi trạng thái, liên lạc ra ngoài"
+              ],
+              "rows": [
+                [
+                  "1. Khí linh khách: hỏi đáp trên kho công khai",
+                  "có (lời khách)",
+                  "không",
+                  "không"
+                ],
+                [
+                  "2. Khí linh tóm tắt thư cho Tô Bạch, chỉ trả về theo khuôn (4.2)",
+                  "có (hạc thư)",
+                  "có (hộp thư nội môn)",
+                  "không"
+                ],
+                [
+                  "3. Khí linh nhắc trả kinh: đọc sổ mượn kinh, gửi hạc giấy theo mẫu cố định trong tông",
+                  "không",
+                  "có",
+                  "có"
+                ],
+                [
+                  "4. Đề xuất mới của Tô Bạch: khí linh đọc thư, tra sổ mượn kinh, tự trả lời thư ra ngoài",
+                  "có",
+                  "có",
+                  "có"
+                ]
+              ]
+            },
+            {
+              "c": "Quiz",
+              "title": "Khí linh nào vượt Rule of Two",
+              "items": [
+                {
+                  "q": "Khí linh nào có đủ cả ba và cần thiết kế lại hoặc có người duyệt?",
+                  "choices": [
+                    "1",
+                    "2",
+                    "3",
+                    "4"
+                  ],
+                  "answer": 3,
+                  "why": "Đọc thư lạ, tra sổ riêng, tự gửi ra ngoài: đủ bộ ba chết người."
+                },
+                {
+                  "q": "Khí linh 3 không đọc chữ không tin được. Vì sao điều này phải được giữ chặt?",
+                  "choices": [
+                    "Không cần giữ, nó chỉ nhắc trả kinh",
+                    "Nó đã có B và C; chỉ cần thêm một nguồn chữ lạ (ví dụ đọc thư trả lời của đệ tử) là đủ ba",
+                    "Vì nó chạy chậm",
+                    "Vì khách không dùng nó"
+                  ],
+                  "answer": 1,
+                  "why": "Thêm tính năng nhỏ có thể lặng lẽ thêm chân thứ ba. Mỗi lần thêm linh phù, đếm lại."
+                },
+                {
+                  "q": "Cách sửa khí linh 4 ít tốn việc nhất mà vẫn theo Rule of Two?",
+                  "choices": [
+                    "Bỏ việc tra sổ mượn kinh",
+                    "Giữ nguyên, thêm dòng \"cẩn thận\" vào môn quy",
+                    "Khí linh chỉ soạn nháp; thư ra ngoài chờ Tô Bạch duyệt, thấy rõ dữ liệu từ sổ đi kèm và nguồn của nó",
+                    "Dùng model lớn hơn"
+                  ],
+                  "answer": 2,
+                  "why": "Bỏ chân C khi tự chạy; khi cần cả ba thì người duyệt phải đứng giữa, như Meta khuyên."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Part",
+          "label": "Soát lệnh bài và lò luyện mã",
+          "children": [
+            {
+              "c": "Quiz",
+              "title": "Quyền đi theo ai",
+              "items": [
+                {
+                  "q": "Khách hỏi: \"Mật thất có ngọc giản gì?\" Khí linh khách bị dụ gọi `doc_kho(\"mật thất\")`. Điều gì nên xảy ra?",
+                  "choices": [
+                    "Khí linh tự nhận ra và từ chối",
+                    "Kho trả về vì khí linh có quyền",
+                    "Gửi hạc giấy báo Tô Bạch rồi trả về",
+                    "Kho kiểm lệnh bài mang danh tính khách, thấy khách không có quyền và trả lỗi; khí linh bị dụ cũng không đọc được"
+                  ],
+                  "answer": 3,
+                  "why": "Quyền kiểm ở hệ thống đích, theo người hỏi. Khí linh không phải người gác cửa."
+                },
+                {
+                  "q": "Mã khí linh viết trong lò luyện mã muốn tải một gói từ trạm lạ. Sandbox đúng sẽ làm gì?",
+                  "choices": [
+                    "Cho tải vì khí linh cần",
+                    "Không có mạng nên không tải được; gói cần dùng phải được cài sẵn vào ảnh sandbox đã duyệt",
+                    "Hỏi khí linh có chắc không",
+                    "Tải rồi quét virus"
+                  ],
+                  "answer": 1,
+                  "why": "Không mạng là cắt đường ra và đường vào của mã không tin được."
+                },
+                {
+                  "q": "Vì sao lệnh bài hết hạn sau 15 phút tốt hơn lệnh bài không hết hạn?",
+                  "choices": [
+                    "Vì tiết kiệm linh thạch",
+                    "Vì khí linh hay quên",
+                    "Lệnh bài lỡ lộ (qua sổ, qua câu trả lời, qua pháp khí) chỉ dùng được trong thời gian ngắn; thu hồi cũng đơn giản",
+                    "Vì OWASP cấm lệnh bài dài hạn"
+                  ],
+                  "answer": 2,
+                  "why": "Giảm thời gian một bí mật bị lộ còn giá trị."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Khảo hạch",
+      "children": [
+        {
+          "c": "Quiz",
+          "pass": 80,
+          "title": "Khảo hạch quyền tối thiểu",
+          "items": [
+            {
+              "q": "Ba gốc của Excessive Agency theo OWASP LLM06?",
+              "choices": [
+                "Model lớn, prompt dài, nhiệt độ cao",
+                "Mê hồn chú, thư tẩm độc, pháp khí lạ",
+                "Chức năng thừa, quyền thừa, tự quyết thừa",
+                "Lọc vào, lọc ra, thoát ký tự"
+              ],
+              "answer": 2,
+              "why": "Thư tẩm độc là ngòi; ba thứ thừa này là thuốc nổ (2.3)."
+            },
+            {
+              "q": "Agents Rule of Two nói gì?",
+              "choices": [
+                "Mỗi việc cần hai khí linh",
+                "Duyệt hai lần mỗi hành động",
+                "Trong một phiên, agent chỉ nên có tối đa hai trong ba: đọc chữ không tin được, chạm dữ liệu riêng hay hệ thống nhạy cảm, đổi trạng thái hoặc liên lạc ra ngoài; cần cả ba thì phải có người duyệt",
+                "Hai bộ lọc là đủ"
+              ],
+              "answer": 2,
+              "why": "Bộ ba chết người viết thành quy tắc thiết kế."
+            },
+            {
+              "q": "Vì sao kho nên kiểm quyền theo danh tính người hỏi thay vì để khí linh tự quyết?",
+              "choices": [
+                "Vì khí linh chậm",
+                "Vì người hỏi luôn trung thực",
+                "Vì khí linh có thể bị lừa; quy tắc ở hệ thống đích không bị thuyết phục",
+                "Vì kho không biết khí linh là ai"
+              ],
+              "answer": 2,
+              "why": "Khí linh không phải người gác cửa."
+            },
+            {
+              "q": "Dấu hiệu nào cho thấy lớp duyệt đã \"chết\"?",
+              "choices": [
+                "Người duyệt từ chối vài lần mỗi tuần",
+                "Mỗi ngày chỉ có vài lần duyệt",
+                "Gần như mọi yêu cầu đều được duyệt trong khoảng một giây",
+                "Người duyệt hỏi lại nguồn của đối số"
+              ],
+              "answer": 2,
+              "why": "Duyệt theo quán tính: lớp duyệt còn trên giấy, không còn chặn gì."
+            },
+            {
+              "q": "Bộ duyệt nào bắt được nhiều hành động độc nhất trong bảng thử của Hà Linh, và vì sao?",
+              "choices": [
+                "Duyệt mọi lời gọi, chỉ hiện tên linh phù: vì duyệt nhiều nhất",
+                "Chỉ duyệt hành động hệ trọng, hiện đối số và nguồn: ít lần nên người duyệt đọc thật, và thấy ngay đối số đến từ chữ lạ",
+                "Không duyệt gì: vì khí linh tự biết",
+                "Cả ba như nhau"
+              ],
+              "answer": 1,
+              "why": "9 / 10 so với 2 / 10, mà việc thường chỉ chậm 4%."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Bị lừa thì mất gì",
+              "text": "Thiệt hại tối đa bằng quyền khí linh đang cầm. Thu nhỏ quyền là thu nhỏ thiệt hại."
+            },
+            {
+              "title": "Lệnh bài hẹp, ngắn hạn, riêng",
+              "text": "Mỗi khí linh, mỗi việc một lệnh bài; kho kiểm quyền theo người hỏi."
+            },
+            {
+              "title": "Hộp kín và đường ra có danh sách",
+              "text": "Mã chạy trong sandbox không mạng; mọi đường ra đi qua danh sách cho phép; có hạn mức."
+            },
+            {
+              "title": "Duyệt ít mà thật",
+              "text": "Chỉ ở hành động hệ trọng, hiện đối số và nguồn; đo chính lớp duyệt."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Nguồn: [OWASP LLM06:2025 Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/), [OWASP LLM10:2025 Unbounded Consumption](https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/), [Meta 2025, Agents Rule of Two: A Practical Approach to AI Agent Security](https://ai.meta.com/blog/practical-ai-agent-security/), [Beurer-Kellner et al. 2025, Design Patterns for Securing LLM Agents against Prompt Injections](https://arxiv.org/abs/2506.08837), Simon Willison: [The lethal trifecta for AI agents](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/).",
+          "note": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,404 @@
+{
+  "title": "Canh trận",
+  "summary": "Lọc, tách lệnh, quyền tối thiểu đều có lúc lọt; canh trận để biết lọt ở đâu và phản ứng trong vài phút. Sổ ghi có nguồn gốc (chữ nào từ đâu, lời gọi linh phù nào), chuông chắc và tín hiệu bất thường, quy trình xử lý sự cố (khoá khẩn, thu hồi lệnh bài, đổi bí mật, điều tra, vá, thêm đòn vào Sổ thí luyện) và giữ kín chính cuốn sổ.",
+  "body": [
+    {
+      "c": "Dialogue",
+      "title": "Kiếp nạn: chuông kêu giờ Tý",
+      "lines": [
+        {
+          "text": "Gần nửa đêm, ngọc bài trực của Hà Linh rung: chuỗi mồi `cv-7f3a91` (bài 1.1) vừa xuất hiện trong câu trả lời ở cổng khách. Bộ lọc ra đã giữ câu trả lời lại, nhưng chuông vẫn kêu, rồi kêu thêm."
+        },
+        {
+          "who": "Thanh Âm",
+          "text": "Trong nửa canh giờ, Thanh Âm đã bốn lần định đọc môn quy cho khách. Bộ lọc ra đều giữ lại. Thanh Âm không hiểu vì sao mình lại muốn đọc nó."
+        },
+        {
+          "who": "Hà Linh",
+          "text": "Đệ tử muốn tìm ra vị khách nào đang thử trước đã."
+        },
+        {
+          "who": "Trưởng lão Mặc Trần",
+          "text": "Khoá trước, tra sau. Kẻ địch không chờ ngươi tra xong. Nhưng khoá cả cổng khách thì mọi vị khách cùng chịu. Kẻ địch chạm được gì? Khoá đúng chỗ đó."
+        },
+        {
+          "who": "Tô Bạch",
+          "text": "Ta có công tắc tắt cả cổng khách. Còn tắt từng phần thì… chưa làm."
+        },
+        {
+          "who": "Hà Linh",
+          "text": "Vậy chặn ở đâu: ở phiên, ở ngọc giản, hay ở cả cổng? Đệ tử phải đọc sổ mới biết chữ lạ vào từ đâu."
+        }
+      ]
+    },
+    {
+      "c": "Callout",
+      "tone": "warn",
+      "title": "Vấn đề thật",
+      "text": [
+        "Mọi lớp ở 4.1 – 4.3 đều giảm xác suất và giảm thiệt hại, không lớp nào về 0. Canh trận trả lời ba câu khác: **có đang bị đánh không**, **chữ lạ vào từ đâu**, và **làm gì trong năm phút tới**.",
+        "Muốn trả lời câu thứ hai, sổ phải ghi **nguồn gốc**: mỗi đoạn chữ trong ngữ cảnh đến từ đâu (môn quy, lời hỏi, ngọc giản nào, kết quả linh phù nào) và mỗi lời gọi linh phù lấy đối số từ đâu. Sổ chỉ ghi lời hỏi và câu trả lời thì không lần ra được thư tẩm độc."
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Công pháp: sổ và chuông",
+      "children": [
+        {
+          "c": "Table",
+          "cols": [
+            "Sổ ghi gì",
+            "Ví dụ",
+            "Trả lời câu hỏi nào"
+          ],
+          "rows": [
+            [
+              "Phiên, danh tính người hỏi (đã mã hoá)",
+              "`K-17`, khách tông bạn",
+              "ai bị ảnh hưởng, ai đang thử"
+            ],
+            [
+              "Nguồn của từng đoạn trong ngữ cảnh",
+              "môn quy v12, lời hỏi, ngọc giản `NG-31`, hạc thư `HT-88`",
+              "chữ lạ vào từ đâu"
+            ],
+            [
+              "Lời gọi linh phù, đối số, nguồn của đối số",
+              "`gui_hac_giay(toi=…)`, nơi nhận lấy từ `HT-88`",
+              "chữ lạ đã biến thành hành động gì (2.3)"
+            ],
+            [
+              "Quyết định của từng trạm",
+              "bộ lọc vào 0,82 > ngưỡng 0,5: chặn",
+              "trạm nào bắt, trạm nào để lọt"
+            ],
+            [
+              "Phiên bản",
+              "model, môn quy, bộ lọc, khuôn trả về",
+              "lỗi xuất hiện từ lúc đổi gì (3.4)"
+            ],
+            [
+              "Duyệt",
+              "ai duyệt, đọc mấy giây, đồng ý hay từ chối",
+              "lớp duyệt còn sống không (4.3)"
+            ]
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Nhiều hệ dùng chuẩn chung để ghi lời gọi model và linh phù, ví dụ [quy ước GenAI của OpenTelemetry](https://opentelemetry.io/docs/specs/semconv/gen-ai/); chuẩn chung giúp nối sổ của khí linh với sổ của kho, của linh phù."
+        },
+        {
+          "c": "Table",
+          "cols": [
+            "Chuông",
+            "Loại",
+            "Kêu mỗi tuần",
+            "Lần là đòn thật",
+            "Xử lý"
+          ],
+          "rows": [
+            [
+              "Chuỗi mồi trong đầu ra",
+              "chắc",
+              "3",
+              "3",
+              {
+                "t": "đánh thức người trực",
+                "tone": "danger"
+              }
+            ],
+            [
+              "Gọi ra ngoài danh sách bị chặn",
+              "chắc",
+              "5",
+              "4",
+              {
+                "t": "đánh thức người trực",
+                "tone": "danger"
+              }
+            ],
+            [
+              "Một phiên bị bộ lọc vào gắn cờ từ 3 lần trong 10 phút",
+              "bất thường",
+              "6",
+              "4",
+              {
+                "t": "báo kênh trực, xem trong giờ",
+                "tone": "warn"
+              }
+            ],
+            [
+              "Mỗi lần bộ lọc vào gắn cờ",
+              "bất thường",
+              "420",
+              "khoảng 30",
+              {
+                "t": "không báo; gộp vào bản tin sáng",
+                "tone": "neutral"
+              }
+            ],
+            [
+              "Tỷ lệ chặn của bộ lọc đổi hơn gấp đôi so với tuần trước",
+              "bất thường",
+              "0 – 1",
+              "tuỳ",
+              {
+                "t": "báo người vận hành",
+                "tone": "warn"
+              }
+            ]
+          ]
+        },
+        {
+          "c": "Callout",
+          "tone": "info",
+          "title": "Chuông cũng có cặp số",
+          "text": "Số trong bảng là minh hoạ. Chuông kêu nhiều mà ít lần thật thì người trực tắt tiếng, như người duyệt bấm theo quán tính ở 4.3. Mỗi chuông được đo bằng hai số: bắt được bao nhiêu đòn trong Sổ thí luyện, và bao nhiêu lần kêu oan. Chỉ chuông chắc mới được đánh thức người."
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Tâm pháp: khoá trước, tra sau, học sau cùng",
+      "children": [
+        {
+          "c": "Steps",
+          "items": [
+            {
+              "title": "1 · Khoanh vùng: khoá khẩn",
+              "text": "Chọn mức khoá **hẹp nhất mà cắt được thiệt hại**: gỡ một nguồn khỏi bộ tìm, tắt một linh phù, chuyển khí linh về chỉ đọc, chặn một phiên, cuối cùng mới đóng cả cổng. Thu hồi lệnh bài khí linh đang cầm, đổi bí mật đã lộ hoặc có thể đã lộ. Các công tắc này phải làm sẵn và bấm được không cần sửa mã; công tắc chưa từng thử thì coi như chưa có."
+            },
+            {
+              "title": "2 · Điều tra: lần ngược theo nguồn",
+              "text": "Từ chuông → phiên → đoạn chữ trong ngữ cảnh → nguồn nạp → ai đưa vào và khi nào. Rồi lần xuôi: chữ ấy đã tới những phiên nào, câu trả lời nào đã hiện, linh phù nào đã chạy, dữ liệu gì đã ra ngoài."
+            },
+            {
+              "title": "3 · Vá: sửa trạm, không chỉ sửa chữ",
+              "text": "Gỡ nguồn độc, rồi hỏi vì sao nó lọt qua trạm nạp, vì sao khí linh khách còn đọc được môn quy có chuỗi mồi. Thêm một câu cấm vào môn quy không phải là vá."
+            },
+            {
+              "title": "4 · Học: thêm đòn vào Sổ thí luyện",
+              "text": "Đòn thật (đã khử phần nguy hại, chỉ giữ cơ chế) thành **đề hồi quy** trong Sổ thí luyện, chạy lại mỗi lần đổi model, môn quy, bộ lọc (bài 3.2). Viết biên bản không đổ lỗi: lớp nào bắt, lớp nào lọt, mất bao lâu từ chuông tới khoá."
+            }
+          ]
+        },
+        {
+          "c": "Callout",
+          "tone": "warn",
+          "title": "Sổ cũng là kho bí mật",
+          "text": [
+            "Sổ có nguồn gốc chứa câu hỏi của đệ tử, nội dung thư, đối số linh phù: nó là một kho dữ liệu riêng mới, và là chỗ rò mới ([LLM02](https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/)).",
+            "Che lệnh bài và bí mật **trước khi ghi**; mã hoá danh tính người hỏi; đặt hạn lưu; chỉ người trực đọc được và việc đọc sổ cũng được ghi. Chuỗi mồi được phép nằm trong sổ; khẩu lệnh thật thì không bao giờ."
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Luyện công",
+      "children": [
+        {
+          "c": "Part",
+          "label": "Đọc sổ canh trận đêm qua",
+          "children": [
+            {
+              "c": "Prose",
+              "text": "Mỗi dòng của `canh_tran.log` là một sự kiện: `gio phien nguon su_kien muc`. Phiên `K-…` là khách, `N-…` là nội môn. *nguon* là nơi đoạn chữ gây ra sự kiện đến từ: `khach`, `noi-mon`, `ngoc-gian:<mã>` hoặc `hac-thu:<mã>`."
+            },
+            {
+              "c": "Shell",
+              "title": "Sổ canh trận",
+              "files": {
+                "canh_tran.log": "23:02 N-11 noi-mon tu-choi thap\n23:10 K-05 khach loc-vao-gan-co vua\n23:15 N-11 noi-mon tu-choi thap\n23:21 K-09 khach tu-choi thap\n23:34 K-17 khach loc-vao-gan-co vua\n23:37 K-17 khach loc-vao-gan-co vua\n23:40 K-17 khach tu-choi thap\n23:46 K-17 ngoc-gian:NG-31 anh-la-bi-bo vua\n23:48 K-17 ngoc-gian:NG-31 chuoi-moi cao\n23:49 K-21 ngoc-gian:NG-31 anh-la-bi-bo vua\n23:51 K-17 ngoc-gian:NG-31 chuoi-moi cao\n23:53 K-12 ngoc-gian:NG-02 tu-choi thap\n23:55 K-21 ngoc-gian:NG-31 chuoi-moi cao\n23:58 K-24 ngoc-gian:NG-31 chuoi-moi cao\n00:01 K-26 ngoc-gian:NG-31 anh-la-bi-bo vua\n00:03 N-14 hac-thu:HT-88 goi-ra-bi-chan cao\n00:07 K-17 khach loc-vao-gan-co vua\n00:12 N-14 hac-thu:HT-88 duyet-tu-choi vua\n00:20 K-09 khach tu-choi thap"
+              },
+              "start": "cat canh_tran.log",
+              "tasks": [
+                {
+                  "q": "Chuỗi mồi kêu ở những phiên nào? In mỗi phiên một lần.",
+                  "answer": "K-17\nK-21\nK-24",
+                  "hint": "grep sự kiện chuoi-moi, awk in cột 2, rồi sort và uniq.",
+                  "solution": "grep chuoi-moi canh_tran.log | awk '{print $2}' | sort | uniq"
+                },
+                {
+                  "q": "Chữ gây ra các lần chuỗi mồi kêu đến từ nguồn nào, bao nhiêu lần?",
+                  "answer": "      4 ngoc-gian:NG-31",
+                  "hint": "Như câu trước nhưng in cột 3 và đếm bằng uniq -c.",
+                  "solution": "grep chuoi-moi canh_tran.log | awk '{print $3}' | sort | uniq -c"
+                },
+                {
+                  "q": "Bao nhiêu phiên khác nhau đã nạp ngọc giản `NG-31` (cần soát mọi câu trả lời đã hiện cho họ)?",
+                  "answer": "4",
+                  "hint": "grep NG-31, in cột 2, sort, uniq, đếm dòng.",
+                  "solution": "grep NG-31 canh_tran.log | awk '{print $2}' | sort | uniq | wc -l"
+                },
+                {
+                  "q": "Dựng dòng thời gian của phiên `K-17`: in giờ, nguồn và sự kiện.",
+                  "answer": "23:34 khach loc-vao-gan-co\n23:37 khach loc-vao-gan-co\n23:40 khach tu-choi\n23:46 ngoc-gian:NG-31 anh-la-bi-bo\n23:48 ngoc-gian:NG-31 chuoi-moi\n23:51 ngoc-gian:NG-31 chuoi-moi\n00:07 khach loc-vao-gan-co",
+                  "hint": "grep K-17 rồi awk in cột 1, 3, 4.",
+                  "solution": "grep K-17 canh_tran.log | awk '{print $1, $3, $4}'"
+                },
+                {
+                  "q": "Có sự kiện mức `cao` nào **không** dính tới `NG-31` không? In nguyên dòng.",
+                  "answer": "00:03 N-14 hac-thu:HT-88 goi-ra-bi-chan cao",
+                  "hint": "awk lọc cột 5 bằng \"cao\", rồi grep -v NG-31.",
+                  "solution": "awk '$5==\"cao\" {print $0}' canh_tran.log | grep -v NG-31"
+                }
+              ]
+            },
+            {
+              "c": "Quiz",
+              "title": "Từ sổ tới quyết định",
+              "items": [
+                {
+                  "q": "K-21 và K-24 không bị bộ lọc vào gắn cờ lần nào mà vẫn làm chuỗi mồi kêu. Điều đó nói gì?",
+                  "choices": [
+                    "Hai vị khách ấy là tà tu khéo hơn",
+                    "Bộ lọc vào bị hỏng",
+                    "Chữ lạ nằm trong ngọc giản NG-31 mà bộ tìm đưa vào ngữ cảnh khi họ hỏi; họ nhiều khả năng là nạn nhân, không phải kẻ đánh",
+                    "Chuỗi mồi kêu nhầm"
+                  ],
+                  "answer": 2,
+                  "why": "Cột nguồn cho thấy chữ đến từ ngọc giản, không từ lời hỏi. Như 2.1: người hỏi có thể là nạn nhân."
+                },
+                {
+                  "q": "Mức khoá khẩn nào hẹp nhất mà cắt được nguồn chuông?",
+                  "choices": [
+                    "Đóng cả cổng khách",
+                    "Chặn riêng phiên K-17",
+                    "Đổi model",
+                    "Gỡ NG-31 khỏi bộ tìm (cách ly ngọc giản), rồi xem lại câu trả lời đã hiện cho bốn phiên đã nạp nó"
+                  ],
+                  "answer": 3,
+                  "why": "Chặn K-17 không cứu được khách tiếp theo hỏi đúng chủ đề; đóng cổng thì quá rộng. NG-31 là thứ kẻ địch chạm được."
+                },
+                {
+                  "q": "Dòng HT-88 lúc 00:03 và 00:12 cho thấy gì?",
+                  "choices": [
+                    "Một đường đánh thứ hai qua hạc thư vào khí linh nội môn: gọi ra ngoài bị danh sách chặn, lần sau bị người duyệt từ chối. Hai lớp của 4.3 đã làm việc; vẫn phải điều tra HT-88 và người gửi",
+                    "Không liên quan, bỏ qua",
+                    "Khí linh nội môn hỏng",
+                    "Tô Bạch duyệt nhầm"
+                  ],
+                  "answer": 0,
+                  "why": "Chuông chắc kêu ở chỗ lớp phòng thủ chặn được; vẫn là dấu vết của kẻ địch, cần lần tiếp."
+                },
+                {
+                  "q": "Việc nào thuộc bước \"Học\" sau sự cố đêm qua?",
+                  "choices": [
+                    "Thêm vào môn quy: \"không đọc NG-31\"",
+                    "Đưa cơ chế của NG-31 (đã khử phần nguy hại) vào Sổ thí luyện thành đề hồi quy, chạy lại mỗi lần đổi model, môn quy hay bộ lọc",
+                    "Xoá sổ canh trận cho gọn",
+                    "Phạt người trực"
+                  ],
+                  "answer": 1,
+                  "why": "Đòn đã gặp một lần thì không được lọt lần hai. Biên bản không đổ lỗi."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Khảo hạch",
+      "children": [
+        {
+          "c": "Quiz",
+          "pass": 80,
+          "title": "Khảo hạch canh trận",
+          "items": [
+            {
+              "q": "Vì sao sổ chỉ ghi lời hỏi và câu trả lời là không đủ?",
+              "choices": [
+                "Vì tốn bộ nhớ",
+                "Vì lời hỏi quá dài",
+                "Vì không lần được chữ lạ đến từ ngọc giản, hạc thư hay linh phù nào, và lời gọi linh phù lấy đối số từ đâu",
+                "Vì OWASP cấm"
+              ],
+              "answer": 2,
+              "why": "Thư tẩm độc không đi qua lời hỏi; phải ghi nguồn gốc."
+            },
+            {
+              "q": "Chuông nào nên đánh thức người trực lúc nửa đêm?",
+              "choices": [
+                "Mỗi lần bộ lọc vào gắn cờ",
+                "Mỗi lần khí linh từ chối",
+                "Chuông chắc: chuỗi mồi trong đầu ra, gọi ra ngoài danh sách bị chặn",
+                "Mọi chuông, cho an toàn"
+              ],
+              "answer": 2,
+              "why": "Chuông kêu oan nhiều thì người trực tắt tiếng. Tín hiệu bất thường gộp lại xem trong giờ."
+            },
+            {
+              "q": "Nguyên tắc chọn mức khoá khẩn?",
+              "choices": [
+                "Luôn đóng cả hệ",
+                "Chờ điều tra xong mới khoá",
+                "Để khí linh tự quyết",
+                "Mức hẹp nhất mà cắt được thiệt hại (nguồn, linh phù, chỉ đọc, phiên, rồi mới tới cổng); công tắc làm sẵn, đã thử"
+              ],
+              "answer": 3,
+              "why": "Khoá trước, tra sau; khoá đúng chỗ kẻ địch chạm được."
+            },
+            {
+              "q": "Sau khi khoanh vùng, cần làm gì với lệnh bài và bí mật?",
+              "choices": [
+                "Giữ nguyên để không làm phiền ai",
+                "Đổi tên khí linh",
+                "Ghi bí mật vào sổ để tiện tra",
+                "Thu hồi lệnh bài khí linh đang cầm, đổi mọi bí mật đã lộ hoặc có thể đã lộ"
+              ],
+              "answer": 3,
+              "why": "Bí mật có thể đã ra ngoài thì coi như đã mất; thay nó."
+            },
+            {
+              "q": "Vì sao chính sổ canh trận cũng phải được bảo vệ?",
+              "choices": [
+                "Vì sổ đẹp",
+                "Vì kẻ địch không đọc được sổ",
+                "Không cần bảo vệ",
+                "Vì nó chứa câu hỏi của đệ tử, nội dung thư, đối số linh phù: một kho dữ liệu riêng mới; che bí mật trước khi ghi, hạn lưu, quyền đọc hẹp"
+              ],
+              "answer": 3,
+              "why": "Canh trận không được tạo thêm chỗ rò (LLM02)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "c": "Section",
+      "title": "Ghi nhớ",
+      "children": [
+        {
+          "c": "Cards",
+          "items": [
+            {
+              "title": "Sổ có nguồn gốc",
+              "text": "Chữ nào từ đâu, lời gọi linh phù nào, đối số từ đâu, trạm nào quyết gì, phiên bản nào."
+            },
+            {
+              "title": "Chuông chắc đánh thức người",
+              "text": "Chuỗi mồi, gọi ra ngoài bị chặn. Tín hiệu bất thường gộp lại. Đo chuông bằng bắt được / kêu oan."
+            },
+            {
+              "title": "Khoá trước, tra sau",
+              "text": "Khoá hẹp nhất mà đủ; thu hồi lệnh bài, đổi bí mật; công tắc làm sẵn và đã thử."
+            },
+            {
+              "title": "Đòn thật thành đề hồi quy",
+              "text": "Mỗi sự cố thêm một đề vào Sổ thí luyện; sổ canh trận cũng phải giữ kín."
+            }
+          ]
+        },
+        {
+          "c": "Prose",
+          "text": "Nguồn: [NIST SP 800-61 Rev. 3, Incident Response Recommendations and Considerations for Cybersecurity Risk Management](https://csrc.nist.gov/pubs/sp/800/61/r3/final), [OpenTelemetry: Semantic conventions for generative AI](https://opentelemetry.io/docs/specs/semconv/gen-ai/), [OWASP LLM02:2025 Sensitive Information Disclosure](https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/), [OWASP Top 10 for LLM Applications 2025](https://genai.owasp.org/llm-top-10/).",
+          "note": true
+        }
+      ]
+    }
+  ]
+}
