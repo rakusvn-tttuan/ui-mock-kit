@@ -1,0 +1,50 @@
+---
+// Delegated page behaviors for blocks that stay static HTML: Code "Sao chép" (data-copy) and Mermaid
+// diagrams (data-mermaid, rendered by mermaid from jsdelivr — allowed by claude.ai artifacts).
+// Emitted only when the page uses them (flags from src/pages/[kind]/[id].astro; undefined = both).
+interface Props { copy?: boolean; mermaid?: boolean }
+const { copy = true, mermaid = true } = Astro.props;
+---
+{copy && (
+  <script is:inline>
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('[data-copy]');
+      const pre = b && b.closest('[data-code]').querySelector('pre');
+      if (!pre) return;
+      const label = b.textContent;
+      try { navigator.clipboard.writeText(pre.innerText).then(() => { b.textContent = 'Đã sao chép'; setTimeout(() => (b.textContent = label), 1500); }, () => {}); } catch (_) {}
+    });
+  </script>
+)}
+{mermaid && (
+  <script is:inline>
+    (() => {
+      const boxes = document.querySelectorAll('[data-mermaid]');
+      if (!boxes.length) return;
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js';
+      s.onload = () => {
+        mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'default', sequence: { useMaxWidth: false, mirrorActors: false }, flowchart: { htmlLabels: false } });
+        boxes.forEach((box, i) => mermaid.render('mk-mmd-' + i, box.querySelector('pre').textContent).then((r) => {
+          const tmp = document.createElement('div');
+          tmp.innerHTML = r.svg;
+          const svg = tmp.querySelector('svg');
+          const vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+          if (vb.length === 4) { svg.setAttribute('width', Math.ceil(vb[2])); svg.setAttribute('height', Math.ceil(vb[3])); }
+          svg.removeAttribute('style');
+          svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+          const btn = document.createElement('button');
+          btn.type = 'button'; btn.className = 'mmd-img'; btn.setAttribute('data-zoom', '');
+          btn.setAttribute('aria-label', 'Phóng to: ' + box.dataset.alt);
+          const img = new Image();
+          img.alt = box.dataset.alt;
+          img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+          btn.append(img);
+          box.prepend(btn);
+          box.classList.add('done');
+        }).catch((err) => console.error(err)));
+      };
+      document.head.append(s);
+    })();
+  </script>
+)}

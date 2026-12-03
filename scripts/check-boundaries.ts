@@ -10,12 +10,13 @@ const allowed: Record<string, string[]> = {
   ui: ['lib'],
   stores: ['lib'],
   blocks: ['ui', 'stores', 'catalog', 'lib'],
-  renderer: ['blocks', 'stores', 'catalog', 'lib'],
+  renderer: ['blocks', 'stores', 'catalog', 'lib', 'db'],
   layouts: ['tokens', 'lib'],
   pages: ['layouts', 'renderer', 'lib'],
-  mcp: ['catalog'],
+  db: [], // page store drivers (file / SQLite / Postgres): Node only, no UI
+  mcp: ['catalog', 'db'],
   api: [], // Vercel Functions: self-contained deploy entrypoints (same rule for root middleware.js)
-  scripts: ['mcp', 'api', 'middleware.js'],
+  scripts: ['mcp', 'api', 'db', 'middleware.js'],
 };
 
 // Packages a layer must not depend on (keeps UI stateless and the catalog framework-free).
@@ -23,6 +24,7 @@ const forbidden: Record<string, string[]> = {
   ui: ['nanostores'],
   catalog: ['svelte', 'nanostores', 'astro'],
   stores: ['astro'],
+  db: ['svelte', 'nanostores', 'astro'],
 };
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -42,7 +44,7 @@ function* walk(dir: string): Generator<string> {
 }
 
 const errors: string[] = [];
-for (const dir of ['src', 'mcp', 'scripts', 'api']) {
+for (const dir of ['src', 'db', 'mcp', 'scripts', 'api']) {
   for (const file of walk(join(ROOT, dir))) {
     const from = layerOf(file);
     for (const [, spec] of readFileSync(file, 'utf8').matchAll(IMPORT)) {

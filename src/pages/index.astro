@@ -7,8 +7,8 @@ import { loadSkills } from '../renderer/skills.ts';
 import { inline } from '../lib/inline.ts';
 
 const base = import.meta.env.BASE_URL;
-const pageItems = (kind: 'tasks' | 'templates') =>
-  loadPages(kind).map((p) => ({
+const pageItems = async (kind: 'tasks' | 'templates') =>
+  (await loadPages(kind)).map((p) => ({
     id: p.id,
     href: `${base}${p.kind}/${p.id}/`,
     title: p.page.title,
@@ -26,8 +26,8 @@ const skillItems = loadSkills(base).map((s) => ({
 }));
 
 const tabs = [
-  { id: 'template', label: 'Template', unit: 'template', note: 'Spec khung để bắt đầu trang mới (MCP get_template)', items: pageItems('templates') },
-  { id: 'task', label: 'Task', unit: 'task', note: 'Trang mock / tài liệu của từng task (tasks/*.json)', items: pageItems('tasks') },
+  { id: 'template', label: 'Template', unit: 'template', note: 'Spec khung để bắt đầu trang mới (MCP get_template)', items: await pageItems('templates') },
+  { id: 'task', label: 'Task', unit: 'task', note: 'Trang mock / tài liệu của từng task (page store: file / SQLite / Postgres)', items: await pageItems('tasks') },
   {
     id: 'skill',
     label: 'Skill',

@@ -16,22 +16,32 @@ Node ≥ 22.18 runs the `.ts` files directly (type stripping, no compile step), 
 npm run dev                          # Astro dev server, http://localhost:4321 (no auth layer)
 npm run build                        # dist/ (static HTML per task/template/skill/lesson)
 npm run check                        # layer boundaries + validate every tasks/, templates/, skills/ spec
-npm test                             # node --test over src/, mcp/, test/
+npm test                             # node --test over src/, db/, mcp/, test/
 node --test src/lib/bisect.test.ts   # one test file (add --test-name-pattern="…" for one case)
 npm run build && npm run serve       # middleware + /api/rows + embedded PGlite, http://localhost:8787, password "dev"
 npm run mcp                          # the mock-kit MCP server (normally started by Claude Code via .mcp.json)
+npm run api                          # HTTP API for agents (mcp/http.ts), http://127.0.0.1:8790
+npm run page -- <cmd>                # page store CLI: list|get|put|patch|rm|history|revert|import|export|build [id]|layout
 ```
 
 Vercel runs `npm run check && npm run db:migrate && npm run build` (`vercel.json`); `db:migrate` is a no-op without `DATABASE_URL`.
+
+Page store (`db/`, driver from `.env`): `PAGE_STORE=file` (default, `tasks/*.json`) | `sqlite` (`SQLITE_FILE`, built-in
+`node:sqlite`) | `postgres` (`DATABASE_URL`). Task pages are read and written only through it (MCP, API, CLI, build);
+templates and skills stay files. SQL drivers keep the last 50 versions and inline `tasks/mock` refs on save.
 
 ## Making / editing a task page (default workflow)
 
 Use the `mock-kit` MCP tools. Do NOT write Svelte/HTML/CSS for a task.
 
 1. `get_template()` → start from a template if the kind exists (e.g. `bug-report`); `list_catalog` once.
-2. `create_page(id, spec)` → saved to `tasks/<id>.json` if valid; fix the listed paths if not.
+2. `create_page(id, spec)` → saved to the page store if valid; fix the listed paths if not.
 3. Edits: `get_page` then `patch_page(id, ops)` (JSON Patch). Never resend the whole spec for a small change.
-4. `build` → `dist/tasks/<id>/index.html`.
+4. `build` with `id` → `out/<id>/tasks/<id>/index.html` (only that page); without → whole site in `dist/`.
+
+Artifact reports: add `"layout": {…}` (`src/catalog/layout.ts`) → artifact frame (sticky nav, tabs = top-level Sections
+with `id`, grid / single, Mục lục, Mở hết/Đóng hết, theme). Start from `get_template("artifact-report")`.
+Default layout for all pages: `layout_settings`. Agents without MCP: the HTTP API (`mcp/http.ts`, same validation).
 
 Mock data: inline rows in `data` for small sets; otherwise `tasks/mock/<name>.json`.
 Rows added via `Form` that must survive reloads: list the source in `"persist": [...]` (saved to Postgres via `/api/rows`
@@ -67,14 +77,16 @@ Layers, imports allowed only downward (enforced by `npm run check`):
 | `src/ui` | lib | stateless primitives: props in, events out |
 | `src/stores` | lib | nanostores state + actions, no UI |
 | `src/blocks` | ui, stores, catalog, lib | catalog blocks; props `PropsOf<'Name'>`, containers `ContainerProps<'Name'>` |
-| `src/renderer` | blocks, stores, catalog, lib | spec → components, page state, build-time loader |
+| `src/renderer` | blocks, stores, catalog, lib, db | spec → components, page state, build-time loader (tasks from the page store) |
 | `src/layouts` / `src/pages` | tokens, lib / layouts, renderer, lib | static Astro shell (header, TOC, skills sidebar) + routes (home, login, `[kind]/[id]`, `skills/…`) |
-| `mcp`, `scripts` | catalog / mcp, api, middleware.js | tools for Claude, CI checks, db:migrate, local server |
+| `db` | – | page store: `PageStore` contract, file / SQLite / Postgres drivers, `.env` config (Node only) |
+| `mcp`, `scripts` | catalog, db / mcp, api, db, middleware.js | tools for Claude (MCP + HTTP API, `mcp/pages.ts` service), CI checks, db:migrate, local servers, page CLI |
 | `api/*.js`, root `middleware.js` | – (npm packages only) | **deploy entrypoints**: plain JS + JSDoc, self-contained (Vercel compiles them one by one; relative `.ts` imports break at runtime). Tests in `test/` |
 
 New block = entry in `src/catalog/blocks.ts` + component in `src/blocks/` + line in `src/renderer/registry.ts`.
 
-How a page gets built: `src/renderer/load.ts` (task/template routes `src/pages/[kind]/[id].astro`) and `src/renderer/skills.ts`
+How a page gets built: `src/renderer/load.ts` (task/template routes `src/pages/[kind]/[id].astro`; tasks from the page store,
+`MOCKKIT_ONLY=<id>` limits the build to one task) and `src/renderer/skills.ts`
 (lesson routes) glob the spec JSON at build time, validate it with the catalog (an invalid spec fails the build with the
 same path-style errors MCP returns) and resolve `data` refs from `tasks/mock/`. A page hydrates (`<Render client:load>`)
 only if it has data sources or uses a block marked `interactive: true` in `blocks.ts`; otherwise it ships as static

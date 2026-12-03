@@ -5,7 +5,7 @@ import {
   lessonSlug, lessonsOf, tocOf, usesInteractive, validatePage, validateSkill,
   type LessonSpec, type PageSpec, type SkillSpec, type TocEntry,
 } from '../catalog/index.ts';
-import { resolvePageData } from './load.ts';
+import { only, resolvePageData } from './load.ts';
 import type { Row } from '../stores/source.ts';
 
 const manifests = import.meta.glob<unknown>('/skills/*.json', { eager: true, import: 'default' });
@@ -51,6 +51,7 @@ function loadPage(skill: string, slug: string): LessonPage | undefined {
 }
 
 export function loadSkills(base: string): Skill[] {
+  if (only()) return []; // single-page build (MCP / scripts/page.ts build <id>)
   return Object.entries(manifests).map(([file, json]) => {
     const id = file.split('/').pop()!.replace(/\.json$/, '');
     const result = validateSkill(json);

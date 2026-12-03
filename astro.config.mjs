@@ -3,9 +3,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import svelte from '@astrojs/svelte';
+import { purgePage } from './src/lib/purge-css.ts';
 
-// Svelte SSR leaves <!--[--> hydration markers in the HTML. Static (non-hydrated) document
-// pages never hydrate, so the markers are dead weight (~18% of a report page): strip them.
+// Static (non-hydrated) document pages: strip Svelte's <!--[--> hydration markers (~18% of a report page)
+// and drop the inlined CSS of components the page does not use (src/lib/purge-css.ts).
+// MOCKKIT_NO_PURGE=1 keeps the full CSS (to compare a page with and without the purge).
 const stripStaticMarkers = {
   name: 'strip-static-hydration-markers',
   hooks: {
@@ -14,7 +16,10 @@ const stripStaticMarkers = {
       for (const file of await readdir(root, { recursive: true })) {
         if (!file.endsWith('.html')) continue;
         const html = await readFile(join(root, file), 'utf8');
-        if (!html.includes('<astro-island')) await writeFile(join(root, file), html.replace(/<!--[\s\S]*?-->/g, ''));
+        if (html.includes('<astro-island')) continue;
+        const stripped = html.replace(/<!--[\s\S]*?-->/g, '');
+        if (process.env.MOCKKIT_NO_PURGE) { await writeFile(join(root, file), stripped); continue; }
+        await writeFile(join(root, file), purgePage(stripped));
       }
     },
   },

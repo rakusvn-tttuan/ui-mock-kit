@@ -96,17 +96,108 @@ Trong `.mcp.json` đã khai báo server `mock-kit`. Claude Code sẽ tự nhận
 | `list_catalog` | Liệt kê block, mỗi block 1 dòng (khoảng 700 token cho cả catalog) |
 | `get_component` | Trả schema đầy đủ của 1 block, chỉ gọi khi cần |
 | `get_template` | Trả spec khung cho loại trang đã có, ví dụ `bug-report` |
-| `list_pages` / `get_page` | Xem danh sách task / spec hiện tại |
-| `create_page` | Validate rồi lưu `tasks/<id>.json`. Lỗi trả dạng `body[1].cols: …` |
-| `patch_page` | Sửa spec bằng JSON Patch, không phải gửi lại cả spec |
+| `list_pages` / `get_page` | Xem danh sách task / spec hiện tại (kèm version) |
+| `create_page` | Validate rồi lưu vào page store (file / SQLite / Postgres). Lỗi trả dạng `body[1].cols: …` |
+| `patch_page` | Sửa spec bằng JSON Patch, không phải gửi lại cả spec. Truyền `version` để khoá lạc quan |
+| `delete_page` | Xoá trang khỏi page store |
+| `page_history` | Lịch sử version (SQLite/Postgres), `revert` để khôi phục |
+| `layout_settings` | Xem / đặt / reset layout mặc định cho mọi trang artifact |
 | `inspect_html` | Trả outline gọn của một trang HTML có sẵn (đã bỏ style/script/base64). Ví dụ: 2,4 MB → khoảng 36 KB |
 | `import_assets` | Tách ảnh base64 trong trang HTML thành file ở `public/tasks/<id>/` |
-| `build` | Build ra HTML tĩnh |
+| `build` | Build ra HTML tĩnh. Có `id` thì chỉ build trang đó vào `out/<id>/` (nhanh, không đụng `dist/`) |
 
 Ví dụ prompt:
 
 - *"Tạo mock cho TASK-123: danh sách sản phẩm, lọc theo danh mục, click vào thì xem chi tiết."*
 - *"Dựng lại trang báo cáo này bằng kit: `<link artifact hoặc file .html>`"* → Claude làm theo skill `.claude/skills/rebuild-page`.
+
+## Trang artifact: lưu trong database, build lại bằng lệnh
+
+Mục tiêu: mọi HTML artifact (báo cáo kiểu U00344) sinh ra từ **một spec + một khung chung**, lưu trong database
+và agent sửa được qua MCP hoặc HTTP API rồi build lại.
+
+### ① Khung artifact (`layout`)
+
+Spec có key `layout` thì dùng khung artifact (theo quy ước skill artifact-layout): header gọn, thanh nav dính trên
+đầu chứa tab + công cụ (Mục lục, Mở hết / Đóng hết, đổi giao diện sáng/tối, nút lên đầu trang). Không có `layout`
+thì vẫn là trang cũ có mục lục bên trái.
+
+```json
+{ "title": "…", "layout": { "main": "tabs", "cardsOpen": "first" }, "body": [ { "c": "Section", "id": "tong-quan", "toc": "Tổng quan", "title": "…", "children": [ { "c": "Card", … } ] } ] }
+```
+
+| Key | Mặc định | Ý nghĩa |
+|---|---|---|
+| `main` | `tabs` | `tabs`: mỗi Section cấp cao nhất (bắt buộc có `id`) là một tab; `grid`: block xếp lưới; `single`: một cột |
+| `gridMinCol` | `360` | Độ rộng tối thiểu một cột lưới (px) |
+| `cardsOpen` | `first` | Card không ghi `open`: `first` (card đầu mỗi tab mở), `all`, `none` |
+| `toc` / `tocDepth` | `true` / `2` | Popover "Mục lục" của tab hiện tại |
+| `expandAll`, `theme`, `scrollTop` | `true` | Các nút trên nav |
+| `scrollTopAt` | `480` | Cuộn quá bao nhiêu px thì hiện nút lên đầu trang |
+
+Thứ tự ưu tiên: mặc định của kit < setting `layout` lưu trong store (`layout_settings`, `npm run page -- layout`) < `page.layout`.
+Link `#id` mở đúng tab và mở các Card cha. Không có JS thì mọi tab hiện lần lượt, nav thành mục lục thường.
+Spec khung: [`templates/artifact-report.json`](templates/artifact-report.json); [`templates/hanbai-investigation.json`](templates/hanbai-investigation.json) cũng đã dùng khung này.
+
+### ② Page store: file, SQLite hoặc Postgres (cấu hình qua `.env`)
+
+Mỗi trang lưu tách 3 phần: `settings` (layout), `spec` (meta + body), `data` (rows của từng source), cộng bảng lịch sử
+50 version gần nhất và bảng setting chung. Agent vẫn đọc / ghi nguyên một spec, nên JSON Patch path không đổi.
+
+```bash
+# .env (ở gốc repo; biến môi trường có sẵn được ưu tiên hơn)
+PAGE_STORE=sqlite              # file (mặc định: tasks/*.json) | sqlite | postgres
+SQLITE_FILE=data/mock-kit.db   # khi PAGE_STORE=sqlite (data/ đã có trong .gitignore)
+DATABASE_URL=postgres://user:pass@host:5432/db   # khi PAGE_STORE=postgres (dùng chung với /api/rows)
+MOCKKIT_API_TOKEN=…            # bắt buộc nếu mở API ra ngoài localhost
+MOCKKIT_API_PORT=8790
+MOCKKIT_API_HOST=127.0.0.1
+```
+
+SQLite dùng `node:sqlite` có sẵn trong Node (không thêm dependency); Postgres dùng driver `postgres` sẵn có.
+Bảng: `mk_pages`, `mk_page_data`, `mk_page_versions`, `mk_settings` (tạo tự động; `npm run db:migrate` cũng tạo).
+Với SQLite/Postgres, data dạng `"orders.json"` được nhúng thẳng vào database khi lưu, nên build không cần file mock.
+
+```bash
+npm run page -- import              # tasks/*.json → store (chuyển từ file sang SQLite/Postgres)
+npm run page -- list | get <id> | put <id> <spec.json> | patch <id> <ops.json> | rm <id>
+npm run page -- history <id>        # revert <id> <version> để khôi phục
+npm run page -- export [--dir tasks]  # store → file JSON (review, commit)
+npm run page -- layout '{"main":"grid"}'   # layout mặc định; "reset" để xoá
+npm run page -- build <id>          # chỉ trang đó → out/<id>/tasks/<id>/index.html
+npm run build                       # cả site → dist/, đọc trang từ store đang cấu hình
+```
+
+Trang tài liệu (không hydrate) build một mình ra thư mục tự đủ: HTML đã nhúng CSS, ảnh nằm cạnh, có thể publish
+thẳng thành một artifact.
+
+### ③ HTTP API cho agent
+
+`npm run api` → `http://127.0.0.1:8790`. Gửi `Authorization: Bearer $MOCKKIT_API_TOKEN` khi đã đặt token (không có token
+thì server chỉ nghe localhost).
+
+| Method | Path | Body | Kết quả |
+|---|---|---|---|
+| GET | `/api` hoặc `/api/guide` | | hướng dẫn cho agent (Markdown, không cần token) |
+| GET | `/api/catalog` | | chữ ký block (text) |
+| GET | `/api/pages` | | `[{ id, title, version, updatedAt }]` |
+| GET | `/api/pages/:id` | | `{ id, version, spec }` |
+| PUT | `/api/pages/:id` | `{ spec, version? }` | tạo / thay (201 / 200, 422 lỗi spec, 409 lệch version) |
+| PATCH | `/api/pages/:id` | `{ ops, version? }` | JSON Patch |
+| DELETE | `/api/pages/:id` | | `{ deleted }` |
+| GET | `/api/pages/:id/history` | | `{ versions }` |
+| POST | `/api/pages/:id/revert` | `{ version }` | lưu lại version cũ thành version mới |
+| POST | `/api/pages/:id/build` | | `{ files, standalone }` |
+| GET | `/api/pages/:id/html` | | HTML của lần build gần nhất |
+| GET | `/api/pages/:id/assets` | | tên các ảnh trong `public/tasks/:id/` |
+| PUT | `/api/pages/:id/assets/:file` | bytes ảnh (png/jpg/gif/webp/svg, ≤ 16 MiB) | `{ file, size }` (201) |
+| GET | `/api/templates[/:name]` | | tên các template / spec mẫu |
+| POST | `/api/build` | | build cả site vào `dist/` |
+| GET / PUT | `/api/settings/layout` | `{ layout | null }` | layout mặc định |
+
+Xem trước trang vừa build (chỉ localhost): `http://127.0.0.1:8790/preview/<id>/`.
+
+Hướng dẫn đầy đủ cho agent dựng trang qua API (quy trình, map block, lỗi hay gặp): [`docs/agent-guide.md`](docs/agent-guide.md).
 
 ## Spec
 

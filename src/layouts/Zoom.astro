@@ -1,0 +1,26 @@
+---
+// Image zoom for any [data-zoom] button (Gallery). Delegated, so it also works inside hydrated islands.
+---
+<dialog id="zoom">
+  <form method="dialog"><button>Đóng</button></form>
+  <img alt="" />
+</dialog>
+<script is:inline>
+  (() => {
+    const dlg = document.getElementById('zoom');
+    const big = dlg.querySelector('img');
+    document.addEventListener('click', (e) => {
+      const img = e.target.closest('[data-zoom]')?.querySelector('img');
+      if (img) { big.src = img.src; big.alt = img.alt; dlg.showModal(); }
+    });
+    dlg.addEventListener('click', (e) => e.target === dlg && dlg.close());
+  })();
+</script>
+
+<style>
+  #zoom { border: 0; padding: 0; background: transparent; max-width: 96vw; max-height: 94vh; }
+  #zoom::backdrop { background: rgb(10 14 20 / 0.82); }
+  #zoom form { text-align: right; margin-bottom: var(--s-2); }
+  #zoom button { font: inherit; background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-border); border-radius: var(--radius-sm); padding: 4px 14px; cursor: pointer; }
+  #zoom img { display: block; max-width: 96vw; max-height: 88vh; border-radius: var(--radius-sm); }
+</style>

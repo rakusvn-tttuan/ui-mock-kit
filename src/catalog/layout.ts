@@ -1,0 +1,65 @@
+// Artifact frame settings: how a page is laid out (tabs / grid / single column, card defaults, nav tools).
+// Mirrors the artifact-layout conventions (~/.claude/skills/artifact-layout). Resolution, lowest first:
+// LAYOUT_DEFAULTS < stored setting "layout" (db / mock-kit.settings.json) < page.layout.
+// A page opts into the artifact frame by having a `layout` key (`"layout": {}` = all defaults).
+import { z } from 'zod';
+import type { Node } from './page.ts';
+
+export const layoutSchema = z.object({
+  main: z.enum(['tabs', 'grid', 'single']).optional().describe('tabs = one top-level Section per tab; grid = top-level blocks in a responsive grid'),
+  gridMinCol: z.number().int().min(200).max(800).optional().describe('grid: min column width (px)'),
+  cardsOpen: z.enum(['first', 'all', 'none']).optional().describe('Cards without explicit open: first of each tab, all, none'),
+  toc: z.boolean().optional().describe('"Mục lục" popover in the nav'),
+  tocDepth: z.number().int().min(1).max(3).optional(),
+  expandAll: z.boolean().optional().describe('"Mở hết / Đóng hết" buttons'),
+  theme: z.boolean().optional().describe('theme toggle: system → light → dark'),
+  scrollTop: z.boolean().optional(),
+  scrollTopAt: z.number().int().min(0).optional().describe('px scrolled before the scroll-to-top button shows'),
+}).strict();
+
+export type LayoutInput = z.infer<typeof layoutSchema>;
+export type Layout = Required<LayoutInput>;
+
+export const LAYOUT_DEFAULTS: Layout = {
+  main: 'tabs', gridMinCol: 360, cardsOpen: 'first',
+  toc: true, tocDepth: 2, expandAll: true, theme: true, scrollTop: true, scrollTopAt: 480,
+};
+
+/** Later layers win; undefined values never override. */
+export function resolveLayout(...layers: (LayoutInput | undefined | null)[]): Layout {
+  const out: Record<string, unknown> = { ...LAYOUT_DEFAULTS };
+  for (const layer of layers) for (const [k, v] of Object.entries(layer ?? {})) if (v !== undefined) out[k] = v;
+  return out as Layout;
+}
+
+/** Errors (path-style) a layout imposes on the body: in tabs mode every top-level Section is a tab and needs an id. */
+export function layoutErrors(layout: LayoutInput, body: Node[]): string[] {
+  if ((layout.main ?? LAYOUT_DEFAULTS.main) !== 'tabs') return [];
+  const sections = body.map((n, i) => [n, i] as const).filter(([n]) => n.c === 'Section');
+  if (sections.length === 0) return ['layout.main: tabs needs top-level Section blocks (one per tab) — or use "single"'];
+  return sections.flatMap(([n, i]) => (typeof n.id === 'string' && n.id ? [] : [`body[${i}].id: a tab Section needs an id`]));
+}
+
+/** Top-level Sections in tabs mode: the tab bar entries. */
+export function tabsOf(layout: Layout, body: Node[]): { id: string; label: string }[] {
+  if (layout.main !== 'tabs') return [];
+  return body.filter((n) => n.c === 'Section' && typeof n.id === 'string')
+    .map((n) => ({ id: n.id as string, label: String(n.toc ?? n.title) }));
+}
+
+/** Returns a copy of the body where Cards without an explicit `open` follow layout.cardsOpen. */
+export function applyCardDefaults(body: Node[], layout: Layout): Node[] {
+  const mode = layout.cardsOpen;
+  // "first" = first Card of each tab (top-level Section), or of the page when not tabbed.
+  const walk = (nodes: Node[], seen: { first: boolean }): Node[] => nodes.map((n) => {
+    const scope = layout.main === 'tabs' && n.c === 'Section' ? { first: false } : seen;
+    let out: Node = n;
+    if (n.c === 'Card' && n.open === undefined) {
+      const open = mode === 'all' || (mode === 'first' && !scope.first);
+      scope.first = true;
+      out = { ...n, open };
+    } else if (n.c === 'Card') scope.first = true;
+    return Array.isArray(out.children) ? { ...out, children: walk(out.children, scope) } : out;
+  });
+  return walk(body, { first: false });
+}

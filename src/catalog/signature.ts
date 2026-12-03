@@ -10,7 +10,9 @@ type JsonSchema = {
 };
 
 export const PAGE_SIGNATURE = [
-  'Page{title, summary?, eyebrow?, meta?:{label, value}[], toc?, data?:{<name>: "file.json" (tasks/mock) | row[]}, persist?:string[], body:Block[]}',
+  'Page{title, summary?, eyebrow?, meta?:{label, value}[], toc?, data?:{<name>: "file.json" (tasks/mock) | row[]}, persist?:string[], layout?:Layout, body:Block[]}',
+  '  Layout = {main?:tabs|grid|single, cardsOpen?:first|all|none, toc?:boolean, theme?:boolean} → artifact frame (sticky nav, Mục lục,',
+  '    expand/collapse all, theme toggle); tabs = one top-level Section with id per tab. Images: src = file name uploaded for the page.',
   '  persist = data sources whose rows added via Form are saved to Postgres (falls back to memory without DATABASE_URL).',
   '  Block = {c:<Name>, ...props}. Text supports `code`, **bold**, [label](#anchor), \\n.',
   '  toc (page or block) → side table of contents; groups split when block type changes.',

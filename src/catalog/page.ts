@@ -2,6 +2,7 @@
 // errors ("body[1].cols: ...") so Claude can fix a spec without re-reading the catalog.
 import { z } from 'zod';
 import { anchorOf, blocks, blockNames, interactiveBlocks, type BlockName, type PropsOf } from './blocks.ts';
+import { layoutErrors, layoutSchema } from './layout.ts';
 
 const row = z.record(z.string(), z.unknown());
 
@@ -11,6 +12,8 @@ export const pageSchema = z.object({
   eyebrow: z.string().optional(),
   meta: z.array(z.object({ label: z.string(), value: z.string() })).optional(),
   toc: z.string().optional(),
+  /** Artifact frame (tabs / grid / single, cards, nav tools); absent = classic page with side TOC. */
+  layout: layoutSchema.optional(),
   data: z.record(z.string(), z.union([z.string(), z.array(row)])).default({}),
   /** Sources whose added rows are saved to Postgres (when the deployment has DATABASE_URL). */
   persist: z.array(z.string()).optional(),
@@ -31,6 +34,7 @@ export function validatePage(input: unknown): Validation {
   const sources = new Set(Object.keys(meta.data.data));
   meta.data.persist?.forEach((s, i) => sources.has(s) || errors.push(`persist[${i}]: unknown source "${s}" (declare it in data)`));
   meta.data.body.forEach((n, i) => validateNode(n, `body[${i}]`, sources, errors));
+  if (meta.data.layout && !errors.length) errors.push(...layoutErrors(meta.data.layout, meta.data.body as Node[]));
 
   return errors.length ? { ok: false, errors } : { ok: true, page: meta.data as PageSpec };
 }

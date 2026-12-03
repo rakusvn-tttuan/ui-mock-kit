@@ -1,7 +1,7 @@
-// File access for task specs (tasks/<id>.json, tasks/mock/*.json) and page assets (public/tasks/<id>/*).
-// Shared by the MCP server and the scripts.
+// Repo files around task pages: validation against mock files (tasks/mock/*.json) and page assets
+// (public/tasks/<id>/*), HTML import helpers. The specs themselves live in the page store (db/).
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { validatePage, type Validation } from '../src/catalog/index.ts';
 import { extractAssets, outline } from './html.ts';
@@ -17,17 +17,7 @@ function checkId(id: string): string {
   return id;
 }
 
-const fileOf = (id: string) => join(TASKS, `${checkId(id)}.json`);
 const assetDir = (id: string) => join(ASSETS, checkId(id));
-
-export async function listTasks(): Promise<string[]> {
-  const files = await readdir(TASKS).catch(() => []);
-  return files.filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort();
-}
-
-export async function readTask(id: string): Promise<unknown> {
-  return JSON.parse(await readFile(fileOf(id), 'utf8'));
-}
 
 /** Catalog validation + referenced mock files and image assets must exist. */
 export function checkTask(spec: unknown, id?: string): Validation {
@@ -45,11 +35,6 @@ export function checkTask(spec: unknown, id?: string): Validation {
     }
   }
   return errors.length ? { ok: false, errors } : result;
-}
-
-export async function writeTask(id: string, spec: unknown): Promise<void> {
-  await mkdir(TASKS, { recursive: true });
-  await writeFile(fileOf(id), `${JSON.stringify(spec, null, 2)}\n`);
 }
 
 /** Extract data: URI images of an HTML page into public/tasks/<id>/. Returns file names. */

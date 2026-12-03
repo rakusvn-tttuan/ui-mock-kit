@@ -30,14 +30,17 @@ Goal: same content, kit's unified look, **spec only** (no per-page code). Reuse 
 | colored left-border box | `Callout{tone}` |
 | grid of small titled boxes | `Cards` |
 | `<table>` with static rows | `Table` (badge/tone/mono/span per cell) |
-| `<pre>` code, diff, `file:line` label | `Code{file, add, del}` (line numbers) |
+| `<pre>` code, diff, `file:line` label | `Code{file, add, del}` |
+| `<pre>` draft / log with a Copy button, wrapped lines | `Code{copy:true, wrap:true}` |
+| Mermaid source (`<pre class=mmd-src>`, mermaid.js) | `Mermaid{code, caption}` (same source, rendered in the browser) |
 | `<ol>` numbered steps / `<ul>` | `List{ordered}` / `List` |
 | screenshots + figcaption, zoom | `Gallery{items[src,tag,caption], phone?}` |
+| numbered timeline of evidence screenshots (`ol.timeline`) | `Steps{items[title,text,src]}` (text = caption) |
 | Q1…Qn with rationale | `Questions` |
 | collapsible card (`<details>` + title + muted sub line) | `Card{id,title,sub,open}` |
 | `<dl>` label → value block inside the body | `Facts` |
-| ☑ / ☐ checklist with a small detail line | `Checklist{items[text,done,detail]}` |
-| tabbed artifact (artifact-layout `al-tab`) | one `Section` per tab (TOC replaces the tab bar) |
+| ☑ / ☐ checklist with a small detail line | `Checklist{items[text,done,detail]}` (a 2-column "Mục / Trạng thái" table stays a `Table`) |
+| tabbed artifact (artifact-layout `al-tab`) | page `layout: {main:"tabs"}` + one top-level `Section{id}` per tab |
 | groups of numbered questions / checklists under a heading | `Part{label}` + `List{ordered}` |
 | SVG box-and-arrow diagram (C4, dependency map) | `Diagram{width,height,nodes[x,y],edges[kind,label],groups,legend}` |
 | dependency / adjacency matrix (row → col counts) | `Matrix{rows,cols,cells:[r,c,total,highlighted],rings}` |
@@ -62,6 +65,7 @@ Inline: `<code>`→`` `x` ``, `<b>`→`**x**`, `<a href="#id">`→`[x](#id)`, `<
 1. Write the spec (`create_page`, or `tasks/<id>.json` for long docs). Keep text verbatim.
 2. `npm run check && npm test && npm run build` (or MCP `build`).
 3. Compare with the source section by section: headings count, tables (rows/cols), code blocks, image count, TOC entries. Screenshot if a preview tool exists.
+   Keep the source's block kinds: a source table stays a table, a sequence diagram stays a `Mermaid` sequence.
 4. New recurring page kind → save a skeleton as `templates/<kind>.json` (a test validates every template).
 
 ## 5. Commit per concern
