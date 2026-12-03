@@ -22,7 +22,6 @@ npm run build && npm run serve       # middleware + /api/rows + embedded PGlite,
 npm run mcp                          # the mock-kit MCP server (normally started by Claude Code via .mcp.json)
 npm run api                          # HTTP API for agents (mcp/http.ts), http://127.0.0.1:8790
 npm run page -- <cmd>                # page store CLI: list|get|put|patch|rm|history|revert|import|export|build [id]|layout
-MOCKKIT_API_TOKEN=… docker compose up --build -d   # API :8790 + site :8787 in one container (scripts/docker-start.ts)
 ```
 
 Vercel runs `npm run check && npm run db:migrate && npm run build` (`vercel.json`); `db:migrate` is a no-op without `DATABASE_URL`.
