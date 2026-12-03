@@ -1,11 +1,14 @@
 ---
 // One route for every spec: /tasks/<id>/ and /templates/<name>/ (template preview).
+// A spec with `layout` uses the artifact frame (tabs / grid / single + nav tools); others the classic page.
+import ArtifactLayout from '../../layouts/ArtifactLayout.astro';
 import TaskLayout from '../../layouts/TaskLayout.astro';
 import Render from '../../renderer/Render.svelte';
 import { kinds, loadPages, type Task } from '../../renderer/load.ts';
 
-export function getStaticPaths() {
-  return kinds.flatMap((kind) => loadPages(kind).map((task) => ({ params: { kind, id: task.id }, props: { task } })));
+export async function getStaticPaths() {
+  const all = await Promise.all(kinds.map(async (kind) => (await loadPages(kind)).map((task) => ({ params: { kind, id: task.id }, props: { task } }))));
+  return all.flat();
 }
 
 const { task } = Astro.props as { task: Task };
@@ -13,8 +16,16 @@ const { page } = task;
 // Only real tasks persist added rows; template previews stay in memory.
 const persist = task.kind === 'tasks' ? page.persist : undefined;
 ---
-<TaskLayout id={task.id} title={page.title} summary={page.summary} eyebrow={page.eyebrow} meta={page.meta} toc={task.toc}>
-  {task.hydrate
-    ? <Render client:load body={page.body} data={task.data} task={task.id} {persist} />
-    : <Render body={page.body} data={task.data} />}
-</TaskLayout>
+{task.layout ? (
+  <ArtifactLayout id={task.id} title={page.title} summary={page.summary} eyebrow={page.eyebrow} meta={page.meta} layout={task.layout} tabs={task.tabs}>
+    {task.hydrate
+      ? <Render client:load body={page.body} data={task.data} task={task.id} {persist} />
+      : <Render body={page.body} data={task.data} />}
+  </ArtifactLayout>
+) : (
+  <TaskLayout id={task.id} title={page.title} summary={page.summary} eyebrow={page.eyebrow} meta={page.meta} toc={task.toc}>
+    {task.hydrate
+      ? <Render client:load body={page.body} data={task.data} task={task.id} {persist} />
+      : <Render body={page.body} data={task.data} />}
+  </TaskLayout>
+)}

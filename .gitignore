@@ -4,6 +4,11 @@ node_modules/
 # build output
 dist/
 .astro/
+# single-page builds (npm run page -- build <id>, MCP build with id)
+out/
+
+# SQLite page store (SQLITE_FILE default)
+data/
 
 # derived import outlines (scripts/import-html.ts, MCP inspect_html)
 tasks/_import/

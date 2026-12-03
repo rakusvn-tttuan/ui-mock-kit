@@ -16,7 +16,9 @@
     "check": "node scripts/check-boundaries.ts && node scripts/validate-tasks.ts",
     "db:migrate": "node scripts/db-migrate.ts",
     "serve": "node scripts/serve-local.ts",
-    "test": "node --test \"src/**/*.test.ts\" \"mcp/**/*.test.ts\" \"test/**/*.test.ts\""
+    "api": "node scripts/api.ts",
+    "page": "node scripts/page.ts",
+    "test": "node --test \"src/**/*.test.ts\" \"db/**/*.test.ts\" \"mcp/**/*.test.ts\" \"test/**/*.test.ts\""
   },
   "dependencies": {
     "@astrojs/svelte": "^9.1.0",
