@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { blocks, blockNames, catalogText, LAYOUT_DEFAULTS, type BlockName } from '../src/catalog/index.ts';
 import { describeStore, openStore } from '../db/index.ts';
 import { outline } from './html.ts';
-import { buildPages, layoutSettings, patchPage, revertPage, savePage, setDefaultLayout, type SaveResult } from './pages.ts';
+import { ASSETS_DIR, buildPages, layoutSettings, patchPage, revertPage, savePage, setDefaultLayout, type SaveResult } from './pages.ts';
 import { ROOT, importAssets } from './repo.ts';
 
 const TEMPLATES = join(ROOT, 'templates');
@@ -124,6 +124,9 @@ server.registerTool('import_assets', {
   inputSchema: { id, path: z.string() },
 }, async ({ id: taskId, path }) => {
   const names = await importAssets(taskId, await readLocal(path));
+  if (store.driver !== 'file') { // also into the database, so a build elsewhere (Vercel) gets them
+    for (const name of names) await store.putAsset(taskId, name, new Uint8Array(await readFile(join(ASSETS_DIR, taskId, name))));
+  }
   return ok(`${names.length} image(s) → public/tasks/${taskId}/: ${names.join(', ')}`);
 });
 

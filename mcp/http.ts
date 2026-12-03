@@ -12,8 +12,9 @@
 //   POST   /api/pages/:id/revert  {version}                          → { page }
 //   POST   /api/pages/:id/build                                      → { files, standalone }
 //   GET    /api/pages/:id/html                  last single-page build (text/html)
-//   GET    /api/pages/:id/assets                [file names] in public/tasks/:id/ (images the spec references)
+//   GET    /api/pages/:id/assets                [{ file, size }] images of the page (stored with it)
 //   PUT    /api/pages/:id/assets/:file  <bytes> upload a png/jpg/gif/webp/svg (≤ 16 MiB) → { file, size }
+//   POST   /api/deploy                          trigger the production build (Vercel deploy hook) → { job }
 //   GET    /api/templates                       [names];  GET /api/templates/:name → starter spec
 //   POST   /api/build                           whole site → dist/
 //   GET    /api/settings/layout                 { stored, resolved }
@@ -24,7 +25,7 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { catalogText } from '../src/catalog/index.ts';
-import { ID, type PageStore } from '../db/index.ts';
+import { ASSET, ID, type PageStore } from '../db/index.ts';
 import { buildPages, layoutSettings, patchPage, revertPage, savePage, setDefaultLayout, type BuildResult, type SaveResult } from './pages.ts';
 import { ROOT } from './repo.ts';
 
@@ -32,14 +33,17 @@ const MAX_BODY = 4 << 20; // 4 MiB: a page spec with inline data
 const MAX_ASSET = 16 << 20;
 const GUIDE = join(ROOT, 'docs', 'agent-guide.md');
 const HELP = { help: 'GET /api/guide: how to use this API (no token needed)' };
-const ASSET = /^[\w.-]{1,80}\.(png|jpe?g|gif|webp|svg)$/i;
 
 export type ApiOptions = {
   token?: string;
   /** Injected in tests; defaults to the real Astro build. */
   build?: (id?: string) => Promise<BuildResult>;
-  /** Where page images live (public/tasks); a temp dir in tests. */
+  /** Local copy of page images for builds on this machine (public/tasks); a temp dir in tests. */
   assetsDir?: string;
+  /** Vercel deploy hook URL (MOCKKIT_DEPLOY_HOOK): POST /api/deploy rebuilds production from the store. */
+  deployHook?: string;
+  /** Injected in tests. */
+  fetch?: typeof fetch;
 };
 
 const json = (body: unknown, status = 200) =>
@@ -91,6 +95,13 @@ export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
       if (resource === 'catalog' && method === 'GET') {
         return new Response(catalogText(), { headers: { 'content-type': 'text/plain; charset=utf-8' } });
       }
+      if (resource === 'deploy' && method === 'POST') {
+        if (!options.deployHook) return error(501, 'no deploy hook configured (MOCKKIT_DEPLOY_HOOK): production does not build from this store');
+        const r = await (options.fetch ?? fetch)(options.deployHook, { method: 'POST' });
+        if (!r.ok) return error(502, `deploy hook answered ${r.status}`);
+        const answer = (await r.json().catch(() => ({}))) as { job?: unknown };
+        return json({ ok: true, job: answer.job ?? null }, 202);
+      }
       if (resource === 'build' && method === 'POST') {
         const r = await build();
         return r.ok ? json(r) : error(500, r.error);
@@ -135,15 +146,17 @@ export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
       }
 
       if (action === 'assets') {
-        const dir = join(assetsDir, id);
-        if (!file) return method === 'GET' ? json(await readdir(dir).catch(() => [])) : error(405, 'method not allowed');
+        if (!file) return method === 'GET' ? json((await store.assets(id)).map(({ file, size }) => ({ file, size }))) : error(405, 'method not allowed');
         if (method !== 'PUT') return error(405, 'method not allowed');
         if (!ASSET.test(file)) return error(400, 'file name: letters, digits, . _ - and a png/jpg/gif/webp/svg extension');
         const bytes = new Uint8Array(await request.arrayBuffer());
         if (bytes.length === 0) return error(400, 'empty body: send the file bytes');
         if (bytes.length > MAX_ASSET) return error(413, 'file larger than 16 MiB');
-        await mkdir(dir, { recursive: true });
-        await writeFile(join(dir, file), bytes);
+        await store.putAsset(id, file, bytes);
+        if (store.driver !== 'file') { // SQL store: keep a local copy so builds on this machine see it
+          await mkdir(join(assetsDir, id), { recursive: true });
+          await writeFile(join(assetsDir, id, file), bytes);
+        }
         return json({ file, size: bytes.length }, 201);
       }
       if (action === 'history' && method === 'GET') return json({ versions: await store.history(id) });

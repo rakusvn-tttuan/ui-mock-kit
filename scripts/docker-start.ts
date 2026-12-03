@@ -3,11 +3,9 @@
 //   MOCKKIT_SEED=0           don't import tasks/*.json into an empty SQL store
 //   MOCKKIT_BUILD_ON_START=0 serve the dist/ baked into the image instead of rebuilding from the store
 import { spawn } from 'node:child_process';
-import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { describeStore, openStore, storeConfig, type PageStore } from '../db/index.ts';
-import { buildPages, savePage } from '../mcp/pages.ts';
-import { ROOT, TASKS } from '../mcp/repo.ts';
+import { buildPages, exportAssets, seedStore } from '../mcp/pages.ts';
+import { ROOT } from '../mcp/repo.ts';
 
 const config = storeConfig();
 
@@ -24,15 +22,9 @@ async function connect(): Promise<PageStore> {
 
 const store = await connect();
 try {
-  const count = (await store.list()).length;
-  if (config.driver !== 'file' && count === 0 && process.env.MOCKKIT_SEED !== '0') {
-    const ids = (await readdir(TASKS)).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
-    for (const id of ids) {
-      const r = await savePage(store, id, JSON.parse(await readFile(join(TASKS, `${id}.json`), 'utf8')), { note: 'seed from image' });
-      console.log(r.ok ? `✓ seeded ${id}` : `✗ ${id}: ${r.errors.join('; ')}`);
-    }
-  }
-  console.log(`✓ page store ${describeStore(config)} · ${(await store.list()).length} page(s)`);
+  if (process.env.MOCKKIT_SEED !== '0') await seedStore(store);
+  const files = await exportAssets(store); // images kept in the database → public/tasks/ for the build
+  console.log(`✓ page store ${describeStore(config)} · ${(await store.list()).length} page(s), ${files} image(s)`);
 } finally {
   await store.close();
 }

@@ -19,7 +19,7 @@ if (!TOKEN && !local) {
 }
 
 const store = await openStore();
-const api = createPagesApi(store, { token: TOKEN });
+const api = createPagesApi(store, { token: TOKEN, deployHook: process.env.MOCKKIT_DEPLOY_HOOK || undefined });
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
 
 /** /preview/<id>/<file> → out/<id>/tasks/<id>/<file>; /_astro/* of a preview → out/<id>/_astro/*. */
