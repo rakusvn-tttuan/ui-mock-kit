@@ -199,6 +199,28 @@ Xem trước trang vừa build (chỉ localhost): `http://127.0.0.1:8790/preview
 
 Hướng dẫn đầy đủ cho agent dựng trang qua API (quy trình, map block, lỗi hay gặp): [`docs/agent-guide.md`](docs/agent-guide.md).
 
+### Chạy bằng Docker
+
+Một container chạy cả API (8790, bắt buộc token) và site đã build (8787, mật khẩu `PREVIEW_PASSWORD`). Image giữ
+source và `node_modules` để build lại trang ngay trong container (~775 MB).
+
+```bash
+export MOCKKIT_API_TOKEN=$(openssl rand -hex 24)
+docker compose up --build -d                       # SQLite trên volume "data"
+# Postgres: service postgres trong compose
+PAGE_STORE=postgres DOCKER_DATABASE_URL=postgres://mockkit:mockkit@postgres:5432/mockkit \
+  docker compose --profile postgres up --build -d
+```
+
+- Lần đầu với store SQL trống: import `tasks/*.json` (`MOCKKIT_SEED=0` để bỏ), rồi build lại site từ store
+  (`MOCKKIT_BUILD_ON_START=0` để dùng `dist/` có sẵn trong image).
+- Volume: `data` (SQLite), `assets` (`public/tasks/`, ảnh của trang), `pglite` (rows của `/api/rows`).
+  Ảnh của trang mới: `PUT /api/pages/<id>/assets/<file>` (hoặc `docker cp`).
+- Port chỉ mở trên `127.0.0.1`; đổi bằng `MOCKKIT_API_PORT` / `MOCKKIT_SITE_PORT`. Trong container API nghe `0.0.0.0`
+  nên compose bắt buộc `MOCKKIT_API_TOKEN`; `/preview/` tắt, lấy HTML qua `GET /api/pages/:id/html`.
+- Mạng có proxy kiểm tra TLS: compose đưa CA trong `NODE_EXTRA_CA_CERTS` vào `npm ci` dưới dạng build secret
+  (`docker build --secret id=ca,src="$NODE_EXTRA_CA_CERTS" .` khi build tay).
+
 ## Spec
 
 ```json
