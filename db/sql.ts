@@ -1,6 +1,6 @@
 // PageStore over SQL, shared by SQLite (node:sqlite) and Postgres (postgres / PGlite).
 // Queries are written with $1 placeholders; `p(n, json)` adapts them per dialect.
-import { ConflictError, checkId, join, split, type PageDoc, type PageMeta, type PageStore, type PutOptions, type VersionMeta } from './types.ts';
+import { ConflictError, checkAsset, checkId, join, split, type PageDoc, type PageMeta, type PageStore, type PutOptions, type VersionMeta } from './types.ts';
 
 export type Dialect = 'sqlite' | 'postgres';
 
@@ -42,6 +42,14 @@ CREATE TABLE IF NOT EXISTS mk_page_versions (
   note       text,
   created_at ${time} NOT NULL,
   PRIMARY KEY (page_id, version)
+);
+CREATE TABLE IF NOT EXISTS mk_page_assets (
+  page_id    text    NOT NULL,
+  file       text    NOT NULL,
+  bytes      ${dialect === 'postgres' ? 'bytea' : 'BLOB'} NOT NULL,
+  size       integer NOT NULL,
+  updated_at ${time} NOT NULL,
+  PRIMARY KEY (page_id, file)
 );
 CREATE TABLE IF NOT EXISTS mk_settings (
   key        text    PRIMARY KEY,
@@ -112,6 +120,7 @@ export function createSqlStore(sql: Sql): PageStore {
       checkId(id);
       await q.query(`DELETE FROM mk_page_data WHERE page_id = ${p(1)}`, [id]);
       await q.query(`DELETE FROM mk_page_versions WHERE page_id = ${p(1)}`, [id]);
+      await q.query(`DELETE FROM mk_page_assets WHERE page_id = ${p(1)}`, [id]);
       return (await q.query(`DELETE FROM mk_pages WHERE id = ${p(1)} RETURNING id`, [id])).length > 0;
     }),
 
@@ -141,6 +150,27 @@ export function createSqlStore(sql: Sql): PageStore {
         `INSERT INTO mk_settings (key, value, updated_at) VALUES (${p(1)}, ${p(2, true)}, ${p(3)})
          ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
         [key, JSON.stringify(value), new Date().toISOString()]);
+    },
+
+    async putAsset(id, file, bytes) {
+      await sql.query(
+        `INSERT INTO mk_page_assets (page_id, file, bytes, size, updated_at) VALUES (${p(1)}, ${p(2)}, ${p(3)}, ${p(4)}, ${p(5)})
+         ON CONFLICT (page_id, file) DO UPDATE SET bytes = excluded.bytes, size = excluded.size, updated_at = excluded.updated_at`,
+        [checkId(id), checkAsset(file), bytes, bytes.length, new Date().toISOString()]);
+    },
+
+    async getAsset(id, file) {
+      const [row] = await sql.query<{ bytes: Uint8Array }>(
+        `SELECT bytes FROM mk_page_assets WHERE page_id = ${p(1)} AND file = ${p(2)}`, [checkId(id), checkAsset(file)]);
+      return row ? new Uint8Array(row.bytes) : null;
+    },
+
+    async assets(id) {
+      const rows = id === undefined
+        ? await sql.query<{ page_id: string; file: string; size: number }>('SELECT page_id, file, size FROM mk_page_assets ORDER BY page_id, file')
+        : await sql.query<{ page_id: string; file: string; size: number }>(
+          `SELECT page_id, file, size FROM mk_page_assets WHERE page_id = ${p(1)} ORDER BY file`, [checkId(id)]);
+      return rows.map((r) => ({ id: r.page_id, file: r.file, size: Number(r.size) }));
     },
 
     close: () => sql.close(),

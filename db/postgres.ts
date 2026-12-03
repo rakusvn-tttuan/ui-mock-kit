@@ -9,7 +9,9 @@ export function openPostgres(url: string): Sql {
   const root = postgres(url, { max: 5, prepare: false, onnotice: () => {} });
   const conn = (c: Client, inTx: boolean): Sql => ({
     dialect: 'postgres',
-    query: async <T>(text: string, params: unknown[] = []) => (await c.unsafe(text, params as postgres.ParameterOrJSON<never>[])) as unknown as T[],
+    // Asset bytes: postgres.js sends a Buffer as bytea (a plain Uint8Array is not recognised).
+    query: async <T>(text: string, params: unknown[] = []) => (await c.unsafe(text,
+      params.map((v) => (v instanceof Uint8Array && !Buffer.isBuffer(v) ? Buffer.from(v.buffer, v.byteOffset, v.byteLength) : v)) as postgres.ParameterOrJSON<never>[])) as unknown as T[],
     exec: async (text) => { await c.unsafe(text); },
     tx: <T>(fn: (sql: Sql) => Promise<T>) =>
       (inTx ? fn(conn(c, true)) : (root.begin((t) => fn(conn(t, true))) as Promise<T>)),

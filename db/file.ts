@@ -1,12 +1,14 @@
-// File driver: tasks/<id>.json (the original layout, git is the history) + mock-kit.settings.json.
+// File driver: tasks/<id>.json (the original layout, git is the history) + mock-kit.settings.json;
+// page images in public/tasks/<id>/.
 // version = file mtime in ms, enough for the optimistic lock of a single machine.
 import { readFile, readdir, rm, stat, writeFile, mkdir } from 'node:fs/promises';
 import { join as joinPath } from 'node:path';
-import { ConflictError, checkId, ordered, type PageDoc, type PageStore } from './types.ts';
+import { ASSET, ConflictError, checkAsset, checkId, ordered, type AssetMeta, type PageDoc, type PageStore } from './types.ts';
 
 export function createFileStore(root: string): PageStore {
   const tasks = joinPath(root, 'tasks');
   const settingsFile = joinPath(root, 'mock-kit.settings.json');
+  const images = joinPath(root, 'public', 'tasks');
   const fileOf = (id: string) => joinPath(tasks, `${checkId(id)}.json`);
   const versionOf = async (id: string) => Math.floor((await stat(fileOf(id)).catch(() => null))?.mtimeMs ?? 0);
   const readSettings = async (): Promise<Record<string, unknown>> =>
@@ -45,6 +47,7 @@ export function createFileStore(root: string): PageStore {
     async remove(id) {
       if (!(await versionOf(id))) return false;
       await rm(fileOf(id));
+      await rm(joinPath(images, id), { recursive: true, force: true });
       return true;
     },
 
@@ -57,6 +60,27 @@ export function createFileStore(root: string): PageStore {
       if (value === undefined) delete all[key];
       else all[key] = value;
       await writeFile(settingsFile, `${JSON.stringify(all, null, 2)}\n`);
+    },
+
+    async putAsset(id, file, bytes) {
+      const dir = joinPath(images, checkId(id));
+      await mkdir(dir, { recursive: true });
+      await writeFile(joinPath(dir, checkAsset(file)), bytes);
+    },
+
+    async getAsset(id, file) {
+      const bytes = await readFile(joinPath(images, checkId(id), checkAsset(file))).catch(() => null);
+      return bytes ? new Uint8Array(bytes) : null;
+    },
+
+    async assets(id) {
+      const ids = id === undefined ? (await readdir(images).catch(() => [] as string[])).sort() : [checkId(id)];
+      const out: AssetMeta[] = [];
+      for (const page of ids) {
+        const files = (await readdir(joinPath(images, page)).catch(() => [] as string[])).filter((f) => ASSET.test(f)).sort();
+        for (const file of files) out.push({ id: page, file, size: (await stat(joinPath(images, page, file))).size });
+      }
+      return out;
     },
 
     close: async () => {},
