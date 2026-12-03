@@ -42,7 +42,7 @@ dist/
 
 ## Deploy lên Vercel (preview có mật khẩu)
 
-1. Import repo vào Vercel. `vercel.json` đã cấu hình sẵn: framework "Other", lệnh build là `npm run check && npm run build`, thư mục output là `dist/`, bật `trailingSlash` và header `noindex`.
+1. Import repo vào Vercel. `vercel.json` đã cấu hình sẵn: framework "Other", lệnh build là `npm run check && npm run db:migrate && npm run build`, thư mục output là `dist/`, bật `trailingSlash` và header `noindex`.
 2. Vào **Settings → Environment Variables**, thêm `PREVIEW_PASSWORD` cho cả Production và Preview. Thiếu biến này thì mọi request trả về 500, tức là mặc định chặn. Nếu muốn lưu dữ liệu, thêm cả `DATABASE_URL` (xem mục bên dưới). Danh sách đầy đủ có trong `.env.example`.
 3. Mỗi lần push, Vercel build và tạo một URL preview riêng. Nhánh chính sẽ là production.
 
@@ -86,6 +86,30 @@ npm run build && npm run serve   # http://localhost:8787, mật khẩu mặc đ�
 `serve` chạy middleware và API giống trên Vercel, với một Postgres nhúng (PGlite, dữ liệu lưu ở `.pglite/`). Nếu đã đặt `DATABASE_URL` thì `serve` dùng Postgres đó thay cho PGlite.
 
 > Production và Preview dùng chung một database nếu cùng một `DATABASE_URL`. Neon có tuỳ chọn tạo branch database riêng cho mỗi preview deployment.
+
+### Trang lưu trong Neon: agent sửa qua API, production tự build lại
+
+Mặc định production build trang từ `tasks/*.json` trong git (`PAGE_STORE=file`). Muốn agent sửa trang qua API và
+production cập nhật theo, hãy cho cả API lẫn Vercel dùng chung một database Neon:
+
+```
+agent ──HTTP──▶ API (Docker / npm run api) ──▶ Neon: trang, version, ảnh (mk_*)
+                       │ POST /api/deploy                    ▲
+                       └──▶ Vercel deploy hook ──▶ build: db:migrate (ghi ảnh ra public/tasks/) → astro build
+```
+
+1. Neon đã nối với project (mục trên) → có `DATABASE_URL`.
+2. Vercel → **Settings → Environment Variables**: thêm `PAGE_STORE=postgres` (Production; thêm cả Preview nếu preview
+   cũng đọc từ database).
+3. Vercel → **Settings → Git → Deploy Hooks**: tạo hook cho nhánh `main`, chép URL.
+4. Máy chạy API (Docker hoặc `npm run api`): `PAGE_STORE=postgres`, `DATABASE_URL=<URL Neon>`,
+   `MOCKKIT_DEPLOY_HOOK=<URL hook>`, `MOCKKIT_API_TOKEN=…`. Với Docker: `DOCKER_DATABASE_URL=<URL Neon>`.
+5. Redeploy một lần. Database trống thì lần build đầu tự nhập `tasks/*.json` và ảnh trong `public/tasks/`
+   (`MOCKKIT_SEED=0` để bỏ). Từ đó Neon là nguồn của trang; sửa `tasks/*.json` trong git không còn tác dụng
+   với production (nhập lại bằng `npm run page -- import`).
+
+Agent sửa xong gọi `POST /api/deploy`; khoảng 1–2 phút sau production có trang mới. Ảnh upload qua API được lưu trong
+database (`mk_page_assets`), nên chú ý dung lượng gói Neon (gói free 0.5 GB).
 
 ## Dùng với Claude
 
@@ -189,10 +213,11 @@ thì server chỉ nghe localhost).
 | POST | `/api/pages/:id/revert` | `{ version }` | lưu lại version cũ thành version mới |
 | POST | `/api/pages/:id/build` | | `{ files, standalone }` |
 | GET | `/api/pages/:id/html` | | HTML của lần build gần nhất |
-| GET | `/api/pages/:id/assets` | | tên các ảnh trong `public/tasks/:id/` |
+| GET | `/api/pages/:id/assets` | | `[{ file, size }]` ảnh của trang (lưu cùng store) |
 | PUT | `/api/pages/:id/assets/:file` | bytes ảnh (png/jpg/gif/webp/svg, ≤ 16 MiB) | `{ file, size }` (201) |
 | GET | `/api/templates[/:name]` | | tên các template / spec mẫu |
 | POST | `/api/build` | | build cả site vào `dist/` |
+| POST | `/api/deploy` | | gọi deploy hook Vercel (`MOCKKIT_DEPLOY_HOOK`) → `{ job }` (202; 501 nếu chưa cấu hình) |
 | GET / PUT | `/api/settings/layout` | `{ layout | null }` | layout mặc định |
 
 Xem trước trang vừa build (chỉ localhost): `http://127.0.0.1:8790/preview/<id>/`.

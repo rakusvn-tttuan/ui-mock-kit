@@ -42,6 +42,8 @@ Trên Git Bash (Windows) đặt `MSYS_NO_PATHCONV=1` để đường dẫn `/api
 7. **Kiểm tra** bằng mắt (screenshot trình duyệt) ít nhất trang đầu, một tab có ảnh, dark mode.
 8. **Publish**: index.html + các ảnh (cùng thư mục, cùng tên file) lên nơi đích (vd. claude.ai artifact bằng
    `publish_files`).
+   Nếu server có site production (Vercel đọc cùng database): `POST /api/deploy` → 202 `{job}`, khoảng 1–2 phút sau
+   trang có ở `<site>/tasks/<id>/`. 501 = server này không nối với production, chỉ publish file.
 9. **Sửa**: `GET /api/pages/<id>` (lấy `version`) → `PATCH /api/pages/<id>` body
    `{"ops": [{"op":"replace","path":"/body/0/children/1/text","value":"…"}], "version": <v>}` → build lại.
    409 = có người sửa trước: đọc lại rồi patch lại. Xem lịch sử `GET …/history`, quay lại `POST …/revert {version}`.

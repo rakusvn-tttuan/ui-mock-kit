@@ -29,7 +29,9 @@ Vercel runs `npm run check && npm run db:migrate && npm run build` (`vercel.json
 
 Page store (`db/`, driver from `.env`): `PAGE_STORE=file` (default, `tasks/*.json`) | `sqlite` (`SQLITE_FILE`, built-in
 `node:sqlite`) | `postgres` (`DATABASE_URL`). Task pages are read and written only through it (MCP, API, CLI, build);
-templates and skills stay files. SQL drivers keep the last 50 versions and inline `tasks/mock` refs on save.
+templates and skills stay files. SQL drivers keep the last 50 versions, inline `tasks/mock` refs on save and store page images
+(`putAsset`); `db:migrate` seeds an empty SQL store and writes stored images to `public/tasks/` before a build (Vercel + Neon:
+`PAGE_STORE=postgres`; the API triggers production with `POST /api/deploy`).
 
 ## Making / editing a task page (default workflow)
 
