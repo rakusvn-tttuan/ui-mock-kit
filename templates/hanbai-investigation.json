@@ -9,6 +9,7 @@
     { "label": "Ngày cập nhật", "value": "<YYYY-MM-DD>" }
   ],
   "toc": "Tổng quan",
+  "layout": { "main": "tabs", "cardsOpen": "first" },
   "body": [
     { "c": "Section", "id": "tai-lieu", "toc": "Tài liệu liên quan", "title": "Tài liệu liên quan", "children": [
       { "c": "Card", "id": "tl-tai-lieu", "title": "Tài liệu", "sub": "<n> tài liệu", "children": [

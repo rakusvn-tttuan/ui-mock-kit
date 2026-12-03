@@ -1,0 +1,45 @@
+{
+  "title": "<Chủ đề báo cáo trong một câu>",
+  "eyebrow": "<Ticket / dự án> · Báo cáo",
+  "summary": "<1–2 câu: báo cáo này trả lời câu hỏi gì, kết luận chính>",
+  "meta": [
+    { "label": "Người viết", "value": "<tên>" },
+    { "label": "Ngày cập nhật", "value": "<YYYY-MM-DD>" }
+  ],
+  "layout": { "main": "tabs", "cardsOpen": "first" },
+  "body": [
+    { "c": "Section", "id": "tong-quan", "toc": "Tổng quan", "title": "Tổng quan", "children": [
+      { "c": "Card", "id": "ket-luan", "title": "Kết luận", "sub": "Đọc phần này là đủ để quyết định", "children": [
+        { "c": "Callout", "tone": "info", "title": "<kết luận một câu>", "text": "<lý do chính, con số quan trọng>" },
+        { "c": "Facts", "items": [
+          { "label": "Phạm vi", "value": "<cái gì được xem xét>" },
+          { "label": "Trạng thái", "value": "<xong / đang làm / chặn bởi …>" }
+        ] }
+      ] },
+      { "c": "Card", "id": "viec-can-lam", "title": "Việc cần làm", "sub": "<x>/<n> mục", "children": [
+        { "c": "Checklist", "items": [
+          { "text": "<việc đã xong>", "done": true },
+          { "text": "<việc còn lại>", "done": false, "detail": "<ai, khi nào>" }
+        ] }
+      ] }
+    ] },
+
+    { "c": "Section", "id": "chi-tiet", "toc": "Chi tiết", "title": "Chi tiết", "children": [
+      { "c": "Card", "id": "bang-chinh", "title": "<Bảng chính>", "sub": "<n> dòng", "children": [
+        { "c": "Table", "cols": ["Mục", "Trạng thái", "Ghi chú"], "rows": [
+          ["<mục 1>", { "t": "Xong", "badge": true, "tone": "success" }, "<ghi chú>"],
+          ["<mục 2>", { "t": "Đang làm", "badge": true, "tone": "warn" }, "<ghi chú>"]
+        ] }
+      ] },
+      { "c": "Card", "id": "phan-tich", "title": "<Phân tích>", "sub": "<một dòng gợi ý>", "children": [
+        { "c": "Prose", "text": ["<đoạn 1>", "<đoạn 2>"] }
+      ] }
+    ] },
+
+    { "c": "Section", "id": "phu-luc", "toc": "Phụ lục", "title": "Phụ lục", "children": [
+      { "c": "Card", "id": "tai-lieu", "title": "Tài liệu liên quan", "sub": "Link gốc", "children": [
+        { "c": "List", "items": ["[<tài liệu>](https://<link>)"] }
+      ] }
+    ] }
+  ]
+}
