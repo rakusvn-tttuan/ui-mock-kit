@@ -4,11 +4,15 @@ import assert from 'node:assert/strict';
 import { createSqlStore } from '../db/index.ts';
 import { openSqlite } from '../db/sqlite.ts';
 import { createPagesApi } from '../mcp/http.ts';
+import { mkdtemp, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const store = createSqlStore(openSqlite(':memory:'));
 await store.migrate();
 const builds: (string | undefined)[] = [];
-const api = createPagesApi(store, { token: 'secret', build: async (id) => { builds.push(id); return { ok: true, files: [id ? `out/${id}/tasks/${id}/index.html` : 'dist/'], standalone: true }; } });
+const assetsDir = await mkdtemp(join(tmpdir(), 'mk-assets-'));
+const api = createPagesApi(store, { token: 'secret', assetsDir, build: async (id) => { builds.push(id); return { ok: true, files: [id ? `out/${id}/tasks/${id}/index.html` : 'dist/'], standalone: true }; } });
 
 const call = (method: string, path: string, body?: unknown, token = 'secret') => api(new Request(`http://x${path}`, {
   method, headers: { authorization: `Bearer ${token}` }, body: body === undefined ? undefined : JSON.stringify(body),
@@ -71,4 +75,24 @@ test('build one page (404 if unknown) or the whole site', async () => {
   assert.deepEqual((await (await call('POST', '/api/pages/B-1/build')).json()).files, ['out/B-1/tasks/B-1/index.html']);
   assert.equal((await call('POST', '/api/build')).status, 200);
   assert.deepEqual(builds, ['B-1', undefined]);
+});
+
+test('templates: list and read a starter spec', async () => {
+  const names = await (await call('GET', '/api/templates')).json();
+  assert.ok(names.includes('artifact-report'));
+  const tpl = await (await call('GET', '/api/templates/artifact-report')).json();
+  assert.equal(tpl.layout.main, 'tabs');
+  assert.equal((await call('GET', '/api/templates/nope')).status, 404);
+});
+
+test('assets: upload page images by file name, list them; bad names are refused', async () => {
+  const put = (name: string, bytes: Uint8Array) => api(new Request(`http://x/api/pages/A-1/assets/${name}`, { method: 'PUT', headers: { authorization: 'Bearer secret' }, body: bytes }));
+  const png = new Uint8Array([137, 80, 78, 71, 1, 2, 3]);
+  const r = await put('step-01.png', png);
+  assert.equal(r.status, 201);
+  assert.deepEqual(await readFile(join(assetsDir, 'A-1', 'step-01.png')), Buffer.from(png));
+  assert.deepEqual(await (await call('GET', '/api/pages/A-1/assets')).json(), ['step-01.png']);
+  assert.equal((await put('x.exe', png)).status, 400);
+  assert.equal((await put('..%2Fx.png', png)).status, 400);
+  assert.equal((await put('empty.png', new Uint8Array())).status, 400);
 });

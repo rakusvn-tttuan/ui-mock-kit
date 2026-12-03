@@ -11,13 +11,16 @@
 //   POST   /api/pages/:id/revert  {version}                          → { page }
 //   POST   /api/pages/:id/build                                      → { files, standalone }
 //   GET    /api/pages/:id/html                  last single-page build (text/html)
+//   GET    /api/pages/:id/assets                [file names] in public/tasks/:id/ (images the spec references)
+//   PUT    /api/pages/:id/assets/:file  <bytes> upload a png/jpg/gif/webp/svg (≤ 16 MiB) → { file, size }
+//   GET    /api/templates                       [names];  GET /api/templates/:name → starter spec
 //   POST   /api/build                           whole site → dist/
 //   GET    /api/settings/layout                 { stored, resolved }
 //   PUT    /api/settings/layout  {layout|null}  set / reset the default layout
 //
 // Auth: `Authorization: Bearer $MOCKKIT_API_TOKEN` when the token is set (scripts/api.ts refuses to listen
 // beyond localhost without one).
-import { readFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { catalogText } from '../src/catalog/index.ts';
 import { ID, type PageStore } from '../db/index.ts';
@@ -25,11 +28,15 @@ import { buildPages, layoutSettings, patchPage, revertPage, savePage, setDefault
 import { ROOT } from './repo.ts';
 
 const MAX_BODY = 4 << 20; // 4 MiB: a page spec with inline data
+const MAX_ASSET = 16 << 20;
+const ASSET = /^[\w.-]{1,80}\.(png|jpe?g|gif|webp|svg)$/i;
 
 export type ApiOptions = {
   token?: string;
   /** Injected in tests; defaults to the real Astro build. */
   build?: (id?: string) => Promise<BuildResult>;
+  /** Where page images live (public/tasks); a temp dir in tests. */
+  assetsDir?: string;
 };
 
 const json = (body: unknown, status = 200) =>
@@ -64,12 +71,13 @@ const versionOf = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) 
 
 export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
   const build = options.build ?? buildPages;
+  const assetsDir = options.assetsDir ?? join(ROOT, 'public', 'tasks');
 
   return async (request: Request): Promise<Response> => {
     if (!authorized(request, options.token)) return error(401, 'missing or wrong bearer token');
     const parts = new URL(request.url).pathname.replace(/\/+$/, '').split('/').slice(1); // ["api", …]
     if (parts[0] !== 'api') return error(404, 'not found');
-    const [, resource, id, action] = parts;
+    const [, resource, id, action, file] = parts;
     const method = request.method;
 
     try {
@@ -86,6 +94,13 @@ export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
           if (!r.ok) return error(422, 'invalid layout', { errors: r.errors });
         } else if (method !== 'GET') return error(405, 'method not allowed');
         return json(await layoutSettings(store));
+      }
+      if (resource === 'templates' && method === 'GET') {
+        const dir = join(ROOT, 'templates');
+        if (!id) return json((await readdir(dir)).filter((n) => n.endsWith('.json')).map((n) => n.slice(0, -5)));
+        if (!ID.test(id)) return error(400, 'invalid template name');
+        const text = await readFile(join(dir, `${id}.json`), 'utf8').catch(() => null);
+        return text === null ? error(404, `template "${id}" not found`) : json(JSON.parse(text));
       }
       if (resource !== 'pages') return error(404, 'not found');
 
@@ -112,6 +127,18 @@ export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
         return error(405, 'method not allowed');
       }
 
+      if (action === 'assets') {
+        const dir = join(assetsDir, id);
+        if (!file) return method === 'GET' ? json(await readdir(dir).catch(() => [])) : error(405, 'method not allowed');
+        if (method !== 'PUT') return error(405, 'method not allowed');
+        if (!ASSET.test(file)) return error(400, 'file name: letters, digits, . _ - and a png/jpg/gif/webp/svg extension');
+        const bytes = new Uint8Array(await request.arrayBuffer());
+        if (bytes.length === 0) return error(400, 'empty body: send the file bytes');
+        if (bytes.length > MAX_ASSET) return error(413, 'file larger than 16 MiB');
+        await mkdir(dir, { recursive: true });
+        await writeFile(join(dir, file), bytes);
+        return json({ file, size: bytes.length }, 201);
+      }
       if (action === 'history' && method === 'GET') return json({ versions: await store.history(id) });
       if (action === 'revert' && method === 'POST') {
         const v = versionOf((await body(request)).version);
