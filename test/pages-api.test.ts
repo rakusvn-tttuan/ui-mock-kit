@@ -96,3 +96,15 @@ test('assets: upload page images by file name, list them; bad names are refused'
   assert.equal((await put('..%2Fx.png', png)).status, 400);
   assert.equal((await put('empty.png', new Uint8Array())).status, 400);
 });
+
+test('guide: served without a token at /api and /api/guide; errors point to it', async () => {
+  for (const path of ['/api', '/api/guide']) {
+    const r = await api(new Request(`http://x${path}`));
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('content-type') ?? '', /markdown/);
+    assert.match(await r.text(), /PUT \/api\/pages/);
+  }
+  const denied = await api(new Request('http://x/api/pages'));
+  assert.equal(denied.status, 401);
+  assert.match((await denied.json()).help, /api\/guide/);
+});

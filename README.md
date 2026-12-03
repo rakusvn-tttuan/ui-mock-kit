@@ -178,6 +178,7 @@ thì server chỉ nghe localhost).
 
 | Method | Path | Body | Kết quả |
 |---|---|---|---|
+| GET | `/api` hoặc `/api/guide` | | hướng dẫn cho agent (Markdown, không cần token) |
 | GET | `/api/catalog` | | chữ ký block (text) |
 | GET | `/api/pages` | | `[{ id, title, version, updatedAt }]` |
 | GET | `/api/pages/:id` | | `{ id, version, spec }` |

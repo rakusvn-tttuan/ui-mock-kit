@@ -4,16 +4,28 @@ Thay vì viết tay HTML/CSS cho một báo cáo, agent gửi **một spec JSON 
 mock-kit; mock-kit kiểm tra spec, lưu (có version), build ra một file HTML tự chứa (CSS/JS inline, đã lọc CSS thừa)
 và trả HTML để publish. Sửa sau này chỉ cần gửi JSON Patch vài chục token, không gửi lại cả trang.
 
+Tài liệu này được server trả tại `GET /api/guide` (không cần token), nên agent chỉ cần **URL + token** là tự làm được,
+không cần đọc source. Mọi thứ khác cũng hỏi được từ API: chữ ký block (`/api/catalog`), spec mẫu (`/api/templates`),
+trang đã có làm ví dụ (`/api/pages`, `/api/pages/<id>`), và lỗi 422 chỉ đúng path sai.
+
 ## 1. Kết nối
 
 | | Giá trị |
 |---|---|
-| API | `http://127.0.0.1:8790` (Docker hoặc `npm run api`) |
-| Xác thực | header `Authorization: Bearer $MOCKKIT_API_TOKEN` |
-| Site đã build | `http://127.0.0.1:8787` (mật khẩu `PREVIEW_PASSWORD`) |
+| API | URL người giao việc đưa (mặc định `http://127.0.0.1:8790`) |
+| Xác thực | header `Authorization: Bearer <token>` (trừ `/api/guide`) |
 
-Kiểm tra: `curl -sf -H "Authorization: Bearer $T" $API/api/catalog | head`. Trên Git Bash (Windows) đặt
-`MSYS_NO_PATHCONV=1` để đường dẫn `/api/...` không bị đổi.
+```bash
+API=http://127.0.0.1:8790; T=<token>; H="Authorization: Bearer $T"
+curl -s $API/api/guide                                  # tài liệu này
+curl -s -H "$H" $API/api/catalog                        # chữ ký mọi block + Page + Layout
+curl -s -H "$H" $API/api/templates/artifact-report      # spec mẫu có tab
+curl -s -H "$H" -X PUT -H 'content-type: application/json' --data-binary @put.json $API/api/pages/MY-1   # put.json = {"spec": {...}}
+curl -s -H "$H" -X PUT --data-binary @step-01.png $API/api/pages/MY-1/assets/step-01.png
+curl -s -H "$H" -X POST $API/api/pages/MY-1/build && curl -s -H "$H" $API/api/pages/MY-1/html -o index.html
+```
+
+Trên Git Bash (Windows) đặt `MSYS_NO_PATHCONV=1` để đường dẫn `/api/...` không bị đổi.
 
 ## 2. Quy trình
 
@@ -72,7 +84,7 @@ Không gửi lại cả spec cho một thay đổi nhỏ. Không chèn HTML/CSS 
 | Lưới ảnh rời | `Gallery` |
 | Lệnh terminal + output | `Terminal` |
 | Thẻ tóm tắt nhiều mục | `Cards` |
-| Bảng so sánh phương án | `Matrix` |
+| Bảng so sánh phương án | `Table` (cột = phương án; `Matrix` chỉ dành cho ma trận kề) |
 
 Giữ đúng **loại** block của bản gốc (timeline vẫn là timeline, bảng vẫn là bảng); đừng gộp thành Prose.
 
@@ -90,6 +102,20 @@ Giữ đúng **loại** block của bản gốc (timeline vẫn là timeline, b�
 
 ## 6. Tiết kiệm token
 
-- Đừng đọc HTML gốc có base64 vào context: trích text/ảnh bằng script (hoặc MCP `inspect_html` + `import_assets`).
+- Đừng đọc HTML gốc có base64 vào context: trích text và ảnh ra file bằng script, rồi upload ảnh qua `assets`.
 - Viết spec "khung" với chỗ giữ (`@PRE3`, `@STEPS`) rồi dùng script nhỏ điền nội dung dài (code, log) từ file gốc.
 - Sửa bằng PATCH. Ví dụ V-019: HTML gốc ≈ 39k token; khung spec ≈ 10.7k + script điền ≈ 1k; một lần sửa ≈ 80 token.
+
+## 7. Mẫu JSON các block hay dùng
+
+```json
+{ "c": "Steps", "items": [
+  { "title": "Mở màn hình DB設定", "text": "Đăng nhập bằng user có quyền **DB設定**.", "src": "step-01.png", "alt": "Màn hình DB設定" },
+  { "title": "Gửi request đã sửa", "code": "POST /dbFieldEdit/require\neditModelHandover=O:8:\"stdClass\":0:{}" }
+] }
+{ "c": "Mermaid", "code": "sequenceDiagram\n  Browser->>Server: POST /require\n  Server-->>Browser: 200", "caption": "Luồng hiện tại" }
+{ "c": "Code", "file": "issue-ja.md", "copy": true, "wrap": true, "code": "## 概要\n…" }
+{ "c": "Code", "file": "src/Foo.php", "add": [3], "del": [2], "code": "<?php\n$x = unserialize($v);\n$x = unserialize($v, ['allowed_classes' => false]);" }
+{ "c": "Table", "cols": ["Mục", "Trạng thái"], "rows": [["Tái hiện", { "t": "Xong", "badge": true, "tone": "success" }]] }
+{ "c": "Callout", "tone": "warn", "title": "Cần chốt", "text": "Q1: PA1 hay PA2?" }
+```

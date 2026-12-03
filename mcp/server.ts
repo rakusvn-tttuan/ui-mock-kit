@@ -16,7 +16,15 @@ const TEMPLATES = join(ROOT, 'templates');
 const readLocal = (path: string) => readFile(isAbsolute(path) ? path : join(ROOT, path), 'utf8');
 
 const store = await openStore();
-const server = new McpServer({ name: 'mock-kit', version: '0.2.0' });
+const server = new McpServer({ name: 'mock-kit', version: '0.2.0' }, {
+  instructions: [
+    'mock-kit builds one consistent static HTML page (report / artifact / app mock) from a small JSON spec; never hand-write HTML/CSS.',
+    'Workflow: list_catalog once → get_template (artifact-report for tabbed reports) → create_page(id, spec) → fix the listed paths if invalid',
+    '→ import_assets for images (referenced by file name) → build(id) → check the page → patch_page(id, ops, version) for edits; never resend the whole spec.',
+    "Keep the source page's block kinds: tables → Table, step-by-step evidence with screenshots → Steps (items[].src), Mermaid → Mermaid,",
+    'drafts to paste → Code {copy, wrap}. Tabs = top-level Sections with id plus "layout": {"main": "tabs"}. Link labels cannot contain backticks.',
+  ].join(' '),
+});
 
 const ok = (text: string) => ({ content: [{ type: 'text' as const, text }] });
 const fail = (text: string) => ({ ...ok(text), isError: true });

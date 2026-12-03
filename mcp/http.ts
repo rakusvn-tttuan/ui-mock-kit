@@ -1,6 +1,7 @@
 // HTTP API over the page service, for agents and tools that do not speak MCP (served by scripts/api.ts).
 // Pure Web Request → Response, unit-tested in test/pages-api.test.ts.
 //
+//   GET    /api  or /api/guide              how to use this API (docs/agent-guide.md, Markdown; no token needed)
 //   GET    /api/catalog                     compact block signatures (text)
 //   GET    /api/pages                       [{ id, title, version, updatedAt }]
 //   GET    /api/pages/:id                   { id, version, updatedAt, spec }
@@ -29,6 +30,8 @@ import { ROOT } from './repo.ts';
 
 const MAX_BODY = 4 << 20; // 4 MiB: a page spec with inline data
 const MAX_ASSET = 16 << 20;
+const GUIDE = join(ROOT, 'docs', 'agent-guide.md');
+const HELP = { help: 'GET /api/guide: how to use this API (no token needed)' };
 const ASSET = /^[\w.-]{1,80}\.(png|jpe?g|gif|webp|svg)$/i;
 
 export type ApiOptions = {
@@ -74,9 +77,13 @@ export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
   const assetsDir = options.assetsDir ?? join(ROOT, 'public', 'tasks');
 
   return async (request: Request): Promise<Response> => {
-    if (!authorized(request, options.token)) return error(401, 'missing or wrong bearer token');
     const parts = new URL(request.url).pathname.replace(/\/+$/, '').split('/').slice(1); // ["api", …]
-    if (parts[0] !== 'api') return error(404, 'not found');
+    // The guide is the entry point for agents that cannot read this repo: public, so a 401 can point to it.
+    if (parts[0] === 'api' && (parts.length === 1 || (parts[1] === 'guide' && parts.length === 2)) && request.method === 'GET') {
+      return new Response(await readFile(GUIDE, 'utf8'), { headers: { 'content-type': 'text/markdown; charset=utf-8' } });
+    }
+    if (!authorized(request, options.token)) return error(401, 'missing or wrong bearer token', HELP);
+    if (parts[0] !== 'api') return error(404, 'not found', HELP);
     const [, resource, id, action, file] = parts;
     const method = request.method;
 
@@ -155,7 +162,7 @@ export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
           ? error(404, `no build for "${id}": POST /api/pages/${id}/build first`)
           : new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
       }
-      return error(404, 'not found');
+      return error(404, 'not found', HELP);
     } catch (e) {
       const status = (e as { status?: number }).status;
       if (status) return error(status, (e as Error).message);
