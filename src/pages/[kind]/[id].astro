@@ -15,15 +15,18 @@ const { task } = Astro.props as { task: Task };
 const { page } = task;
 // Only real tasks persist added rows; template previews stay in memory.
 const persist = task.kind === 'tasks' ? page.persist : undefined;
+// Ship the copy / Mermaid scripts only to pages that use them.
+const json = JSON.stringify(page.body);
+const enhance = { copy: json.includes('"copy":true'), mermaid: json.includes('"c":"Mermaid"') };
 ---
 {task.layout ? (
-  <ArtifactLayout id={task.id} title={page.title} summary={page.summary} eyebrow={page.eyebrow} meta={page.meta} layout={task.layout} tabs={task.tabs}>
+  <ArtifactLayout id={task.id} title={page.title} summary={page.summary} eyebrow={page.eyebrow} meta={page.meta} layout={task.layout} tabs={task.tabs} {enhance}>
     {task.hydrate
       ? <Render client:load body={page.body} data={task.data} task={task.id} {persist} />
       : <Render body={page.body} data={task.data} />}
   </ArtifactLayout>
 ) : (
-  <TaskLayout id={task.id} title={page.title} summary={page.summary} eyebrow={page.eyebrow} meta={page.meta} toc={task.toc}>
+  <TaskLayout id={task.id} title={page.title} summary={page.summary} eyebrow={page.eyebrow} meta={page.meta} toc={task.toc} {enhance}>
     {task.hydrate
       ? <Render client:load body={page.body} data={task.data} task={task.id} {persist} />
       : <Render body={page.body} data={task.data} />}

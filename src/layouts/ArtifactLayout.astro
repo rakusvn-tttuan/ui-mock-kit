@@ -5,9 +5,11 @@
 import '../tokens/tokens.css';
 import '../tokens/base.css';
 import './artifact-frame.css';
-import frameScript from './artifact-frame.js?raw';
+import { minifySync } from 'vite';
+import frameSource from './artifact-frame.js?raw';
 import { inline } from '../lib/inline.ts';
 import Zoom from './Zoom.astro';
+import Enhance from './Enhance.astro';
 
 /** Resolved settings (see src/catalog/layout.ts); plain object so the layout needs no catalog import. */
 type Layout = {
@@ -22,9 +24,12 @@ interface Props {
   summary?: string;
   eyebrow?: string;
   meta?: { label: string; value: string }[];
+  /** Page behaviors to ship (Enhance.astro); undefined = all. */
+  enhance?: { copy: boolean; mermaid: boolean };
 }
-const { title, id, layout, tabs, summary, eyebrow, meta = [] } = Astro.props;
+const { title, id, layout, tabs, summary, eyebrow, meta = [], enhance } = Astro.props;
 const key = `mk:${id}`;
+const frameScript = minifySync('artifact-frame.js', frameSource).code;
 const hasTools = layout.toc || layout.expandAll || layout.theme;
 const config = JSON.stringify({ key, tocDepth: layout.tocDepth, scrollTopAt: layout.scrollTopAt });
 // Early theme script: apply the stored mode before first paint (no flash).
@@ -91,6 +96,7 @@ const themeScript = `(function(){try{var t=localStorage.getItem(${JSON.stringify
       </button>
     )}
     <Zoom />
+    <Enhance {...enhance} />
     <script type="application/json" id="al-config" set:html={config} />
     <script is:inline set:html={frameScript} />
   </body>

@@ -4,6 +4,7 @@ import '../tokens/tokens.css';
 import '../tokens/base.css';
 import { inline } from '../lib/inline.ts';
 import Zoom from './Zoom.astro';
+import Enhance from './Enhance.astro';
 
 type TocEntry = { href: string; tag: string; label: string; group: number };
 interface Props {
@@ -13,8 +14,10 @@ interface Props {
   eyebrow?: string;
   meta?: { label: string; value: string }[];
   toc?: TocEntry[];
+  /** Page behaviors to ship (Enhance.astro); undefined = all. */
+  enhance?: { copy: boolean; mermaid: boolean };
 }
-const { title, id, summary, eyebrow, meta = [], toc = [] } = Astro.props;
+const { title, id, summary, eyebrow, meta = [], toc = [], enhance } = Astro.props;
 ---
 <!doctype html>
 <html lang="vi">
@@ -57,6 +60,7 @@ const { title, id, summary, eyebrow, meta = [], toc = [] } = Astro.props;
     </div>
 
     <Zoom />
+    <Enhance {...enhance} />
   </body>
 </html>
 

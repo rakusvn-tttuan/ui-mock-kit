@@ -6,6 +6,7 @@
 // A lock box form (data-unlock) takes a lesson's pass code and marks that lesson and its deps passed.
 import '../tokens/tokens.css';
 import '../tokens/base.css';
+import Enhance from './Enhance.astro';
 
 type NavLesson = { id: string; title: string; href: string; ready: boolean; deps: string[] };
 type NavSkill = { id: string; title: string; href: string; gated: boolean; tracks: { title: string; lessons: NavLesson[] }[] };
@@ -141,6 +142,7 @@ const total = nav.reduce((n, s) => n + s.tracks.reduce((m, t) => m + t.lessons.l
       window.addEventListener('storage', (e) => { if (e.key === PROGRESS_KEY) { passed = load(); apply(); } });
       apply();
     </script>
+    <Enhance />
   </body>
 </html>
 

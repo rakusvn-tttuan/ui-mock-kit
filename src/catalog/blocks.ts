@@ -73,11 +73,16 @@ export const blocks = {
     }),
   },
   Code: {
-    doc: 'Code/diff block; add/del = 1-based line numbers to highlight; "// …" dimmed',
+    doc: 'Code/diff block; add/del = 1-based line numbers to highlight; "// …" dimmed; copy = Copy button (drafts to paste); wrap = long text lines wrap (logs, Markdown drafts)',
     props: z.object({
       code: z.string(), file: z.string().optional(),
       add: z.array(z.number().int()).optional(), del: z.array(z.number().int()).optional(),
+      copy: z.boolean().optional(), wrap: z.boolean().optional(),
     }),
+  },
+  Mermaid: {
+    doc: 'Mermaid diagram (sequenceDiagram, flowchart…) rendered in the browser from the source, click to zoom; without JS the source shows',
+    props: z.object({ code: z.string().min(1), caption: z.string().optional() }),
   },
   List: {
     doc: 'Bullet list, or numbered steps when ordered=true',
@@ -143,9 +148,11 @@ export const blocks = {
   // ── learning: walkthroughs (static) and practice (interactive) ───────────
   // Blocks with `interactive: true` make their page hydrate even without data sources.
   Steps: {
-    doc: 'Numbered walkthrough; each step has a title, text and optional code / terminal output',
+    doc: 'Numbered walkthrough / evidence timeline; each step has a title, text, optional code / terminal output and an optional screenshot (src = file in public/tasks/<id>/, click to zoom)',
     props: z.object({
-      items: z.array(z.object({ title: z.string(), text: text.optional(), code: z.string().optional() })).min(1),
+      items: z.array(z.object({
+        title: z.string(), text: text.optional(), code: z.string().optional(), src: z.string().optional(), alt: z.string().optional(),
+      })).min(1),
     }),
   },
   Terminal: {
