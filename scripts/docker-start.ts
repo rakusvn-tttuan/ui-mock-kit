@@ -35,8 +35,12 @@ if (config.driver !== 'file' && process.env.MOCKKIT_BUILD_ON_START !== '0') {
   console.log('✓ site rebuilt from the page store');
 }
 
-const children = ['scripts/api.ts', 'scripts/serve-local.ts'].map((script) =>
-  spawn(process.execPath, [script], { cwd: ROOT, stdio: 'inherit', env: process.env }));
+// /api/rows of the local site speaks TCP Postgres: when the store goes over WebSocket (5432 blocked), the
+// site keeps its rows in the embedded PGlite instead.
+const siteEnv = { ...process.env };
+if (config.pgTransport === 'websocket') { delete siteEnv.DATABASE_URL; siteEnv.PAGE_STORE = 'file'; } // its db:migrate: rows only
+const children = [['scripts/api.ts', process.env], ['scripts/serve-local.ts', siteEnv]].map(([script, env]) =>
+  spawn(process.execPath, [script as string], { cwd: ROOT, stdio: 'inherit', env: env as NodeJS.ProcessEnv }));
 const stop = (code: number) => { for (const c of children) c.kill('SIGTERM'); process.exit(code); };
 for (const c of children) c.on('exit', (code) => stop(code ?? 1));
 process.on('SIGTERM', () => stop(0));

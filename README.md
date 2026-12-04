@@ -104,6 +104,9 @@ agent ──HTTP──▶ API (Docker / npm run api) ──▶ Neon: trang, vers
 3. Vercel → **Settings → Git → Deploy Hooks**: tạo hook cho nhánh `main`, chép URL.
 4. Máy chạy API (Docker hoặc `npm run api`): `PAGE_STORE=postgres`, `DATABASE_URL=<URL Neon>`,
    `MOCKKIT_DEPLOY_HOOK=<URL hook>`, `MOCKKIT_API_TOKEN=…`. Với Docker: `DOCKER_DATABASE_URL=<URL Neon>`.
+   Mạng chặn cổng 5432 (proxy công ty): thêm `PG_TRANSPORT=websocket` để nói chuyện với Neon qua WebSocket cổng 443
+   (`@neondatabase/serverless`). Proxy kiểm tra TLS thì đặt `NODE_EXTRA_CA_CERTS`; compose đưa CA đó vào container
+   cả lúc chạy. Site trong container khi đó giữ rows của `/api/rows` trong PGlite.
 5. Redeploy một lần. Database trống thì lần build đầu tự nhập `tasks/*.json` và ảnh trong `public/tasks/`
    (`MOCKKIT_SEED=0` để bỏ). Từ đó Neon là nguồn của trang; sửa `tasks/*.json` trong git không còn tác dụng
    với production (nhập lại bằng `npm run page -- import`).
