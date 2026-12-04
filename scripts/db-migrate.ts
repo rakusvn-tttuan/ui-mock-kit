@@ -1,10 +1,13 @@
-// Creates/updates the database schemas. Idempotent; runs on every Vercel build (see vercel.json).
+// Prepares the database before a build. Idempotent; runs on every Vercel build (see vercel.json).
 //   - /api/rows table (mock_rows) when DATABASE_URL is set; skipped otherwise, so builds without a
 //     database still work (pages fall back to in-memory state).
-//   - page store tables (mk_*) when PAGE_STORE=sqlite|postgres.
+//   - page store tables (mk_*) when PAGE_STORE=sqlite|postgres; an empty store is seeded from tasks/*.json
+//     and public/tasks/ (MOCKKIT_SEED=0 to skip), then the stored page images are written to public/tasks/
+//     so the build ships images uploaded through the API.
 import postgres from 'postgres';
 import { SCHEMA } from '../api/rows.js';
 import { describeStore, loadEnv, openStore, storeConfig } from '../db/index.ts';
+import { exportAssets, seedStore } from '../mcp/pages.ts';
 
 loadEnv();
 const url = process.env.DATABASE_URL;
@@ -20,6 +23,12 @@ if (!url) {
 const config = storeConfig();
 if (config.driver !== 'file') {
   const store = await openStore(config); // openStore runs the page store migration
-  await store.close();
-  console.log(`✓ db:migrate page store done (${describeStore(config)})`);
+  try {
+    const seeded = process.env.MOCKKIT_SEED === '0' ? 0 : await seedStore(store);
+    const files = await exportAssets(store);
+    console.log(`✓ db:migrate page store done (${describeStore(config)}: ${(await store.list()).length} page(s)`
+      + `${seeded ? `, ${seeded} seeded` : ''}, ${files} image(s) → public/tasks/)`);
+  } finally {
+    await store.close();
+  }
 }

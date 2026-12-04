@@ -2,13 +2,15 @@
 // validate → save to the page store → build. Every entry point gets the same path-style errors.
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { promisify } from 'node:util';
 import { issues, layoutSchema, resolveLayout, type Layout, type LayoutInput } from '../src/catalog/index.ts';
-import { ConflictError, type PageDoc, type PageMeta, type PageStore, type PutOptions } from '../db/index.ts';
+import { ASSET, ConflictError, type PageDoc, type PageMeta, type PageStore, type PutOptions } from '../db/index.ts';
 import { applyPatch, type PatchOp } from './patch.ts';
 import { ROOT, TASKS, checkTask } from './repo.ts';
+
+export const ASSETS_DIR = join(ROOT, 'public', 'tasks');
 
 export type SaveResult = { ok: true; page: PageMeta } | { ok: false; errors: string[]; conflict?: number };
 
@@ -102,4 +104,41 @@ export function buildPages(id?: string): Promise<BuildResult> {
   });
   running = run.catch(() => {});
   return run;
+}
+
+/**
+ * First run against an empty SQL store (Docker, Vercel + Neon): import tasks/*.json, validated, and the
+ * images beside them in public/tasks/<id>/. Returns how many pages were imported.
+ */
+export async function seedStore(store: PageStore, log: (line: string) => void = console.log): Promise<number> {
+  if (store.driver === 'file' || (await store.list()).length > 0) return 0;
+  let count = 0;
+  for (const id of (await readdir(TASKS)).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort()) {
+    const r = await savePage(store, id, JSON.parse(await readFile(join(TASKS, `${id}.json`), 'utf8')), { note: 'seed from repo' });
+    if (!r.ok) { log(`✗ ${id}: ${r.errors.join('; ')}`); continue; }
+    count++;
+    const dir = join(ASSETS_DIR, id);
+    for (const file of (await readdir(dir).catch(() => [] as string[])).filter((f) => ASSET.test(f))) {
+      await store.putAsset(id, file, new Uint8Array(await readFile(join(dir, file))));
+    }
+    log(`✓ seeded ${id}`);
+  }
+  return count;
+}
+
+/**
+ * SQL store → public/tasks/<id>/<file>, before a build on a machine that only has the database (Vercel):
+ * images uploaded through the API then ship with the site. Returns how many files were written.
+ */
+export async function exportAssets(store: PageStore, dir = ASSETS_DIR): Promise<number> {
+  if (store.driver === 'file') return 0;
+  let count = 0;
+  for (const asset of await store.assets()) {
+    const bytes = await store.getAsset(asset.id, asset.file);
+    if (!bytes) continue;
+    await mkdir(join(dir, asset.id), { recursive: true });
+    await writeFile(join(dir, asset.id, asset.file), bytes);
+    count++;
+  }
+  return count;
 }

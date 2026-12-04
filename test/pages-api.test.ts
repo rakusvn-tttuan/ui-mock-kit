@@ -91,7 +91,8 @@ test('assets: upload page images by file name, list them; bad names are refused'
   const r = await put('step-01.png', png);
   assert.equal(r.status, 201);
   assert.deepEqual(await readFile(join(assetsDir, 'A-1', 'step-01.png')), Buffer.from(png));
-  assert.deepEqual(await (await call('GET', '/api/pages/A-1/assets')).json(), ['step-01.png']);
+  assert.deepEqual(await (await call('GET', '/api/pages/A-1/assets')).json(), [{ file: 'step-01.png', size: 7 }]);
+  assert.deepEqual(await store.getAsset('A-1', 'step-01.png'), png); // kept in the store (builds elsewhere), mirrored above
   assert.equal((await put('x.exe', png)).status, 400);
   assert.equal((await put('..%2Fx.png', png)).status, 400);
   assert.equal((await put('empty.png', new Uint8Array())).status, 400);
@@ -107,4 +108,17 @@ test('guide: served without a token at /api and /api/guide; errors point to it',
   const denied = await api(new Request('http://x/api/pages'));
   assert.equal(denied.status, 401);
   assert.match((await denied.json()).help, /api\/guide/);
+});
+
+test('deploy: 501 without a hook; with one, POSTs it and returns the job', async () => {
+  assert.equal((await call('POST', '/api/deploy')).status, 501);
+  const hits: string[] = [];
+  const hooked = createPagesApi(store, {
+    token: 'secret', deployHook: 'https://hook.test/deploy',
+    fetch: (async (url: string, init?: RequestInit) => { hits.push(`${init?.method} ${url}`); return Response.json({ job: { id: 'j1', state: 'PENDING' } }); }) as typeof fetch,
+  });
+  const r = await hooked(new Request('http://x/api/deploy', { method: 'POST', headers: { authorization: 'Bearer secret' } }));
+  assert.equal(r.status, 202);
+  assert.deepEqual((await r.json()).job, { id: 'j1', state: 'PENDING' });
+  assert.deepEqual(hits, ['POST https://hook.test/deploy']);
 });

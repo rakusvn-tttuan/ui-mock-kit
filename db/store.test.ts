@@ -79,6 +79,22 @@ for (const [name, open] of drivers) {
       assert.deepEqual(await store.settings(), { layout: { main: 'tabs' } });
     });
 
+    test('assets: put, overwrite, get bytes back, list, removed with the page', async () => {
+      await store.put('A-1', spec);
+      const png = new Uint8Array([137, 80, 78, 71, 0, 255]);
+      await store.putAsset('A-1', 'b.png', png);
+      await store.putAsset('A-1', 'a.jpg', new Uint8Array([1]));
+      await store.putAsset('A-1', 'a.jpg', new Uint8Array([1, 2, 3]));
+      assert.deepEqual(await store.getAsset('A-1', 'b.png'), png);
+      assert.equal(await store.getAsset('A-1', 'none.png'), null);
+      assert.deepEqual(await store.assets('A-1'), [{ id: 'A-1', file: 'a.jpg', size: 3 }, { id: 'A-1', file: 'b.png', size: 6 }]);
+      assert.deepEqual((await store.assets()).map((a) => a.file), ['a.jpg', 'b.png']);
+      await assert.rejects(store.putAsset('A-1', '../x.png', png), /invalid asset/);
+      await assert.rejects(store.putAsset('A-1', 'x.exe', png), /invalid asset/);
+      await store.remove('A-1');
+      assert.deepEqual(await store.assets(), []);
+    });
+
     if (name !== 'file') {
       test('history keeps full specs, newest first, pruned to KEEP_VERSIONS', async () => {
         for (let i = 1; i <= KEEP_VERSIONS + 2; i++) await store.put('H', { ...spec, title: `v${i}` }, { note: i === 1 ? 'first' : undefined });

@@ -32,7 +32,22 @@ export interface PageStore {
   settings(): Promise<Record<string, unknown>>;
   /** undefined deletes the key. */
   setSetting(key: string, value: unknown): Promise<void>;
+  /** Page images (Steps/Gallery src). SQL drivers keep the bytes, so a build elsewhere (Vercel) gets them too;
+   *  the file driver reads and writes public/tasks/<id>/. Removing a page removes its assets. */
+  putAsset(id: string, file: string, bytes: Uint8Array): Promise<void>;
+  getAsset(id: string, file: string): Promise<Uint8Array | null>;
+  /** All assets, or one page's; sorted by page then file. */
+  assets(id?: string): Promise<AssetMeta[]>;
   close(): Promise<void>;
+}
+
+export type AssetMeta = { id: string; file: string; size: number };
+
+export const ASSET = /^[\w.-]{1,80}\.(png|jpe?g|gif|webp|svg)$/i;
+
+export function checkAsset(file: string): string {
+  if (!ASSET.test(file)) throw new Error(`invalid asset name "${file}" (letters, digits, . _ - and a png/jpg/gif/webp/svg extension)`);
+  return file;
 }
 
 export class ConflictError extends Error {
