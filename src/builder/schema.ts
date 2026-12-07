@@ -2,7 +2,7 @@
 // inspector form) and a valid sample to drop on the canvas. Pure: runs at build time (samples harvested from
 // the repo's specs) and in the browser (schemas).
 import { z } from 'zod';
-import { blocks, blockNames, interactiveBlocks, pageSchema, validatePage, type BlockName, type Node } from '../catalog/index.ts';
+import { blocks, blockNames, instanceZod, interactiveBlocks, pageSchema, validatePage, type BlockName, type ComponentDef, type Node } from '../catalog/index.ts';
 
 /** The subset of JSON Schema that zod emits for the catalog. */
 export type JSchema = {
@@ -22,15 +22,16 @@ export type JSchema = {
   default?: unknown;
 };
 
-export type Group = 'layout' | 'content' | 'learning' | 'data';
+export type Group = 'project' | 'layout' | 'content' | 'learning' | 'data';
 export const GROUPS: { id: Group; label: string }[] = [
+  { id: 'project', label: 'Component của dự án' },
   { id: 'layout', label: 'Bố cục (chứa block khác)' },
   { id: 'content', label: 'Nội dung' },
   { id: 'learning', label: 'Bài học / thực hành' },
   { id: 'data', label: 'Dữ liệu (app mock)' },
 ];
 
-export type BlockInfo = { name: BlockName; doc: string; group: Group; container: boolean; interactive: boolean; schema: JSchema };
+export type BlockInfo = { name: string; doc: string; group: Group; container: boolean; interactive: boolean; schema: JSchema };
 
 const toSchema = (s: z.ZodType) => z.toJSONSchema(s, { unrepresentable: 'any' }) as JSchema;
 
@@ -51,6 +52,11 @@ export function blockInfo(): BlockInfo[] {
       : 'content';
     return { name, doc: blocks[name].doc, group, container, interactive, schema };
   });
+}
+
+/** A project component (src/catalog/component.ts) as a palette entry: its instance props form the inspector. */
+export function componentInfo(def: ComponentDef): BlockInfo {
+  return { name: def.name, doc: def.doc, group: 'project', container: !!def.slot, interactive: false, schema: toSchema(instanceZod(def)) };
 }
 
 /** Page-level fields (everything but body), for the page settings form. */

@@ -3,6 +3,9 @@
 import { z } from 'zod';
 import { anchorOf, blocks, blockNames, interactiveBlocks, type BlockName, type PropsOf } from './blocks.ts';
 import { layoutErrors, layoutSchema } from './layout.ts';
+import { COMPONENT_NAME, PROJECT, expandInstance, isComponentName, type Components } from './component.ts';
+import { SKIN, pageSkin, themeSchema, type Theme } from './theme.ts';
+import { componentSchema } from './component.ts';
 
 const row = z.record(z.string(), z.unknown());
 
@@ -12,6 +15,10 @@ export const pageSchema = z.object({
   eyebrow: z.string().optional(),
   meta: z.array(z.object({ label: z.string(), value: z.string() })).optional(),
   toc: z.string().optional(),
+  /** Project whose components / theme / templates the page uses (issue #23). */
+  project: z.string().regex(PROJECT, 'project: lowercase letters, digits, - (e.g. cq)').optional(),
+  /** Skin of the project theme (default: the theme's default skin). */
+  skin: z.string().regex(SKIN).optional(),
   /** Artifact frame (tabs / grid / single, cards, nav tools); absent = classic page with side TOC. */
   layout: layoutSchema.optional(),
   data: z.record(z.string(), z.union([z.string(), z.array(row)])).default({}),
@@ -26,18 +33,55 @@ export type TocEntry = { href: string; tag: string; label: string; group: number
 
 export type Validation = { ok: true; page: PageSpec } | { ok: false; errors: string[] };
 
-export function validatePage(input: unknown): Validation {
+/** What a page of a project may use besides the catalog: its components and theme (see mcp/projects.ts). */
+export type ProjectContext = { components?: Components; theme?: Theme };
+
+/** A project's stored items (component definitions, theme) → its context; invalid items are skipped. */
+export function contextFromItems(items: { kind: string; doc: unknown }[]): ProjectContext {
+  const components: Components = {};
+  let theme: Theme | undefined;
+  for (const item of items) {
+    if (item.kind === 'component') {
+      const parsed = componentSchema.safeParse(item.doc);
+      if (parsed.success) components[parsed.data.name] = parsed.data;
+    } else if (item.kind === 'theme') {
+      const parsed = themeSchema.safeParse(item.doc);
+      if (parsed.success) theme = parsed.data;
+    }
+  }
+  return { components, ...(theme ? { theme } : {}) };
+}
+
+/** Nested component instances deeper than this are a definition loop. */
+const MAX_DEPTH = 8;
+
+type Ctx = { sources: Set<string>; errors: string[]; components: Components; project?: string; skins?: Set<string> };
+
+/**
+ * Validates a page; with a project context, component instances (`{c: "cq.Decision", …}`) are checked against
+ * their definition and expanded, so `page.body` of the result holds catalog blocks only.
+ */
+export function validatePage(input: unknown, context: ProjectContext = {}): Validation {
   const meta = pageSchema.safeParse(input);
   if (!meta.success) return { ok: false, errors: issues(meta.error, '') };
 
   const errors: string[] = [];
   const sources = new Set(Object.keys(meta.data.data));
   meta.data.persist?.forEach((s, i) => sources.has(s) || errors.push(`persist[${i}]: unknown source "${s}" (declare it in data)`));
-  meta.data.body.forEach((n, i) => validateNode(n, `body[${i}]`, sources, errors));
-  if (meta.data.layout && !errors.length) errors.push(...layoutErrors(meta.data.layout, meta.data.body as Node[]));
+  const project = meta.data.project;
+  const skins = context.theme ? new Set(Object.keys(context.theme.skins)) : undefined;
+  if (meta.data.skin && !skins?.has(meta.data.skin)) {
+    errors.push(`skin: unknown skin "${meta.data.skin}"${skins ? ` (project "${project}" has: ${[...skins].join(', ')})` : project ? ` (project "${project}" has no theme)` : ' (set "project" to use a project theme)'}`);
+  }
+  const ctx: Ctx = { sources, errors, components: context.components ?? {}, project, skins };
+  const body = meta.data.body.flatMap((n, i) => validateNode(n, `body[${i}]`, ctx, 0));
+  if (meta.data.layout && !errors.length) errors.push(...layoutErrors(meta.data.layout, body));
 
-  return errors.length ? { ok: false, errors } : { ok: true, page: meta.data as PageSpec };
+  return errors.length ? { ok: false, errors } : { ok: true, page: { ...meta.data, body } as PageSpec };
 }
+
+/** Skin the page renders with (page.skin, else the theme default). */
+export const skinOf = (page: { skin?: string }, theme?: Theme) => pageSkin(theme, page.skin);
 
 /** Side table of contents: page header + top-level blocks with `toc`; a new group starts when the block type changes. */
 export function tocOf(page: PageSpec): TocEntry[] {
@@ -53,25 +97,62 @@ export function tocOf(page: PageSpec): TocEntry[] {
   return entries.map(({ kind: _, ...e }) => e);
 }
 
-function validateNode(node: unknown, path: string, sources: Set<string>, errors: string[]): void {
+/** Validates one node; returns it with component instances expanded (an instance may become several blocks). */
+function validateNode(node: unknown, path: string, ctx: Ctx, depth: number): Node[] {
+  const { errors, sources } = ctx;
   const c = (node as { c?: string })?.c;
+  if (isComponentName(c)) return expandNode(node as Node, c, path, ctx, depth);
   if (!c || !(c in blocks)) {
-    errors.push(`${path}.c: must be one of ${blockNames.join('|')}`);
-    return;
+    const own = Object.keys(ctx.components);
+    errors.push(`${path}.c: must be one of ${blockNames.join('|')}${own.length ? `|${own.join('|')}` : ''}`);
+    return [];
   }
-  // `hidden` is accepted on every block: kept in the spec, left out of the built page (see publishedBody).
-  const { c: _, hidden, ...props } = node as Node;
+  // `hidden` and `skin` are accepted on every block: hidden = kept in the spec, left out of the built page
+  // (see publishedBody); skin = render this block with another skin of the project theme.
+  const { c: _, hidden, skin, ...props } = node as Node;
   if (hidden !== undefined && typeof hidden !== 'boolean') errors.push(`${path}.hidden: must be true or false`);
+  if (skin !== undefined && !(typeof skin === 'string' && ctx.skins?.has(skin))) {
+    errors.push(`${path}.skin: unknown skin "${String(skin)}"${ctx.skins ? ` (theme skins: ${[...ctx.skins].join(', ')})` : ' (the page has no project theme)'}`);
+  }
   const parsed = blocks[c as BlockName].props.strict().safeParse(props);
-  if (!parsed.success) return void errors.push(...issues(parsed.error, path));
+  if (!parsed.success) {
+    errors.push(...issues(parsed.error, path));
+    return [];
+  }
 
   errors.push(...(crossChecks[c as BlockName]?.(parsed.data) ?? []).map((e) => `${path}.${e}`));
   for (const ref of sourceRefs(parsed.data)) {
     if (!sources.has(ref)) errors.push(`${path}: unknown source "${ref}" (declare it in data)`);
   }
   if (Array.isArray(props.children)) {
-    props.children.forEach((n, i) => validateNode(n, `${path}.children[${i}]`, sources, errors));
+    const children = props.children.flatMap((n, i) => validateNode(n, `${path}.children[${i}]`, ctx, depth));
+    return [{ ...(node as Node), children }];
   }
+  return [node as Node];
+}
+
+function expandNode(node: Node, name: string, path: string, ctx: Ctx, depth: number): Node[] {
+  const def = ctx.components[name];
+  if (!def) {
+    const prefix = COMPONENT_NAME.exec(name)![1];
+    const why = !ctx.project ? 'set "project" on the page to use project components'
+      : prefix !== ctx.project ? `the page belongs to project "${ctx.project}"`
+        : `project "${ctx.project}" has ${Object.keys(ctx.components).join(', ') || 'no components'}`;
+    ctx.errors.push(`${path}.c: unknown component "${name}" (${why})`);
+    return [];
+  }
+  if (depth >= MAX_DEPTH) {
+    ctx.errors.push(`${path}: components nested deeper than ${MAX_DEPTH} (a component that uses itself?)`);
+    return [];
+  }
+  if (node.hidden !== undefined && typeof node.hidden !== 'boolean') ctx.errors.push(`${path}.hidden: must be true or false`);
+  const r = expandInstance(node, def);
+  if (!r.ok) {
+    ctx.errors.push(...r.errors.map((e) => (e.startsWith(name) ? `${path}: ${e}` : `${path}.${e}`)));
+    return [];
+  }
+  // Errors inside the expansion point at the instance, then the block of the component body.
+  return r.nodes.flatMap((n, i) => validateNode(n, `${path}<${name}>[${i}]`, ctx, depth + 1));
 }
 
 /** Reference checks Zod can't express (ids that must exist elsewhere in the same block). */

@@ -2,7 +2,7 @@
 // transports: stdio (mcp/server.ts, started by Claude Code from .mcp.json) and Streamable HTTP at /mcp of the
 // API server (scripts/api.ts — the container's endpoint for remote agents and the Claude Code plugin).
 // Token strategy: compact catalog, path-based errors, JSON Patch edits, terse replies.
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
@@ -12,8 +12,10 @@ import { outline } from './html.ts';
 import { ASSETS_DIR, buildAndRecord, buildPages, layoutSettings, patchPage, restoreBuild, revertPage, savePage, setDefaultLayout, type SaveResult } from './pages.ts';
 import { ROOT, importAssets } from './repo.ts';
 import { saveLesson } from './skills.ts';
-
-const TEMPLATES = join(ROOT, 'templates');
+import {
+  exportProject, getComponentDef, getTemplate, importProject, listProjects, listTemplates, projectCatalog,
+  saveComponent, saveTemplate, saveTheme, THEME_NAME, type ItemResult,
+} from './projects.ts';
 const readLocal = (path: string) => readFile(isAbsolute(path) ? path : join(ROOT, path), 'utf8');
 
 /**
@@ -39,6 +41,9 @@ const server = new McpServer({ name: 'mock-kit', version: '0.2.0' }, {
     'People edit the same pages in the page builder: before every write call get_page and send its version (writes without it, or that would publish hidden blocks, are refused);',
     'publish only the HTML of build(id) made from the current version (never an older local file or a spec regenerated from an old copy).',
     'Skills (lesson series) live in the same store: list_skills, get_lesson, save_lesson. Humans edit visually at <site>/builder/.',
+    'Projects: a page with "project": "<key>" may use that project\'s components (blocks composed from the catalog, named <key>.<Name>) and theme (skins: page "skin" or "skin" on a block).',
+    'list_catalog(project) shows them; get_template(name, project) prefers the project\'s templates. Define them with save_component / save_template / save_theme,',
+    'or push the whole design system generated from the project repo with import_project(project, bundle) (validated as a whole, nothing written on error).',
   ].join(' '),
 });
 
@@ -60,14 +65,23 @@ const guard = async (fn: () => Promise<Reply>): Promise<Reply> => {
   try { return await fn(); } catch (e) { return fail((e as Error).message); }
 };
 
+const project = z.string().describe('Project key, e.g. cq (lowercase); its components are named cq.<Name>');
+
 server.registerTool('list_catalog', {
-  description: 'Compact signatures of every block usable in a page spec. Call once, before writing a spec.',
-}, async () => ok(`${catalogText()}\n\npage.layout (artifact frame, optional): ${JSON.stringify(LAYOUT_DEFAULTS)} — tabs = one top-level Section (with id) per tab`));
+  description: 'Compact signatures of every block usable in a page spec. Call once, before writing a spec. With project: also that project\'s components and theme skins.',
+  inputSchema: { project: project.optional() },
+}, async ({ project: p }) => guard(async () => ok(`${catalogText()}\n\npage.layout (artifact frame, optional): ${JSON.stringify(LAYOUT_DEFAULTS)} — tabs = one top-level Section (with id) per tab`
+  + (p ? await projectCatalog(store, p) : ''))));
 
 server.registerTool('get_component', {
-  description: 'Full JSON schema of one block. Only needed if the compact signature is unclear.',
-  inputSchema: { name: z.enum(blockNames as [BlockName, ...BlockName[]]) },
-}, async ({ name }) => ok(JSON.stringify(z.toJSONSchema(blocks[name].props, { io: 'input' }))));
+  description: 'Full JSON schema of one catalog block, or a project component (cq.Decision): its definition, signature and its example expanded to catalog blocks (to check what it renders).',
+  inputSchema: { name: z.string().describe('Block name (Card) or project component (cq.Decision)'), project: project.optional() },
+}, async ({ name, project: p }) => guard(async () => {
+  if (name in blocks) return ok(JSON.stringify(z.toJSONSchema(blocks[name as BlockName].props, { io: 'input' })));
+  const view = await getComponentDef(store, name, p);
+  if (!view) return fail(`"${name}" is neither a catalog block (${blockNames.join('|')}) nor a component of ${p ? `project "${p}"` : 'a project'}`);
+  return ok(`v${view.version} ${view.signature}\ndefinition: ${JSON.stringify(view.def)}\nexample expanded: ${JSON.stringify(view.expanded)}`);
+}));
 
 server.registerTool('list_pages', {
   description: 'Existing task pages: id, version, title.',
@@ -131,12 +145,88 @@ server.registerTool('layout_settings', {
 }));
 
 server.registerTool('get_template', {
-  description: 'Starter spec for a known page kind (e.g. bug-report, artifact-report). No name → list available templates.',
-  inputSchema: { name: z.string().optional() },
-}, async ({ name }) => {
-  if (!name) return ok((await readdir(TEMPLATES)).map((f) => f.replace(/\.json$/, '')).join('\n'));
-  return ok(JSON.stringify(JSON.parse(await readLocal(join(TEMPLATES, `${name}.json`)))));
-});
+  description: 'Starter spec for a known page kind (e.g. bug-report, artifact-report). With project: that project\'s template of the name first, then the shared ones. No name → list available templates.',
+  inputSchema: { name: z.string().optional(), project: project.optional() },
+}, async ({ name, project: p }) => guard(async () => {
+  if (!name) return ok((await listTemplates(store, p)).map((t) => `${t.name}  (${t.source}${t.version !== undefined && t.source !== 'kit' ? ` v${t.version}` : ''})`).join('\n'));
+  const hit = await getTemplate(store, name, p);
+  if (!hit) return fail(`template "${name}" not found${p ? ` (project "${p}", shared, kit)` : ''}`);
+  return ok(`${hit.source}${hit.project ? ` ${hit.project}` : ''}${hit.version !== undefined && hit.source !== 'kit' ? ` v${hit.version} (send it to save_template)` : ''}\n${JSON.stringify(hit.spec)}`);
+}));
+
+const itemReply = (r: ItemResult, extra = '') => (r.ok
+  ? ok(`Saved ${r.item.kind} ${r.item.project}/${r.item.name} v${r.item.version} (${store.driver}). Send version ${r.item.version} on your next write.${extra}`)
+  : fail(`${r.precondition ? 'Version required' : r.conflict !== undefined ? 'Conflict' : 'Invalid'}, nothing saved:\n${r.errors.join('\n')}`));
+
+server.registerTool('save_template', {
+  description: 'Save a starter page spec as a template of a project (project "_" = shared by every project). Validated like a page, with the project\'s components / theme. Existing template: send the version from get_template.',
+  inputSchema: { project: z.string().describe('Project key, or "_" for a shared template'), name: z.string(), spec: json, version },
+}, async ({ project: p, name, spec, version: v }) => guard(async () => itemReply(await saveTemplate(store, p, name, spec, { expectVersion: v, requireVersion: true, note: 'mcp' }))));
+
+server.registerTool('save_component', {
+  description: [
+    'Define (or replace) a project component: a reusable block made of catalog blocks, no code. definition = {name: "<project>.<PascalName>", doc,',
+    'props: {key: {type: string|number|boolean|enum|array|object, values? (enum), items? (array), props? (object), optional?, default?, doc?}},',
+    'slot?: true (instance takes children, placed at {"$slot": true}), body: Block[] template, example: props of a sample instance}.',
+    'In body: "{{key}}" = the value (keeps arrays / numbers), "text {{a.b}}" = inline text; {"$each": "items", "as": "it", "do": X} repeats X in an array;',
+    '{"$if": "key", "eq"?: v, "then": X, "else"?: Y}; {"$map": "status", "cases": {"done": "success"}, "default": "neutral"}; {"$join": [..], "sep": "\\n"} → one string (Mermaid code).',
+    'The example is expanded and validated before saving; the reply shows the blocks it expands to. Existing component: send the version from get_component.',
+  ].join(' '),
+  inputSchema: { project, definition: json, version },
+}, async ({ project: p, definition, version: v }) => guard(async () => {
+  const r = await saveComponent(store, p, definition, { expectVersion: v, requireVersion: true, note: 'mcp' });
+  return itemReply(r, r.ok && r.expanded ? `\nexample expanded: ${JSON.stringify(r.expanded)}` : '');
+}));
+
+server.registerTool('save_theme', {
+  description: [
+    'Project theme = design tokens per skin; no theme → show the current one (and its version). theme = {default?: skin, skins: {<skin>: {doc?,',
+    'density?: compact|normal|roomy, tokens?: {font, fontMono, fsSm…fs2xl, s1…s6, radius, radiusSm, shadow}, light?: Colors, dark?: Colors}}}.',
+    'Colors = {bg, surface, surface2, border, text, textMuted, primary, primaryText, codeBg, danger, dangerBg, warn, warnBg, success, successBg, info, infoBg, neutral, neutralBg}.',
+    'Values: #hex / rgb() / hsl() / oklch() colors, px / rem / em lengths, font stacks — no free CSS. Pages pick a skin with "skin" (page or block).',
+  ].join(' '),
+  inputSchema: { project, theme: json.optional(), version },
+}, async ({ project: p, theme, version: v }) => guard(async () => {
+  if (theme === undefined) {
+    const item = await store.getItem(p, 'theme', THEME_NAME);
+    return item ? ok(`v${item.version} ${JSON.stringify(item.doc)}`) : ok(`(project "${p}" has no theme yet)`);
+  }
+  return itemReply(await saveTheme(store, p, theme, { expectVersion: v, requireVersion: true, note: 'mcp' }));
+}));
+
+server.registerTool('list_projects', {
+  description: 'Projects in the store (templates, components, theme, pages). With project: its items and versions.',
+  inputSchema: { project: project.optional() },
+}, async ({ project: p }) => guard(async () => {
+  if (!p) return ok((await listProjects(store)).map((s) => `${s.project}  ${s.components} components  ${s.templates} templates  ${s.theme ? 'theme' : 'no theme'}  ${s.pages} pages`).join('\n') || '(no projects yet: import_project or save_component)');
+  const items = await store.listItems({ project: p });
+  return ok(items.map((m) => `${m.kind}  ${m.name}  v${m.version}  ${m.updatedAt}${m.note ? `  ${m.note}` : ''}`).join('\n') || `(project "${p}" has nothing yet)`);
+}));
+
+server.registerTool('import_project', {
+  description: 'Push a project\'s design system in one call, generated from the project repo (single source of truth): bundle = {theme?, components?: Definition[], templates?: {name: spec}}. Everything is validated together (components may use each other) and nothing is written unless all is valid; unchanged items keep their version. prune: remove the project\'s items missing from the bundle. dryRun: validate and report only.',
+  inputSchema: { project, bundle: json, prune: z.boolean().optional(), dryRun: z.boolean().optional() },
+}, async ({ project: p, bundle, prune, dryRun }) => guard(async () => {
+  const r = await importProject(store, p, bundle, { prune, dryRun, note: 'mcp import_project' });
+  if (!r.ok) return fail(`Invalid bundle, nothing written:\n${r.errors.join('\n')}`);
+  const line = (label: string, list: string[]) => (list.length ? `\n${label}: ${list.join(', ')}` : '');
+  return ok(`${r.dryRun ? 'Dry run (nothing written)' : 'Imported'} project ${p}.`
+    + line('created', r.created) + line('updated', r.updated) + line('unchanged', r.unchanged) + line('removed', r.removed));
+}));
+
+server.registerTool('export_project', {
+  description: 'A project\'s theme, components and templates as one bundle (the import_project format).',
+  inputSchema: { project },
+}, async ({ project: p }) => guard(async () => ok(JSON.stringify(await exportProject(store, p)))));
+
+server.registerTool('delete_project_item', {
+  description: 'Delete one template, component or the theme of a project.',
+  inputSchema: { project: z.string(), kind: z.enum(['template', 'component', 'theme']), name: z.string().optional().describe('not needed for the theme') },
+}, async ({ project: p, kind, name }) => guard(async () => {
+  const key = kind === 'theme' ? THEME_NAME : name;
+  if (!key) return fail('name is required');
+  return (await store.removeItem(p, kind, key)) ? ok(`Deleted ${kind} ${p}/${key}.`) : fail(`${kind} ${p}/${key} not found`);
+}));
 
 server.registerTool('inspect_html', {
   description: 'Compact outline of an existing HTML page (styles, scripts, base64 removed; images named img-01.png…). Use to rebuild a page with the catalog.',

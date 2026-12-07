@@ -9,6 +9,7 @@ import { hiddenCount, issues, layoutSchema, resolveLayout, unhiddenBlocks, type 
 import { ASSET, ConflictError, type BuildMeta, type PageDoc, type PageMeta, type PageStore, type PutOptions } from '../db/index.ts';
 import { applyPatch, type PatchOp } from './patch.ts';
 import { ROOT, TASKS, checkTask } from './repo.ts';
+import { contextOf } from './projects.ts';
 
 export const ASSETS_DIR = join(ROOT, 'public', 'tasks');
 
@@ -50,7 +51,7 @@ async function guardWrite(store: PageStore, id: string, next: unknown, opts: Wri
  * so the database holds the page's data and needs no repo files to build.
  */
 export async function savePage(store: PageStore, id: string, spec: unknown, opts: WriteOptions = {}): Promise<SaveResult> {
-  const result = checkTask(spec, id);
+  const result = checkTask(spec, id, await contextOf(store, spec));
   if (!result.ok) return { ok: false, errors: result.errors };
   const refused = await guardWrite(store, id, spec, opts);
   if (refused) return refused;

@@ -11,6 +11,7 @@
   import Palette from './Palette.svelte';
   import Render from '../renderer/Render.svelte';
   import { inline } from '../lib/inline.ts';
+  import { contextFromItems } from '../catalog/index.ts';
   import { onMount } from 'svelte';
   import { blankSpec, type Spec } from './model.ts';
   import { blockInfo, type Sample } from './schema.ts';
@@ -45,7 +46,8 @@
     failure = null;
     try { return await fn(); } catch (e) {
       const err = e as ApiError;
-      failure = { message: err.message, errors: err.errors ?? [], conflict: err.status === 409 ? err.version : undefined };
+      // 409 stale version / 428 exists but no version sent: both offer "overwrite version n".
+      failure = { message: err.message, errors: err.errors ?? [], conflict: err.status === 409 || err.status === 428 ? err.version : undefined };
     } finally { busy = false; }
   }
 
@@ -182,6 +184,21 @@
   });
   $effect(() => { void b.target; remote = null; });
 
+  // ── project components / theme: loaded from the API when the page declares "project" ──
+  $effect(() => {
+    const project = typeof b.spec.project === 'string' ? b.spec.project : '';
+    if (project === b.project) return;
+    if (!/^[a-z][a-z0-9-]{0,31}$/.test(project)) { b.useProject('', {}); return; }
+    void call<{ theme?: unknown; components?: unknown[] }>(api, 'GET', `/api/projects/${project}/bundle`).then((bundle) => {
+      const context = contextFromItems([
+        ...(bundle.components ?? []).map((doc) => ({ kind: 'component', doc })),
+        ...(bundle.theme ? [{ kind: 'theme', doc: bundle.theme }] : []),
+      ]);
+      b.useProject(project, context);
+      flash(`Dự án ${project}: ${Object.keys(context.components ?? {}).length} component`);
+    }).catch(() => { b.useProject(project, {}); flash(`Không tải được component của dự án ${project} (API?)`); });
+  });
+
   // ── deep links: /builder/#open=page:ID | template:NAME | lesson:SKILL/SLUG | new ──
   onMount(() => {
     const m = location.hash.match(/^#open=(page|template|lesson):(.+)$/);
@@ -221,8 +238,9 @@
         return { kind: 'page', id: target.id, version: res.page.version };
       }
       if (target.kind === 'template') {
-        await call(api, 'PUT', `/api/templates/${target.id}`, { spec });
-        return target;
+        // Shared template in the store (project "_"), version-checked like pages.
+        const res = await call<{ item: { version: number } }>(api, 'PUT', `/api/templates/${target.id}`, { spec, version: force ? forced : target.version, note: 'page builder' });
+        return { kind: 'template', id: target.id, version: res.item.version };
       }
       const res = await call<{ skill: { version: number } }>(api, 'PUT', `/api/skills/${target.skill}/lessons/${target.slug}`, { spec, version: force ? forced : target.version });
       return { ...target, version: res.skill.version };

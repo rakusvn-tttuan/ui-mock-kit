@@ -30,8 +30,9 @@ MOCKKIT_API_TOKEN=… docker compose up --build -d   # API :8790 + site :8787 in
 Vercel runs `npm run check && npm run db:migrate && npm run build` (`vercel.json`); `db:migrate` is a no-op without `DATABASE_URL`.
 
 Page store (`db/`, driver from `.env`): `PAGE_STORE=file` (default, `tasks/*.json` + `skills/`) | `sqlite` (`SQLITE_FILE`, built-in
-`node:sqlite`) | `postgres` (`DATABASE_URL`). Task pages **and skills** (manifest, lesson pages, STORY.md, prebuilt app
-files: `mk_skills*` tables) are read and written only through it (API, CLI, build, `npm run check`); templates stay files. SQL drivers keep the last 50 versions, inline `tasks/mock` refs on save and store page images
+`node:sqlite`) | `postgres` (`DATABASE_URL`). Task pages, **skills** (manifest, lesson pages, STORY.md, prebuilt app
+files: `mk_skills*` tables) and **project items** (templates, components, themes: `mk_project_items`; shared templates =
+project `_`, the file driver keeps them in `templates/`) are read and written only through it (API, CLI, build, `npm run check`). SQL drivers keep the last 50 versions, inline `tasks/mock` refs on save and store page images
 (`putAsset`); `db:migrate` seeds an empty SQL store (tasks, and skills when it has none) and writes stored images /
 skill app files to `public/tasks/` / `public/skills/` before a build (Vercel + Neon:
 `PAGE_STORE=postgres`; the API triggers production with `POST /api/deploy`).
@@ -48,6 +49,12 @@ Use the `mock-kit` MCP tools. Do NOT write Svelte/HTML/CSS for a task.
 4. `build` with `id` → `out/<id>/tasks/<id>/index.html` (only that page), **kept in the store as build #n** with its spec
    (`page_builds`); without → whole site in `dist/`.
 5. Any block may carry `"hidden": true`: stays in the spec, left out of the build (`publishedBody`, `src/catalog/page.ts`).
+
+Project scope (`docs/projects.md`, `mcp/projects.ts`): a page with `"project": "<key>"` may use that project's
+**components** (catalog blocks composed as data, `src/catalog/component.ts`, expanded before validation / build),
+**templates** and **theme** (token skins, `src/catalog/theme.ts`; `"skin"` on the page or a block). Stored per project in
+the page store (`mk_project_items` / `projects/<key>/`); MCP: `list_catalog(project)`, `save_component`,
+`save_template`, `save_theme`, `import_project` (whole bundle from the project repo, e.g. `docs/examples/cq.bundle.json`).
 
 Artifact reports: add `"layout": {…}` (`src/catalog/layout.ts`) → artifact frame (sticky nav, tabs = top-level Sections
 with `id`, grid / single, Mục lục, Mở hết/Đóng hết, theme). Start from `get_template("artifact-report")`.

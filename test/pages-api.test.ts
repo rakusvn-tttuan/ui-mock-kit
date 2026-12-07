@@ -147,12 +147,18 @@ test('skills: list, read, replace one lesson (validated, version lock), whole sk
   assert.deepEqual(Object.keys((await (await call('GET', '/api/skills/demo')).json()).skill.lessons), ['1-1', '1-2']);
   assert.deepEqual(await (await call('DELETE', '/api/skills/demo')).json(), { deleted: true });
 
-  const templatesDir = await mkdtemp(join(tmpdir(), 'mk-tpl-'));
-  const withTpl = createPagesApi(store, { token: 'secret', templatesDir });
-  const put = (spec: unknown) => withTpl(new Request('http://x/api/templates/my-kind', { method: 'PUT', headers: { authorization: 'Bearer secret' }, body: JSON.stringify({ spec }) }));
+  // Shared templates go to the store (project "_"), version-checked like pages.
+  const put = (spec: unknown, version?: number) => call('PUT', '/api/templates/my-kind', { spec, version });
   assert.equal((await put({ title: 't', body: [] })).status, 422);
   assert.equal((await put(lesson)).status, 201);
-  assert.deepEqual(JSON.parse(await readFile(join(templatesDir, 'my-kind.json'), 'utf8')), lesson);
+  assert.equal((await put(lesson)).status, 428);
+  assert.equal((await put(lesson, 7)).status, 409);
+  assert.equal((await put({ ...lesson, title: 'v2' }, 1)).status, 200);
+  r = await call('GET', '/api/templates/my-kind');
+  assert.equal(r.headers.get('x-mockkit-version'), '2');
+  assert.equal((await r.json()).title, 'v2');
+  assert.ok((await (await call('GET', '/api/templates')).json()).includes('my-kind'));
+  assert.equal((await store.history('my-kind')).length, 0); // not a page
 });
 
 test('CORS: preflight and headers only for the allowed origins', async () => {

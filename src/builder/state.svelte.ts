@@ -1,16 +1,16 @@
 // Page builder state (Svelte 5 runes): the spec being edited, selection, drag and drop, undo/redo, the
 // validation result and where the spec is saved. Tree edits are the pure functions of model.ts.
-import { hiddenCount, publishedBody, validatePage, type Node } from '../catalog/index.ts';
+import { hiddenCount, isComponentName, publishedBody, validatePage, type Node, type ProjectContext } from '../catalog/index.ts';
 import {
   History, blankSpec, dropSlot, duplicate, errorsByNode, getNode, insert, isPrefix, move, pathKey, remove, replace, withAssetBase, withData,
   type Path, type Spec, type Where,
 } from './model.ts';
-import type { BlockInfo, Sample } from './schema.ts';
+import { componentInfo, type BlockInfo, type Sample } from './schema.ts';
 
 export type Target =
   | { kind: 'none' }
   | { kind: 'page'; id: string; version?: number }
-  | { kind: 'template'; id: string }
+  | { kind: 'template'; id: string; version?: number }
   | { kind: 'lesson'; skill: string; slug: string; version?: number };
 
 export type Drag = { kind: 'new'; name: string } | { kind: 'move'; path: Path };
@@ -35,7 +35,12 @@ export class Builder {
   mode = $state<'edit' | 'preview'>('edit');
   /** Bumped on every commit / undo so canUndo / canRedo re-read. */
   tick = $state(0);
-  errors = $derived.by(() => { const r = validatePage(this.spec); return r.ok ? [] : r.errors; });
+  /** Components + theme of the page's project (fetched from the API when spec.project is set). */
+  context = $state.raw<ProjectContext>({});
+  /** Project whose context is loaded ('' = none). */
+  project = $state('');
+  validation = $derived(validatePage(this.spec, this.context));
+  errors = $derived(this.validation.ok ? [] : this.validation.errors);
   byNode = $derived(errorsByNode(this.errors));
   selectedNode = $derived(this.selected ? getNode(this.spec.body, this.selected) : undefined);
   /** Blocks marked hidden: kept in the spec, left out of the published build. */
@@ -43,15 +48,23 @@ export class Builder {
   /** Where the open page's images are on this site (the full build copies public/tasks/<id>/ there). */
   assetBase = $derived(this.target.kind === 'page' ? `${import.meta.env.BASE_URL}tasks/${this.target.id}/` : null);
   /** Body as shown in the preview: published (no hidden blocks), images resolved. */
-  published = $derived.by(() => { const body = publishedBody(this.spec.body); return this.assetBase ? withAssetBase(body, this.assetBase) : body; });
+  published = $derived.by(() => {
+    // Valid: project components expanded to catalog blocks. Invalid: the raw tree (unknown blocks show as broken).
+    const body = publishedBody(this.validation.ok ? this.validation.page.body : this.spec.body);
+    return this.assetBase ? withAssetBase(body, this.assetBase) : body;
+  });
 
-  readonly info: Record<string, BlockInfo>;
-  readonly samples: Record<string, Sample>;
+  info = $state.raw<Record<string, BlockInfo>>({});
+  samples: Record<string, Sample>;
+  private readonly catalogInfo: Record<string, BlockInfo>;
+  private readonly catalogSamples: Record<string, Sample>;
   private history = new History<Spec>();
   private lastMerge: { key: string; at: number } | null = null;
 
   constructor(info: BlockInfo[], samples: Record<string, Sample>) {
-    this.info = Object.fromEntries(info.map((b) => [b.name, b]));
+    this.catalogInfo = Object.fromEntries(info.map((b) => [b.name, b]));
+    this.catalogSamples = samples;
+    this.info = this.catalogInfo;
     this.samples = samples;
     try {
       const draft = JSON.parse(localStorage.getItem(DRAFT) ?? 'null') as { spec: Spec; target: Target } | null;
@@ -99,6 +112,22 @@ export class Builder {
     this.lastMerge = null;
     this.tick++;
     this.saveDraft();
+  }
+
+  /** Use a project's components (palette group, inspector, canvas) and theme (validation of skins). */
+  useProject(project: string, context: ProjectContext) {
+    const defs = Object.values(context.components ?? {});
+    this.project = project;
+    this.context = context;
+    this.info = { ...Object.fromEntries(defs.map((d) => [d.name, componentInfo(d)])), ...this.catalogInfo };
+    this.samples = { ...this.catalogSamples, ...Object.fromEntries(defs.map((d) => [d.name, { node: { ...d.example, c: d.name } as Node }])) };
+  }
+
+  /** A component instance as catalog blocks (canvas preview); [] when it does not expand. */
+  expand(node: Node): Node[] {
+    if (!isComponentName(node.c)) return [node];
+    const r = validatePage({ title: 'x', project: this.project || undefined, data: this.spec.data ?? {}, body: [{ ...node, hidden: undefined }] }, this.context);
+    return r.ok ? r.page.body : [];
   }
 
   saved(target: Target) { this.target = target; this.dirty = false; this.saveDraft(); }

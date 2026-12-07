@@ -22,8 +22,20 @@
 //   GET    /api/pages/:id/assets                [{ file, size }] images of the page (stored with it)
 //   PUT    /api/pages/:id/assets/:file  <bytes> upload a png/jpg/gif/webp/svg (≤ 16 MiB) → { file, size }
 //   POST   /api/deploy                          trigger the production build (Vercel deploy hook) → { job }
-//   GET    /api/templates                       [names];  GET /api/templates/:name → starter spec
-//   PUT    /api/templates/:name  {spec}         save a template (templates/<name>.json, validated; page builder)
+//   GET    /api/templates[?project=p]           [names];  GET /api/templates/:name[?project=p] → starter spec
+//          (project template first, then shared; header x-mockkit-version when stored)
+//   PUT    /api/templates/:name  {spec, version?}  save a shared template (project "_": store, validated; page builder)
+//          existing: version required (428 without, 409 if stale)
+//   GET    /api/projects                        [{ project, templates, components, theme, pages }]
+//   GET    /api/projects/:p                     [{ kind, name, version, updatedAt }] items of the project
+//   GET    /api/projects/:p/catalog             catalog text + the project's components and skins
+//   GET    /api/projects/:p/bundle              { theme?, components?, templates? } (export)
+//   PUT    /api/projects/:p/bundle  {bundle, prune?, dryRun?}  import, validated as a whole → { created, updated, unchanged, removed }
+//   GET    /api/projects/:p/theme               { version, theme };  PUT {theme, version?}
+//   GET    /api/projects/:p/components          [{ name, version }];  GET …/:name → { version, signature, definition, expanded }
+//   PUT    /api/projects/:p/components/:name  {definition, version?};  DELETE …/:name
+//   GET    /api/projects/:p/templates           [{ name, source, version }];  GET …/:name → { source, version, spec }
+//   PUT    /api/projects/:p/templates/:name  {spec, version?};  DELETE …/:name
 //   GET    /api/skills                          [{ id, title, version, updatedAt, lessons }]
 //   GET    /api/skills/:id                      { id, version, …, skill: { manifest, lessons, story? } }
 //   PUT    /api/skills/:id     {skill, version?}     create / replace a whole skill (validated like npm run check)
@@ -39,17 +51,20 @@
 //
 // Auth: `Authorization: Bearer $MOCKKIT_API_TOKEN` when the token is set (scripts/api.ts refuses to listen
 // beyond localhost without one). CORS: only the origins in `cors` (MOCKKIT_API_CORS; the page builder on the site).
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { catalogText } from '../src/catalog/index.ts';
 import { ASSET, ID, SLUG, type PageStore } from '../db/index.ts';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
-import { checkTask } from './repo.ts';
 import { setupScript } from './plugin.ts';
 import { createMcpServer } from './tools.ts';
 import { saveLesson, saveSkill, type SkillSaveResult } from './skills.ts';
 import { buildAndRecord, buildPages, layoutSettings, patchPage, restoreBuild, revertPage, savePage, setDefaultLayout, type BuildResult, type SaveResult } from './pages.ts';
 import { ROOT } from './repo.ts';
+import {
+  exportProject, getComponentDef, getTemplate, importProject, listProjects, listTemplates, projectCatalog,
+  saveComponent, saveTemplate, saveTheme, THEME_NAME, type ItemResult,
+} from './projects.ts';
 
 const MAX_BODY = 4 << 20; // 4 MiB: a page spec with inline data
 const MAX_ASSET = 16 << 20;
@@ -70,8 +85,6 @@ export type ApiOptions = {
   fetch?: typeof fetch;
   /** Browser origins allowed to call the API (page builder on the site, e.g. http://localhost:4321). */
   cors?: string[];
-  /** Where PUT /api/templates/:name writes (templates/); a temp dir in tests. */
-  templatesDir?: string;
 };
 
 const json = (body: unknown, status = 200) =>
@@ -84,6 +97,13 @@ const saved = (r: SaveResult, created = false) => {
   if (r.conflict !== undefined) return error(409, r.errors[0], { version: r.conflict });
   if (r.unhidden) return error(409, r.errors[0], { unhidden: r.unhidden }); // would publish hidden blocks
   return error(422, 'invalid spec', { errors: r.errors });
+};
+
+const itemSaved = (r: ItemResult & { expanded?: unknown[] }) => {
+  if (r.ok) return json({ item: r.item, ...(r.expanded ? { expanded: r.expanded } : {}) }, r.item.version === 1 ? 201 : 200);
+  if (r.precondition) return error(428, r.errors[0], { version: r.conflict });
+  if (r.conflict !== undefined) return error(409, r.errors[0], { version: r.conflict });
+  return error(422, 'invalid', { errors: r.errors });
 };
 
 const skillSaved = (r: SkillSaveResult) => (r.ok
@@ -132,12 +152,12 @@ async function setupGuide(request: Request, token: boolean): Promise<string> {
       : 'Server này chạy không token (chỉ nghe localhost).');
 }
 
+const noteOf = (b: Record<string, unknown>) => (typeof b.note === 'string' && b.note ? b.note.slice(0, 200) : undefined);
 const versionOf = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) ? v : undefined);
 
 export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
   const build = options.build ?? buildPages;
   const assetsDir = options.assetsDir ?? join(ROOT, 'public', 'tasks');
-  const templatesDir = options.templatesDir ?? join(ROOT, 'templates');
   const origins = new Set(options.cors ?? []);
 
   /** Adds the CORS headers when the request comes from an allowed origin. */
@@ -163,6 +183,68 @@ export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
     return withCors(request, await handle(request));
   };
 
+  /** /api/projects/… (project templates, components, theme, bundle). */
+  async function projects(request: Request, project: string | undefined, part: string | undefined, name: string | undefined): Promise<Response> {
+    const method = request.method;
+    if (!project) return method === 'GET' ? json(await listProjects(store)) : error(405, 'method not allowed');
+    if (!/^[a-z][a-z0-9-]{0,31}$/.test(project)) return error(400, 'invalid project key (lowercase letters, digits, -)');
+    if (!part) {
+      return method === 'GET' ? json(await store.listItems({ project })) : error(405, 'method not allowed');
+    }
+    if (part === 'catalog' && method === 'GET') {
+      return new Response(catalogText() + await projectCatalog(store, project), { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    }
+    if (part === 'bundle') {
+      if (method === 'GET') return json(await exportProject(store, project));
+      if (method !== 'PUT') return error(405, 'method not allowed');
+      const b = await body(request);
+      const r = await importProject(store, project, b.bundle, { prune: b.prune === true, dryRun: b.dryRun === true, note: noteOf(b) ?? 'api import' });
+      return r.ok ? json(r) : error(422, 'invalid bundle, nothing written', { errors: r.errors });
+    }
+    if (part === 'theme' && !name) {
+      if (method === 'GET') {
+        const item = await store.getItem(project, 'theme', THEME_NAME);
+        return item ? json({ version: item.version, theme: item.doc }) : error(404, `project "${project}" has no theme`);
+      }
+      if (method === 'PUT') {
+        const b = await body(request);
+        return itemSaved(await saveTheme(store, project, b.theme, { expectVersion: versionOf(b.version), requireVersion: true, note: noteOf(b) ?? 'api' }));
+      }
+      if (method === 'DELETE') return json({ deleted: await store.removeItem(project, 'theme', THEME_NAME) });
+      return error(405, 'method not allowed');
+    }
+    if (part === 'components') {
+      if (!name) return method === 'GET' ? json((await store.listItems({ project, kind: 'component' })).map(({ name: n, version, updatedAt }) => ({ name: n, version, updatedAt }))) : error(405, 'method not allowed');
+      if (method === 'GET') {
+        const view = await getComponentDef(store, name, project);
+        return view ? json({ version: view.version, signature: view.signature, definition: view.def, expanded: view.expanded }) : error(404, `component "${name}" not found in project "${project}"`);
+      }
+      if (method === 'PUT') {
+        const b = await body(request);
+        const def = b.definition as { name?: unknown } | undefined;
+        if (def && typeof def === 'object' && def.name !== name) return error(400, `definition.name "${String(def.name)}" differs from the URL (${name})`);
+        return itemSaved(await saveComponent(store, project, b.definition, { expectVersion: versionOf(b.version), requireVersion: true, note: noteOf(b) ?? 'api' }));
+      }
+      if (method === 'DELETE') return json({ deleted: await store.removeItem(project, 'component', name).catch(() => false) });
+      return error(405, 'method not allowed');
+    }
+    if (part === 'templates') {
+      if (!name) return method === 'GET' ? json(await listTemplates(store, project)) : error(405, 'method not allowed');
+      if (!ID.test(name)) return error(400, 'invalid template name');
+      if (method === 'GET') {
+        const hit = await getTemplate(store, name, project);
+        return hit ? json(hit) : error(404, `template "${name}" not found`);
+      }
+      if (method === 'PUT') {
+        const b = await body(request);
+        return itemSaved(await saveTemplate(store, project, name, b.spec, { expectVersion: versionOf(b.version), requireVersion: true, note: noteOf(b) ?? 'api' }));
+      }
+      if (method === 'DELETE') return json({ deleted: await store.removeItem(project, 'template', name) });
+      return error(405, 'method not allowed');
+    }
+    return error(404, 'not found', HELP);
+  }
+
   async function handle(request: Request): Promise<Response> {
     const parts = new URL(request.url).pathname.replace(/\/+$/, '').split('/').slice(1); // ["api", …]
     // The guide is the entry point for agents that cannot read this repo: public, so a 401 can point to it.
@@ -185,11 +267,15 @@ export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
     if (parts[0] !== 'api') return error(404, 'not found', HELP);
     const [, resource, id, action, file, sub] = parts;
     const method = request.method;
+    const query = new URL(request.url).searchParams;
+    const text = (body: string) => new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
 
     try {
       if (resource === 'catalog' && method === 'GET') {
-        return new Response(catalogText(), { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+        const project = query.get('project');
+        return text(catalogText() + (project ? await projectCatalog(store, project) : ''));
       }
+      if (resource === 'projects') return await projects(request, id, action, file);
       if (resource === 'deploy' && method === 'POST') {
         if (!options.deployHook) return error(501, 'no deploy hook configured (MOCKKIT_DEPLOY_HOOK): production does not build from this store');
         const r = await (options.fetch ?? fetch)(options.deployHook, { method: 'POST' });
@@ -209,20 +295,19 @@ export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
         return json(await layoutSettings(store));
       }
       if (resource === 'templates' && method === 'GET') {
-        const dir = join(ROOT, 'templates');
-        if (!id) return json((await readdir(dir)).filter((n) => n.endsWith('.json')).map((n) => n.slice(0, -5)));
+        const project = query.get('project') ?? undefined;
+        if (!id) return json((await listTemplates(store, project)).map((t) => t.name));
         if (!ID.test(id)) return error(400, 'invalid template name');
-        const text = await readFile(join(dir, `${id}.json`), 'utf8').catch(() => null);
-        return text === null ? error(404, `template "${id}" not found`) : json(JSON.parse(text));
+        const hit = await getTemplate(store, id, project);
+        if (!hit) return error(404, `template "${id}" not found`);
+        const r = json(hit.spec);
+        if (hit.version !== undefined && hit.source !== 'kit') r.headers.set('x-mockkit-version', String(hit.version));
+        return r;
       }
       if (resource === 'templates' && method === 'PUT' && id && !action) {
         if (!ID.test(id)) return error(400, 'invalid template name');
-        const spec = (await body(request)).spec;
-        const r = checkTask(spec);
-        if (!r.ok) return error(422, 'invalid spec', { errors: r.errors });
-        await mkdir(templatesDir, { recursive: true });
-        await writeFile(join(templatesDir, `${id}.json`), `${JSON.stringify(spec, null, 2)}\n`);
-        return json({ template: id }, 201);
+        const b = await body(request);
+        return itemSaved(await saveTemplate(store, '_', id, b.spec, { expectVersion: versionOf(b.version), requireVersion: true, note: noteOf(b) ?? 'api' }));
       }
       if (resource === 'skills') {
         if (!id) return method === 'GET' ? json(await store.listSkills()) : error(405, 'method not allowed');
@@ -268,13 +353,13 @@ export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
         if (method === 'PUT') {
           const b = await body(request);
           const existed = !!(await store.get(id));
-          return saved(await savePage(store, id, b.spec, { expectVersion: versionOf(b.version), note: typeof b.note === 'string' ? b.note : undefined, requireVersion: true, unhide: b.unhide === true }), !existed);
+          return saved(await savePage(store, id, b.spec, { expectVersion: versionOf(b.version), note: noteOf(b) ?? 'api', requireVersion: true, unhide: b.unhide === true }), !existed);
         }
         if (method === 'PATCH') {
           const b = await body(request);
           if (!Array.isArray(b.ops) || b.ops.length === 0) return error(400, 'ops must be a non-empty JSON Patch array');
           const v = versionOf(b.version);
-          return saved(await patchPage(store, id, b.ops, { expectVersion: v, requireVersion: true, unhide: b.unhide === true, note: typeof b.note === 'string' ? b.note : undefined }));
+          return saved(await patchPage(store, id, b.ops, { expectVersion: v, requireVersion: true, unhide: b.unhide === true, note: noteOf(b) ?? 'api' }));
         }
         if (method === 'DELETE') return json({ deleted: await store.remove(id) });
         return error(405, 'method not allowed');

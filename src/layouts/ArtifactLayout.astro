@@ -28,8 +28,11 @@ interface Props {
   enhance?: { copy: boolean; mermaid: boolean };
   /** Spec JSON for the page builder (already escaped for <script>), see renderer/load.ts embed. */
   embed?: string;
+  /** Project theme CSS (validated tokens only, src/catalog/theme.ts) and the page skin. */
+  themeCss?: string;
+  skin?: string;
 }
-const { title, id, layout, tabs, summary, eyebrow, meta = [], enhance, embed } = Astro.props;
+const { title, id, layout, tabs, summary, eyebrow, meta = [], enhance, embed, themeCss, skin } = Astro.props;
 const key = `mk:${id}`;
 const frameScript = minifySync('artifact-frame.js', frameSource).code;
 const hasTools = layout.toc || layout.expandAll || layout.theme;
@@ -38,7 +41,7 @@ const config = JSON.stringify({ key, tocDepth: layout.tocDepth, scrollTopAt: lay
 const themeScript = `(function(){try{var t=localStorage.getItem(${JSON.stringify(`${key}:theme`)});if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();`;
 ---
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-skin={skin}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -47,6 +50,7 @@ const themeScript = `(function(){try{var t=localStorage.getItem(${JSON.stringify
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Noto+Sans+JP:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" />
+    {themeCss && <style is:inline set:html={themeCss} />}
   </head>
   <body>
     <header class="al-head" id="top">
