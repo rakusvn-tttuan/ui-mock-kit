@@ -5,22 +5,55 @@ import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { promisify } from 'node:util';
-import { issues, layoutSchema, resolveLayout, type Layout, type LayoutInput } from '../src/catalog/index.ts';
+import { hiddenCount, issues, layoutSchema, resolveLayout, unhiddenBlocks, type Layout, type LayoutInput, type Node } from '../src/catalog/index.ts';
 import { ASSET, ConflictError, type BuildMeta, type PageDoc, type PageMeta, type PageStore, type PutOptions } from '../db/index.ts';
 import { applyPatch, type PatchOp } from './patch.ts';
 import { ROOT, TASKS, checkTask } from './repo.ts';
 
 export const ASSETS_DIR = join(ROOT, 'public', 'tasks');
 
-export type SaveResult = { ok: true; page: PageMeta } | { ok: false; errors: string[]; conflict?: number };
+export type SaveResult =
+  | { ok: true; page: PageMeta }
+  | { ok: false; errors: string[]; conflict?: number; precondition?: boolean; unhidden?: string[] };
+
+/**
+ * Writes from agents and the builder (API, MCP) are checked both ways, so a human edit in the builder and an
+ * agent edit never overwrite each other unseen:
+ * - requireVersion: an existing page is only replaced / patched against the version the writer read
+ *   (missing → refused with the current version; stale → conflict).
+ * - unhide: a write that would publish blocks marked hidden (dropping "hidden": true, e.g. a spec regenerated
+ *   from an old copy) is refused unless the writer says so (unhide: true, or a patch op on a …/hidden path).
+ */
+export type WriteOptions = PutOptions & { requireVersion?: boolean; unhide?: boolean };
+
+const nodesOf = (spec: unknown): Node[] => (spec && typeof spec === 'object' && Array.isArray((spec as { body?: unknown }).body) ? (spec as { body: Node[] }).body : []);
+
+async function guardWrite(store: PageStore, id: string, next: unknown, opts: WriteOptions): Promise<SaveResult | null> {
+  if (!opts.requireVersion && opts.unhide !== false) return null;
+  const current = await store.get(id);
+  if (!current) return null;
+  if (opts.requireVersion && opts.expectVersion === undefined) {
+    return { ok: false, precondition: true, conflict: current.version, errors: [`page "${id}" exists (v${current.version}): read it first and send that version — someone (the page builder, another agent) may have changed it since your copy`] };
+  }
+  // A stale copy is the first thing to fix (re-read), before what it would change.
+  if (opts.expectVersion !== undefined && opts.expectVersion !== current.version) {
+    return { ok: false, conflict: current.version, errors: [`conflict: page "${id}" is at v${current.version}, you sent v${opts.expectVersion} — read it again (someone, e.g. the page builder, changed it)`] };
+  }
+  if (opts.unhide) return null;
+  const unhidden = unhiddenBlocks(nodesOf(current.spec), nodesOf(next));
+  if (!unhidden.length) return null;
+  return { ok: false, unhidden, errors: [`this write would publish ${unhidden.length} block(s) marked hidden (someone hid them, e.g. in the page builder): ${unhidden.join('; ')}. Keep "hidden": true on them, or pass unhide: true if showing them is intended`] };
+}
 
 /**
  * Validate and store a full spec. On the SQL drivers "file.json" data refs are inlined from tasks/mock/,
  * so the database holds the page's data and needs no repo files to build.
  */
-export async function savePage(store: PageStore, id: string, spec: unknown, opts: PutOptions = {}): Promise<SaveResult> {
+export async function savePage(store: PageStore, id: string, spec: unknown, opts: WriteOptions = {}): Promise<SaveResult> {
   const result = checkTask(spec, id);
   if (!result.ok) return { ok: false, errors: result.errors };
+  const refused = await guardWrite(store, id, spec, opts);
+  if (refused) return refused;
   // Keep what the author wrote (no zod defaults such as an empty `data`), minus mock refs on SQL drivers.
   const doc = structuredClone(spec) as PageDoc;
   if (store.driver !== 'file' && doc.data && typeof doc.data === 'object') {
@@ -30,16 +63,22 @@ export async function savePage(store: PageStore, id: string, spec: unknown, opts
     }
   }
   try {
-    return { ok: true, page: await store.put(id, doc, opts) };
+    return { ok: true, page: await store.put(id, doc, { expectVersion: opts.expectVersion, note: opts.note }) };
   } catch (e) {
     if (e instanceof ConflictError) return { ok: false, errors: [e.message], conflict: e.current };
     throw e;
   }
 }
 
-export async function patchPage(store: PageStore, id: string, ops: PatchOp[], opts: PutOptions = {}): Promise<SaveResult> {
+export async function patchPage(store: PageStore, id: string, ops: PatchOp[], opts: WriteOptions = {}): Promise<SaveResult> {
   const current = await store.get(id);
   if (!current) return { ok: false, errors: [`page "${id}" not found`] };
+  // Paths such as /body/2/children/1 point at whatever is there now: patch only the version they were read from.
+  if (opts.requireVersion && opts.expectVersion === undefined) {
+    return { ok: false, precondition: true, conflict: current.version, errors: [`patch "${id}" against the version you read (now v${current.version}): JSON Patch paths are positions, and the page builder may have moved blocks since`] };
+  }
+  // Touching …/hidden on purpose is an explicit show / hide.
+  const explicit = ops.some((o) => /\/hidden$/.test(o.path));
   let next: unknown;
   try {
     next = applyPatch(current.spec, ops);
@@ -47,7 +86,7 @@ export async function patchPage(store: PageStore, id: string, ops: PatchOp[], op
     return { ok: false, errors: [(e as Error).message] };
   }
   // Without an explicit lock, patch against the version just read (no lost update between read and write).
-  return savePage(store, id, next, { expectVersion: current.version, ...opts });
+  return savePage(store, id, next, { expectVersion: current.version, ...opts, requireVersion: false, unhide: opts.unhide || explicit });
 }
 
 /** Restore an older version as a new version (SQL drivers keep the last versions). */
@@ -106,7 +145,7 @@ export function buildPages(id?: string): Promise<BuildResult> {
   return run;
 }
 
-export type RecordedBuild = BuildResult & { build?: BuildMeta };
+export type RecordedBuild = BuildResult & { build?: BuildMeta; hidden?: number };
 
 /**
  * Build one page and keep the result in the store (mk_page_builds / data/builds): the HTML and the spec it
@@ -120,7 +159,7 @@ export async function buildAndRecord(store: PageStore, id: string, opts: { note?
   if (!r.ok) return r;
   const html = await (opts.html ?? ((i: string) => readFile(join(ROOT, 'out', i, 'tasks', i, 'index.html'), 'utf8')))(id);
   const build = await store.putBuild(id, { html, spec: page.spec, specVersion: store.driver === 'file' ? undefined : page.version, note: opts.note });
-  return { ...r, build };
+  return { ...r, build, hidden: hiddenCount(nodesOf(page.spec)) };
 }
 
 /** Save the spec of an old build as the page's next version. */

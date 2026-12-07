@@ -161,3 +161,14 @@ test('hidden: any block may carry hidden:true; publishedBody drops those blocks 
   const bad = validatePage(page([{ c: 'Prose', text: 'x', hidden: 1 }], {}));
   assert.ok(!bad.ok && bad.errors.includes('body[0].hidden: must be true or false'), JSON.stringify(bad));
 });
+
+test('unhiddenBlocks: dropped hidden flags are reported; moved or deleted hidden blocks are not', async () => {
+  const { unhiddenBlocks } = await import('./index.ts');
+  const a = { c: 'Card', id: 'a', title: 'A', children: [{ c: 'Prose', text: 'x' }] };
+  const b = { c: 'Card', id: 'b', title: 'B', children: [{ c: 'Prose', text: 'y' }] };
+  const before = [{ ...a, hidden: true }, b];
+  assert.deepEqual(unhiddenBlocks(before as never, [a, b] as never), ['body[0] (Card:a)']);
+  assert.deepEqual(unhiddenBlocks(before as never, [b, { ...a, hidden: true }] as never), []);
+  assert.deepEqual(unhiddenBlocks(before as never, [b] as never), []);
+  assert.deepEqual(unhiddenBlocks(before as never, [{ c: 'Section', id: 's', title: 'S', children: [{ ...a, hidden: true }] }] as never), []);
+});

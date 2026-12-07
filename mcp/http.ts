@@ -5,8 +5,10 @@
 //   GET    /api/catalog                     compact block signatures (text)
 //   GET    /api/pages                       [{ id, title, version, updatedAt }]
 //   GET    /api/pages/:id                   { id, version, updatedAt, spec }
-//   PUT    /api/pages/:id      {spec, version?}   create / replace  → { page }  (409 on version conflict)
-//   PATCH  /api/pages/:id      {ops, version?}    JSON Patch        → { page }
+//   PUT    /api/pages/:id      {spec, version, unhide?}  create / replace → { page }
+//   PATCH  /api/pages/:id      {ops, version, unhide?}   JSON Patch       → { page }
+//          existing page: version required (428 without, 409 if stale); a write that would publish blocks
+//          marked hidden is refused (409 { unhidden }) unless unhide: true or a patch op on …/hidden
 //   DELETE /api/pages/:id                                            → { deleted }
 //   GET    /api/pages/:id/history                                    → { versions }
 //   POST   /api/pages/:id/revert  {version}                          → { page }
@@ -16,7 +18,7 @@
 //   GET    /api/pages/:id/builds/:n/spec         { build, …, spec } the spec the build came from
 //   POST   /api/pages/:id/builds/:n/restore      save that spec as the next version → { page }
 //   GET    /api/pages/:id/versions/:v            { version, spec } (SQL stores keep the last 50)
-//   GET    /api/pages/:id/html                  last single-page build (text/html)
+//   GET    /api/pages/:id/html                  HTML to publish: the last build, 409 if it is older than the page
 //   GET    /api/pages/:id/assets                [{ file, size }] images of the page (stored with it)
 //   PUT    /api/pages/:id/assets/:file  <bytes> upload a png/jpg/gif/webp/svg (≤ 16 MiB) → { file, size }
 //   POST   /api/deploy                          trigger the production build (Vercel deploy hook) → { job }
@@ -76,9 +78,13 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const error = (status: number, message: string, extra: Record<string, unknown> = {}) => json({ error: message, ...extra }, status);
 
-const saved = (r: SaveResult, created = false) => (r.ok
-  ? json({ page: r.page }, created ? 201 : 200)
-  : r.conflict !== undefined ? error(409, r.errors[0], { version: r.conflict }) : error(422, 'invalid spec', { errors: r.errors }));
+const saved = (r: SaveResult, created = false) => {
+  if (r.ok) return json({ page: r.page }, created ? 201 : 200);
+  if (r.precondition) return error(428, r.errors[0], { version: r.conflict }); // version missing: read first
+  if (r.conflict !== undefined) return error(409, r.errors[0], { version: r.conflict });
+  if (r.unhidden) return error(409, r.errors[0], { unhidden: r.unhidden }); // would publish hidden blocks
+  return error(422, 'invalid spec', { errors: r.errors });
+};
 
 const skillSaved = (r: SkillSaveResult) => (r.ok
   ? json({ skill: r.skill })
@@ -262,13 +268,13 @@ export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
         if (method === 'PUT') {
           const b = await body(request);
           const existed = !!(await store.get(id));
-          return saved(await savePage(store, id, b.spec, { expectVersion: versionOf(b.version), note: typeof b.note === 'string' ? b.note : undefined }), !existed);
+          return saved(await savePage(store, id, b.spec, { expectVersion: versionOf(b.version), note: typeof b.note === 'string' ? b.note : undefined, requireVersion: true, unhide: b.unhide === true }), !existed);
         }
         if (method === 'PATCH') {
           const b = await body(request);
           if (!Array.isArray(b.ops) || b.ops.length === 0) return error(400, 'ops must be a non-empty JSON Patch array');
           const v = versionOf(b.version);
-          return saved(await patchPage(store, id, b.ops, v === undefined ? {} : { expectVersion: v }));
+          return saved(await patchPage(store, id, b.ops, { expectVersion: v, requireVersion: true, unhide: b.unhide === true, note: typeof b.note === 'string' ? b.note : undefined }));
         }
         if (method === 'DELETE') return json({ deleted: await store.remove(id) });
         return error(405, 'method not allowed');
@@ -316,6 +322,21 @@ export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
         return spec ? json({ version: v, spec }) : error(404, `page "${id}" has no stored version ${file}`);
       }
       if (action === 'html' && method === 'GET') {
+        // What to publish: the latest stored build, and only if it was made from the current version (a change
+        // in the page builder after the build would otherwise go unpublished — or a stale file get published).
+        const page = await store.get(id);
+        if (!page) return error(404, `page "${id}" not found`);
+        const [last] = await store.builds(id);
+        if (last && store.driver !== 'file') {
+          if (last.specVersion !== page.version) {
+            return error(409, `stale build: page "${id}" is v${page.version}, its last build #${last.build} is from v${last.specVersion}. POST /api/pages/${id}/build, then GET this again`, { version: page.version, build: last.build, buildVersion: last.specVersion });
+          }
+          const b = (await store.getBuild(id, last.build))!;
+          return new Response(b.html, { headers: {
+            'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store',
+            'x-mockkit-version': String(page.version), 'x-mockkit-build': String(b.build),
+          } });
+        }
         const html = await readFile(join(ROOT, 'out', id, 'tasks', id, 'index.html'), 'utf8').catch(() => null);
         return html === null
           ? error(404, `no build for "${id}": POST /api/pages/${id}/build first`)
