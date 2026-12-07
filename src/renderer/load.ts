@@ -2,8 +2,8 @@
 // templates from templates/*.json. Every spec is validated against the catalog and its mock data resolved.
 // An invalid spec fails the build with the same short errors the MCP server returns.
 import {
-  applyCardDefaults, publishedBody, resolveLayout, tabsOf, tocOf, usesInteractive, validatePage,
-  type Layout, type LayoutInput, type PageSpec, type TocEntry,
+  applyCardDefaults, contextFromItems, publishedBody, resolveLayout, skinOf, tabsOf, themeCss, tocOf, usesInteractive, validatePage,
+  type Layout, type LayoutInput, type PageSpec, type ProjectContext, type TocEntry,
 } from '../catalog/index.ts';
 import { openStore, storeConfig } from '../../db/index.ts';
 import type { Row } from '../stores/source.ts';
@@ -31,6 +31,9 @@ export type Task = {
   /** JSON embedded in the built HTML (<script id="mk-spec">): the published spec + id/version, so the page
    *  builder can reopen a built page (and fetch the full spec, hidden blocks included, from the store). */
   embed: string;
+  /** Project theme as CSS (src/catalog/theme.ts) and the skin set on <html data-skin>; absent without a theme. */
+  themeCss?: string;
+  skin?: string;
 };
 
 /** `MOCKKIT_SHOW_HIDDEN=1` builds blocks marked hidden too (internal review build). */
@@ -44,32 +47,57 @@ export const embedJson = (value: unknown) =>
 /** `MOCKKIT_ONLY=<id>` builds just that task page (scripts/page.ts build <id>). */
 export const only = (): string | undefined => process.env.MOCKKIT_ONLY || undefined;
 
-type Loaded = { entries: [string, unknown, number?][]; defaults?: LayoutInput };
+type Loaded = { entries: [string, unknown, number?][]; defaults?: LayoutInput; contexts: Map<string, ProjectContext> };
+
+/** Components + theme of every project the specs declare (`"project"`), from the page store. */
+async function contextsOf(store: Awaited<ReturnType<typeof openStore>>, specs: unknown[]): Promise<Map<string, ProjectContext>> {
+  const projects = new Set(specs.flatMap((s) => {
+    const p = (s as { project?: unknown } | null)?.project;
+    return typeof p === 'string' ? [p] : [];
+  }));
+  const out = new Map<string, ProjectContext>();
+  for (const project of projects) {
+    const metas = (await store.listItems({ project }).catch(() => [])).filter((m) => m.kind !== 'template');
+    const items = await Promise.all(metas.map((m) => store.getItem(project, m.kind, m.name)));
+    out.set(project, contextFromItems(items.flatMap((i) => (i ? [i] : []))));
+  }
+  return out;
+}
 
 async function entriesOf(kind: Kind): Promise<Loaded> {
   const files = (): [string, unknown, number?][] => Object.entries(specs[kind]).map(([file, spec]) => [file.split('/').pop()!.replace(/\.json$/, ''), spec]);
-  // Templates are kit files; tasks live in the store.
-  if (kind !== 'tasks') return { entries: files() };
+  // Templates are kit files; tasks live in the store. Project components / themes always come from the store.
   const config = storeConfig();
   const store = await openStore(config);
   try {
+    if (kind !== 'tasks') {
+      const entries = files();
+      return { entries, contexts: await contextsOf(store, entries.map((e) => e[1])) };
+    }
     const defaults = (await store.settings()).layout as LayoutInput | undefined;
     // The file driver keeps using the glob, so the dev server reloads on edits.
-    if (config.driver === 'file') return { entries: files(), defaults };
-    const list = (await store.list()).filter((m) => !only() || m.id === only());
-    const pages = await Promise.all(list.map((m) => store.get(m.id)));
-    return { entries: pages.flatMap((p) => (p ? [[p.id, p.spec, p.version] as [string, unknown, number]] : [])), defaults };
+    let entries: [string, unknown, number?][];
+    if (config.driver === 'file') entries = files();
+    else {
+      const list = (await store.list()).filter((m) => !only() || m.id === only());
+      const pages = await Promise.all(list.map((m) => store.get(m.id)));
+      entries = pages.flatMap((p) => (p ? [[p.id, p.spec, p.version] as [string, unknown, number]] : []));
+    }
+    const wanted = entries.filter(([id]) => !only() || (kind === 'tasks' && id === only()));
+    return { entries, defaults, contexts: await contextsOf(store, wanted.map((e) => e[1])) };
   } finally {
     await store.close();
   }
 }
 
 export async function loadPages(kind: Kind): Promise<Task[]> {
-  const { entries, defaults } = await entriesOf(kind);
+  const { entries, defaults, contexts } = await entriesOf(kind);
   return entries
     .filter(([id]) => !only() || (kind === 'tasks' && id === only()))
     .map(([id, spec, version]) => {
-      const result = validatePage(spec);
+      const project = (spec as { project?: string }).project;
+      const context = (project && contexts.get(project)) || {};
+      const result = validatePage(spec, context);
       if (!result.ok) throw new Error(`${kind}/${id}.json invalid:\n  ${result.errors.join('\n  ')}`);
       const data = resolvePageData(`${kind}/${id}`, result.page.data);
       const isApp = Object.keys(data).length > 0;
@@ -84,6 +112,7 @@ export async function loadPages(kind: Kind): Promise<Task[]> {
         kind, id, page, data, toc: tocOf(page), isApp,
         hydrate: isApp || usesInteractive(page.body),
         layout, tabs: layout ? tabsOf(layout, page.body) : [], version, embed,
+        ...(context.theme ? { themeCss: themeCss(context.theme), skin: skinOf(page, context.theme) } : {}),
       };
     }).sort((a, b) => a.id.localeCompare(b.id));
 }

@@ -14,6 +14,8 @@ the server validates it against the block catalog and renders it. The tools come
 
 1. `list_catalog` once — every block with its props signature.
 2. `get_template` → list; `get_template("artifact-report")` for a tabbed report (`bug-report`, … when the kind exists).
+   Page of a project (`"project": "<key>"`): `list_catalog(project)` and `get_template(name, project)` first — the project's
+   components (`<key>.<Name>`), templates and theme skins (`"skin"`) come with it (docs/projects.md on the server repo).
 3. `create_page(id, spec)` → saved if valid. Invalid → a list of paths (`body[2].children[0].rows: …`): fix those only.
 4. `build(id)` → the page is rendered **and kept as a build** with the spec version it came from.
 5. Edits: `get_page(id)` → `patch_page(id, ops, version)` with JSON Patch. Never resend the whole spec for a small change.

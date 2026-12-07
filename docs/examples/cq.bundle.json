@@ -1,0 +1,721 @@
+{
+  "theme": {
+    "default": "doc",
+    "skins": {
+      "doc": {
+        "doc": "Trang tài liệu thiết kế: nền sáng dịu, chữ dễ đọc",
+        "light": {
+          "primary": "#2f6f4f",
+          "info": "#2f6f4f",
+          "infoBg": "#e6f2ec",
+          "bg": "#f7f6f2"
+        },
+        "dark": {
+          "primary": "#8fd1ad",
+          "info": "#8fd1ad",
+          "infoBg": "#1d3328"
+        }
+      },
+      "game": {
+        "doc": "Giao diện trong game: khung cửa sổ, nút, ô đồ",
+        "density": "compact",
+        "tokens": {
+          "radius": "3px",
+          "radiusSm": "2px",
+          "font": "\"Be Vietnam Pro\", system-ui, sans-serif",
+          "shadow": "0 2px 0 #1a120b"
+        },
+        "light": {
+          "bg": "#2b1d12",
+          "surface": "#3c2a1a",
+          "surface2": "#4a3522",
+          "border": "#8a6a3b",
+          "text": "#f3e6c8",
+          "textMuted": "#cbb48a",
+          "primary": "#e0b04a",
+          "primaryText": "#2b1d12",
+          "codeBg": "#24180f",
+          "success": "#9fd36b",
+          "successBg": "#2f3a1c",
+          "warn": "#f0b25a",
+          "warnBg": "#4a3318",
+          "danger": "#ff8a6b",
+          "dangerBg": "#4a2219",
+          "info": "#8cc4f0",
+          "infoBg": "#1f2f3f",
+          "neutral": "#cbb48a",
+          "neutralBg": "#3c2a1a"
+        },
+        "dark": {
+          "bg": "#1c130b",
+          "surface": "#2b1d12",
+          "surface2": "#3c2a1a",
+          "border": "#6e5330",
+          "text": "#f3e6c8",
+          "textMuted": "#bba57c",
+          "primary": "#e0b04a",
+          "primaryText": "#1c130b",
+          "codeBg": "#140d07"
+        }
+      }
+    }
+  },
+  "components": [
+    {
+      "name": "cq.Decision",
+      "doc": "Một mục hỏi–đáp thiết kế: câu hỏi, câu trả lời, trạng thái đã chốt / chờ, ngày",
+      "props": {
+        "id": {
+          "type": "string",
+          "optional": true,
+          "doc": "anchor"
+        },
+        "q": {
+          "type": "string",
+          "doc": "câu hỏi"
+        },
+        "a": {
+          "type": "string",
+          "optional": true,
+          "doc": "câu trả lời (chưa có → hiện cảnh báo)"
+        },
+        "status": {
+          "type": "enum",
+          "values": [
+            "done",
+            "wait",
+            "drop"
+          ],
+          "default": "wait"
+        },
+        "date": {
+          "type": "string",
+          "optional": true
+        },
+        "refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "optional": true,
+          "doc": "link liên quan"
+        }
+      },
+      "body": [
+        {
+          "c": "Card",
+          "id": "{{id}}",
+          "title": "{{q}}",
+          "sub": {
+            "$join": [
+              {
+                "$map": "status",
+                "cases": {
+                  "done": "✅ Đã chốt",
+                  "wait": "⏳ Chờ trả lời",
+                  "drop": "✖ Bỏ"
+                }
+              },
+              {
+                "$if": "date",
+                "then": " · {{date}}"
+              }
+            ]
+          },
+          "open": {
+            "$if": "status",
+            "eq": "wait",
+            "then": true,
+            "else": false
+          },
+          "children": [
+            {
+              "$if": "a",
+              "then": {
+                "c": "Prose",
+                "text": "{{a}}"
+              },
+              "else": {
+                "c": "Callout",
+                "tone": "warn",
+                "text": "Chưa có câu trả lời."
+              }
+            },
+            {
+              "$if": "refs",
+              "then": {
+                "c": "List",
+                "items": "{{refs}}"
+              }
+            }
+          ]
+        }
+      ],
+      "example": {
+        "id": "d-inventory",
+        "q": "Ô đồ có xếp chồng vật phẩm không?",
+        "a": "Có, tối đa 99 với vật phẩm tiêu hao.",
+        "status": "done",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "name": "cq.FlowCard",
+      "doc": "Một luồng nghiệp vụ: tóm tắt, sơ đồ sequence sinh từ steps, bảng lỗi, câu hỏi mở",
+      "props": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "actor": {
+          "type": "string",
+          "doc": "ai khởi động luồng"
+        },
+        "trigger": {
+          "type": "string"
+        },
+        "result": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "props": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "msg": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "errors": {
+          "type": "array",
+          "optional": true,
+          "items": {
+            "type": "object",
+            "props": {
+              "code": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "handle": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "questions": {
+          "type": "array",
+          "optional": true,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "body": [
+        {
+          "c": "Card",
+          "id": "{{id}}",
+          "title": "{{title}}",
+          "sub": "{{actor}} · {{trigger}}",
+          "children": [
+            {
+              "c": "Facts",
+              "items": [
+                {
+                  "label": "Người khởi động",
+                  "value": "{{actor}}"
+                },
+                {
+                  "label": "Kích hoạt",
+                  "value": "{{trigger}}"
+                },
+                {
+                  "label": "Kết quả",
+                  "value": "{{result}}"
+                }
+              ]
+            },
+            {
+              "c": "Mermaid",
+              "code": {
+                "$join": [
+                  "sequenceDiagram",
+                  {
+                    "$each": "steps",
+                    "as": "s",
+                    "do": "  {{s.from}}->>{{s.to}}: {{s.msg}}"
+                  }
+                ],
+                "sep": "\n"
+              }
+            },
+            {
+              "$if": "errors",
+              "then": {
+                "c": "Part",
+                "label": "Lỗi",
+                "children": [
+                  {
+                    "c": "Table",
+                    "cols": [
+                      "Mã",
+                      "Khi nào",
+                      "Xử lý"
+                    ],
+                    "rows": {
+                      "$each": "errors",
+                      "as": "e",
+                      "do": [
+                        [
+                          {
+                            "t": "{{e.code}}",
+                            "mono": true
+                          },
+                          "{{e.when}}",
+                          "{{e.handle}}"
+                        ]
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "$if": "questions",
+              "then": {
+                "c": "Part",
+                "label": "Câu hỏi mở",
+                "children": [
+                  {
+                    "c": "List",
+                    "items": "{{questions}}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "example": {
+        "id": "f-craft",
+        "title": "Chế tạo vật phẩm",
+        "actor": "Người chơi",
+        "trigger": "Bấm Chế tạo ở bàn chế tạo",
+        "result": "Vật phẩm mới vào túi đồ",
+        "steps": [
+          {
+            "from": "Client",
+            "to": "Server",
+            "msg": "craft(recipeId)"
+          },
+          {
+            "from": "Server",
+            "to": "Inventory",
+            "msg": "trừ nguyên liệu"
+          },
+          {
+            "from": "Server",
+            "to": "Client",
+            "msg": "item + túi đồ mới"
+          }
+        ],
+        "errors": [
+          {
+            "code": "E_NO_MAT",
+            "when": "thiếu nguyên liệu",
+            "handle": "toast, không trừ gì"
+          }
+        ],
+        "questions": [
+          "Chế tạo hàng loạt có hàng đợi không?"
+        ]
+      }
+    },
+    {
+      "name": "cq.Milestone",
+      "doc": "Một mốc lộ trình: giai đoạn, % tiến độ, checklist hạng mục",
+      "props": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "phase": {
+          "type": "string"
+        },
+        "due": {
+          "type": "string",
+          "optional": true
+        },
+        "progress": {
+          "type": "number",
+          "doc": "% hoàn thành"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "props": {
+              "text": {
+                "type": "string"
+              },
+              "done": {
+                "type": "boolean"
+              },
+              "detail": {
+                "type": "string",
+                "optional": true
+              }
+            }
+          }
+        }
+      },
+      "body": [
+        {
+          "c": "Card",
+          "id": "{{id}}",
+          "title": "{{title}}",
+          "sub": {
+            "$join": [
+              "{{phase}}",
+              {
+                "$if": "due",
+                "then": " · hạn {{due}}"
+              }
+            ]
+          },
+          "children": [
+            {
+              "c": "StatCards",
+              "items": [
+                {
+                  "label": "Giai đoạn",
+                  "value": "{{phase}}"
+                },
+                {
+                  "label": "Tiến độ",
+                  "value": "{{progress}}%"
+                }
+              ]
+            },
+            {
+              "c": "Checklist",
+              "items": "{{items}}"
+            }
+          ]
+        }
+      ],
+      "example": {
+        "id": "m-alpha",
+        "title": "Alpha nội bộ",
+        "phase": "Alpha",
+        "due": "2027-02-28",
+        "progress": 40,
+        "items": [
+          {
+            "text": "Vòng lặp chiến đấu cơ bản",
+            "done": true
+          },
+          {
+            "text": "Túi đồ + chế tạo",
+            "done": false,
+            "detail": "chờ chốt xếp chồng"
+          }
+        ]
+      }
+    },
+    {
+      "name": "cq.UiRule",
+      "doc": "Quy tắc UI của dự án: tóm tắt ngắn, hướng dẫn dài để trong khối gập (thay cho popup ⓘ tới khi catalog có prop info)",
+      "props": {
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "tone": {
+          "type": "enum",
+          "values": [
+            "info",
+            "warn",
+            "danger"
+          ],
+          "default": "info"
+        }
+      },
+      "slot": true,
+      "body": [
+        {
+          "c": "Section",
+          "title": "{{title}}",
+          "children": [
+            {
+              "c": "Callout",
+              "tone": "{{tone}}",
+              "text": "{{summary}}"
+            },
+            {
+              "$slot": true
+            },
+            {
+              "$if": "detail",
+              "then": {
+                "c": "Card",
+                "title": "Hướng dẫn chi tiết",
+                "open": false,
+                "children": [
+                  {
+                    "c": "List",
+                    "items": "{{detail}}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "example": {
+        "title": "Nút trong cửa sổ game",
+        "summary": "Nút chính bên phải, nút huỷ bên trái; tối đa 2 nút mỗi hàng.",
+        "detail": [
+          "Nút chính dùng màu primary.",
+          "Phím tắt Enter = nút chính, Esc = huỷ."
+        ],
+        "children": [
+          {
+            "c": "Code",
+            "code": "[ Huỷ ]        [ Xác nhận ]"
+          }
+        ]
+      }
+    }
+  ],
+  "templates": {
+    "design-doc": {
+      "title": "Thiết kế: <tính năng>",
+      "project": "cq",
+      "eyebrow": "cq · thiết kế",
+      "summary": "Mục tiêu, phạm vi, quyết định và câu hỏi mở.",
+      "layout": {
+        "main": "tabs"
+      },
+      "body": [
+        {
+          "c": "Section",
+          "id": "overview",
+          "title": "Tổng quan",
+          "children": [
+            {
+              "c": "Facts",
+              "items": [
+                {
+                  "label": "Mục tiêu",
+                  "value": "…"
+                },
+                {
+                  "label": "Phạm vi",
+                  "value": "…"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Section",
+          "id": "decisions",
+          "title": "Quyết định",
+          "children": [
+            {
+              "c": "cq.Decision",
+              "q": "Câu hỏi đã chốt?",
+              "a": "Câu trả lời.",
+              "status": "done",
+              "date": "2026-12-07"
+            },
+            {
+              "c": "cq.Decision",
+              "q": "Câu hỏi đang chờ?"
+            }
+          ]
+        },
+        {
+          "c": "Section",
+          "id": "ui",
+          "title": "UI",
+          "skin": "game",
+          "children": [
+            {
+              "c": "Prose",
+              "text": "Mock màn hình dùng skin game."
+            }
+          ]
+        }
+      ]
+    },
+    "journal": {
+      "title": "Nhật ký: <ngày>",
+      "project": "cq",
+      "eyebrow": "cq · nhật ký",
+      "body": [
+        {
+          "c": "Section",
+          "title": "Đã làm",
+          "children": [
+            {
+              "c": "List",
+              "items": [
+                "…"
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Section",
+          "title": "Ảnh",
+          "children": [
+            {
+              "c": "Gallery",
+              "items": [
+                {
+                  "src": "/favicon.svg",
+                  "caption": "thay bằng ảnh chụp"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "c": "Section",
+          "title": "Code",
+          "children": [
+            {
+              "c": "Code",
+              "code": "// đoạn code đáng chú ý"
+            }
+          ]
+        }
+      ]
+    },
+    "flow": {
+      "title": "Luồng: <tên>",
+      "project": "cq",
+      "eyebrow": "cq · luồng nghiệp vụ",
+      "body": [
+        {
+          "c": "cq.FlowCard",
+          "id": "f-1",
+          "title": "Tên luồng",
+          "actor": "Người chơi",
+          "trigger": "…",
+          "result": "…",
+          "steps": [
+            {
+              "from": "Client",
+              "to": "Server",
+              "msg": "request"
+            },
+            {
+              "from": "Server",
+              "to": "Client",
+              "msg": "response"
+            }
+          ]
+        }
+      ]
+    },
+    "data-board": {
+      "title": "Bảng dữ liệu: <tên>",
+      "project": "cq",
+      "eyebrow": "cq · dữ liệu",
+      "data": {
+        "items": [
+          {
+            "id": "sword",
+            "name": "Kiếm gỗ",
+            "type": "vũ khí",
+            "rarity": "thường"
+          },
+          {
+            "id": "potion",
+            "name": "Bình máu",
+            "type": "tiêu hao",
+            "rarity": "thường"
+          }
+        ]
+      },
+      "body": [
+        {
+          "c": "FilterBar",
+          "source": "items",
+          "search": "Tìm vật phẩm…",
+          "filters": [
+            {
+              "field": "type",
+              "label": "Loại"
+            }
+          ]
+        },
+        {
+          "c": "Grid",
+          "cols": 2,
+          "children": [
+            {
+              "c": "DataTable",
+              "source": "items",
+              "cols": [
+                {
+                  "key": "name",
+                  "label": "Tên"
+                },
+                {
+                  "key": "type",
+                  "label": "Loại"
+                },
+                {
+                  "key": "rarity",
+                  "label": "Độ hiếm",
+                  "format": "badge"
+                }
+              ]
+            },
+            {
+              "c": "DetailPanel",
+              "source": "items",
+              "title": "Chi tiết",
+              "fields": [
+                {
+                  "key": "id",
+                  "label": "Mã"
+                },
+                {
+                  "key": "name",
+                  "label": "Tên"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,8 +1,8 @@
 // PageStore over SQL, shared by SQLite (node:sqlite) and Postgres (postgres / PGlite).
 // Queries are written with $1 placeholders; `p(n, json)` adapts them per dialect.
 import {
-  ConflictError, SLUG, checkAsset, checkId, checkSkillFile, hashOf, join, split,
-  type BuildMeta, type PageDoc, type PageMeta, type PageStore, type PutOptions, type SkillDoc, type SkillMeta, type VersionMeta,
+  ConflictError, SLUG, checkAsset, checkId, checkItem, checkSkillFile, hashOf, join, split,
+  type BuildMeta, type ItemKind, type ItemMeta, type PageDoc, type PageMeta, type PageStore, type PutOptions, type SkillDoc, type SkillMeta, type VersionMeta,
 } from './types.ts';
 
 export type Dialect = 'sqlite' | 'postgres';
@@ -93,14 +93,25 @@ CREATE TABLE IF NOT EXISTS mk_skill_files (
   size       integer NOT NULL,
   updated_at ${time} NOT NULL,
   PRIMARY KEY (skill_id, file)
+);
+CREATE TABLE IF NOT EXISTS mk_project_items (
+  project    text    NOT NULL,
+  kind       text    NOT NULL,
+  name       text    NOT NULL,
+  doc        ${json} NOT NULL,
+  version    integer NOT NULL,
+  note       text,
+  updated_at ${time} NOT NULL,
+  PRIMARY KEY (project, kind, name)
 );`;
 }
 
 /** Tables in dependency-free order (used by the SQL dump). */
-export const TABLES = ['mk_pages', 'mk_page_data', 'mk_page_versions', 'mk_page_assets', 'mk_settings', 'mk_page_builds', 'mk_skills', 'mk_skill_lessons', 'mk_skill_files'] as const;
+export const TABLES = ['mk_pages', 'mk_page_data', 'mk_page_versions', 'mk_page_assets', 'mk_settings', 'mk_page_builds', 'mk_skills', 'mk_skill_lessons', 'mk_skill_files', 'mk_project_items'] as const;
 
 type PageRow = { id: string; title: string; settings: unknown; spec: unknown; version: number; updated_at: unknown };
 type BuildRow = { page_id: string; build: number; spec_version: number | null; hash: string; size: number; note: string | null; created_at: unknown };
+type ItemRow = { project: string; kind: string; name: string; version: number; note: string | null; updated_at: unknown };
 type SkillRow = { id: string; title: string; manifest: unknown; story: string | null; version: number; updated_at: unknown };
 
 export function createSqlStore(sql: Sql): PageStore {
@@ -114,6 +125,9 @@ export function createSqlStore(sql: Sql): PageStore {
   const buildMeta = (r: BuildRow): BuildMeta => ({
     id: r.page_id, build: Number(r.build), ...(r.spec_version != null ? { specVersion: Number(r.spec_version) } : {}),
     hash: r.hash, size: Number(r.size), createdAt: time(r.created_at), ...(r.note ? { note: r.note } : {}),
+  });
+  const itemMeta = (r: ItemRow): ItemMeta => ({
+    project: r.project, kind: r.kind as ItemKind, name: r.name, version: Number(r.version), updatedAt: time(r.updated_at), ...(r.note ? { note: r.note } : {}),
   });
   const skillMeta = (r: SkillRow, lessons: number): SkillMeta => ({ id: r.id, title: r.title, version: Number(r.version), updatedAt: time(r.updated_at), lessons });
 
@@ -320,6 +334,46 @@ export function createSqlStore(sql: Sql): PageStore {
         : await sql.query<{ skill_id: string; file: string; size: number }>(
           `SELECT skill_id, file, size FROM mk_skill_files WHERE skill_id = ${p(1)} ORDER BY file`, [checkId(id)]);
       return rows.map((r) => ({ id: r.skill_id, file: r.file, size: Number(r.size) }));
+    },
+
+    async listItems(filter = {}) {
+      const where: string[] = [];
+      const args: unknown[] = [];
+      if (filter.project !== undefined) { args.push(filter.project); where.push(`project = ${p(args.length)}`); }
+      if (filter.kind !== undefined) { args.push(filter.kind); where.push(`kind = ${p(args.length)}`); }
+      const rows = await sql.query<ItemRow>(
+        `SELECT project, kind, name, version, note, updated_at FROM mk_project_items${where.length ? ` WHERE ${where.join(' AND ')}` : ''} ORDER BY project, kind, name`, args);
+      return rows.map(itemMeta);
+    },
+
+    async getItem(project, kind, name) {
+      checkItem(project, kind, name);
+      const [row] = await sql.query<ItemRow & { doc: unknown }>(
+        `SELECT * FROM mk_project_items WHERE project = ${p(1)} AND kind = ${p(2)} AND name = ${p(3)}`, [project, kind, name]);
+      return row ? { ...itemMeta(row), doc: dec(row.doc) as PageDoc } : null;
+    },
+
+    putItem: (project, kind, name, doc, opts: PutOptions = {}) => sql.tx(async (q) => {
+      checkItem(project, kind, name);
+      const key = [project, kind, name];
+      const [cur] = await q.query<{ version: number }>(
+        `SELECT version FROM mk_project_items WHERE project = ${p(1)} AND kind = ${p(2)} AND name = ${p(3)}`, key);
+      const current = cur ? Number(cur.version) : 0;
+      if (opts.expectVersion !== undefined && opts.expectVersion !== current) throw new ConflictError(`${project}/${name}`, current, kind);
+      const version = current + 1;
+      const now = new Date().toISOString();
+      const args = [...key, JSON.stringify(doc), version, opts.note ?? null, now];
+      if (cur) {
+        await q.query(`UPDATE mk_project_items SET doc = ${p(4, true)}, version = ${p(5)}, note = ${p(6)}, updated_at = ${p(7)} WHERE project = ${p(1)} AND kind = ${p(2)} AND name = ${p(3)}`, args);
+      } else {
+        await q.query(`INSERT INTO mk_project_items (project, kind, name, doc, version, note, updated_at) VALUES (${p(1)}, ${p(2)}, ${p(3)}, ${p(4, true)}, ${p(5)}, ${p(6)}, ${p(7)})`, args);
+      }
+      return { project, kind, name, version, updatedAt: now, ...(opts.note ? { note: opts.note } : {}) };
+    }),
+
+    async removeItem(project, kind, name) {
+      checkItem(project, kind, name);
+      return (await sql.query(`DELETE FROM mk_project_items WHERE project = ${p(1)} AND kind = ${p(2)} AND name = ${p(3)} RETURNING name`, [project, kind, name])).length > 0;
     },
 
     close: () => sql.close(),

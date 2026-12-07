@@ -7,14 +7,26 @@
 
   let { node }: { node: Node } = $props();
 
-  const { c, children: kids, ...blockProps } = node;
+  // skin: this block renders with another skin of the project theme (CSS variables scoped by data-skin).
+  const { c, children: kids, skin, ...blockProps } = node;
   const Block = registry[c];
 </script>
 
-{#if kids?.length}
-  <Block {...blockProps}>
-    {#each kids as child, i (i)}<Self node={child} />{/each}
-  </Block>
+{#snippet block()}
+  {#if !Block}
+    <!-- only in the page builder preview of an invalid spec: the build validates every block first -->
+    <div class="mk-unknown">{c}</div>
+  {:else if kids?.length}
+    <Block {...blockProps}>
+      {#each kids as child, i (i)}<Self node={child} />{/each}
+    </Block>
+  {:else}
+    <Block {...blockProps} />
+  {/if}
+{/snippet}
+
+{#if typeof skin === 'string'}
+  <div class="mk-skin" data-skin={skin}>{@render block()}</div>
 {:else}
-  <Block {...blockProps} />
+  {@render block()}
 {/if}

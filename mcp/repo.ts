@@ -3,7 +3,7 @@
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
-import { validatePage, type Validation } from '../src/catalog/index.ts';
+import { validatePage, type ProjectContext, type Validation } from '../src/catalog/index.ts';
 import { extractAssets, outline } from './html.ts';
 
 export const ROOT = join(import.meta.dirname, '..');
@@ -19,9 +19,12 @@ function checkId(id: string): string {
 
 const assetDir = (id: string) => join(ASSETS, checkId(id));
 
-/** Catalog validation + referenced mock files and image assets must exist. */
-export function checkTask(spec: unknown, id?: string): Validation {
-  const result = validatePage(spec);
+/**
+ * Catalog validation + referenced mock files and image assets must exist. A page of a project (`"project"`)
+ * needs that project's context (components, theme: mcp/projects.ts projectContext) to validate.
+ */
+export function checkTask(spec: unknown, id?: string, context: ProjectContext = {}): Validation {
+  const result = validatePage(spec, context);
   if (!result.ok) return result;
   const errors = Object.entries(result.page.data)
     .filter(([, ref]) => typeof ref === 'string' && !existsSync(join(TASKS, 'mock', ref)))

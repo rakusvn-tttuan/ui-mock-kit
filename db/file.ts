@@ -4,8 +4,8 @@
 import { readFile, readdir, rm, stat, writeFile, mkdir } from 'node:fs/promises';
 import { join as joinPath } from 'node:path';
 import {
-  ASSET, ConflictError, SKILL_FILE, SLUG, checkAsset, checkId, checkSkillFile, hashOf, ordered,
-  type AssetMeta, type BuildMeta, type StoredBuild, type PageDoc, type PageStore, type SkillDoc,
+  ASSET, ConflictError, ITEM_KINDS, SKILL_FILE, SLUG, checkAsset, checkId, checkItem, checkSkillFile, hashOf, ordered,
+  type AssetMeta, type ItemKind, type ItemMeta, type BuildMeta, type StoredBuild, type PageDoc, type PageStore, type SkillDoc,
 } from './types.ts';
 
 export function createFileStore(root: string): PageStore {
@@ -18,6 +18,14 @@ export function createFileStore(root: string): PageStore {
   const buildFile = (id: string, n: number, ext: 'json' | 'html') => joinPath(buildsDir, checkId(id), `${n}.${ext}`);
   const fileOf = (id: string) => joinPath(tasks, `${checkId(id)}.json`);
   const versionOf = async (id: string) => Math.floor((await stat(fileOf(id)).catch(() => null))?.mtimeMs ?? 0);
+  // Project items: projects/<project>/<kind>s/<name>.json; shared templates ("_") are the kit's templates/<name>.json.
+  const projectsDir = joinPath(root, 'projects');
+  const itemDir = (project: string, kind: ItemKind) => (project === '_' && kind === 'template' ? joinPath(root, 'templates') : joinPath(projectsDir, project, `${kind}s`));
+  const itemFile = (project: string, kind: ItemKind, name: string) => { checkItem(project, kind, name); return joinPath(itemDir(project, kind), `${name}.json`); };
+  const itemMeta = async (project: string, kind: ItemKind, name: string): Promise<ItemMeta | null> => {
+    const info = await stat(itemFile(project, kind, name)).catch(() => null);
+    return info ? { project, kind, name, version: Math.floor(info.mtimeMs), updatedAt: info.mtime.toISOString() } : null;
+  };
   const readSettings = async (): Promise<Record<string, unknown>> =>
     JSON.parse(await readFile(settingsFile, 'utf8').catch(() => '{}'));
 
@@ -191,6 +199,44 @@ export function createFileStore(root: string): PageStore {
         for (const file of files) out.push({ id: skill, file, size: (await stat(joinPath(skillApps, skill, file))).size });
       }
       return out;
+    },
+
+    async listItems(filter = {}) {
+      const projects = filter.project !== undefined ? [filter.project]
+        : [...new Set(['_', ...(await readdir(projectsDir).catch(() => [] as string[]))])].sort();
+      const out: ItemMeta[] = [];
+      for (const project of projects) {
+        for (const kind of filter.kind ? [filter.kind] : ITEM_KINDS) {
+          const names = (await readdir(itemDir(project, kind)).catch(() => [] as string[])).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort();
+          for (const name of names) {
+            const meta = await itemMeta(project, kind, name).catch(() => null);
+            if (meta) out.push(meta);
+          }
+        }
+      }
+      return out;
+    },
+
+    async getItem(project, kind, name) {
+      const meta = await itemMeta(project, kind, name);
+      if (!meta) return null;
+      return { ...meta, doc: JSON.parse(await readFile(itemFile(project, kind, name), 'utf8')) as PageDoc };
+    },
+
+    async putItem(project, kind, name, doc, opts = {}) {
+      const file = itemFile(project, kind, name);
+      const current = (await itemMeta(project, kind, name))?.version ?? 0;
+      if (opts.expectVersion !== undefined && opts.expectVersion !== current) throw new ConflictError(`${project}/${name}`, current, kind);
+      await mkdir(itemDir(project, kind), { recursive: true });
+      await writeFile(file, `${JSON.stringify(kind === 'template' ? ordered(doc) : doc, null, 2)}\n`);
+      return (await itemMeta(project, kind, name))!;
+    },
+
+    async removeItem(project, kind, name) {
+      const file = itemFile(project, kind, name);
+      if (!(await stat(file).catch(() => null))) return false;
+      await rm(file);
+      return true;
     },
 
     close: async () => {},

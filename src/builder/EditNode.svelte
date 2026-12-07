@@ -2,6 +2,8 @@
   // One block on the builder canvas: the real catalog component, wrapped in a selectable / draggable frame.
   // Clicks and drag-over are handled once by the canvas (closest [data-node]); this only renders.
   import Self from './EditNode.svelte';
+  import BlockNode from '../renderer/BlockNode.svelte';
+  import { isComponentName } from '../catalog/index.ts';
   import { registry } from '../renderer/registry.ts';
   import type { Node } from '../catalog/index.ts';
   import { pathKey, samePath, type Path } from './model.ts';
@@ -20,6 +22,9 @@
   const props = $derived.by(() => { const { c: _, children: __, hidden: ___, ...rest } = b.shown(node); return rest; });
   // A block whose props are being edited may not render yet: re-try when they change.
   const stamp = $derived(JSON.stringify(props));
+  // A project component is drawn as the catalog blocks it expands to (edited as one block in the inspector).
+  const component = $derived(isComponentName(node.c));
+  const expanded = $derived(component ? b.expand(b.shown(node)) : []);
 </script>
 
 <div
@@ -29,7 +34,13 @@
 >
   <span class="chip">{node.c}</span>
   {#if off}<span class="hid" title="Giữ trong spec, không có trong bản build / publish">ẩn khi publish</span>{/if}
-  {#if !Block}
+  {#if component}
+    {#if expanded.length}
+      {#key stamp}<div class="comp">{#each expanded as n, i (i)}<BlockNode node={n} />{/each}</div>{/key}
+    {:else}
+      <div class="broken">{node.c}: {b.info[node.c] ? 'thuộc tính chưa hợp lệ — sửa ở bảng bên phải' : 'không có trong dự án (đặt "project" của trang, hoặc component chưa được lưu)'}</div>
+    {/if}
+  {:else if !Block}
     <div class="broken">Block không có trong catalog: {node.c}</div>
   {:else}
     {#key stamp}
@@ -69,6 +80,7 @@
     position: absolute; top: -10px; right: 6px; z-index: 2; padding: 0 var(--s-2); border-radius: var(--radius-sm);
     font: 600 11px/18px var(--font-sans, inherit); background: var(--c-warn-bg); color: var(--c-warn); border: 1px solid var(--c-warn); pointer-events: none;
   }
+  .comp { display: grid; gap: var(--s-4); }
   .drop-before { box-shadow: 0 -3px 0 0 var(--c-primary); }
   .drop-after { box-shadow: 0 3px 0 0 var(--c-primary); }
   .drop-inside { background: var(--c-info-bg); outline: 2px solid var(--c-info); }

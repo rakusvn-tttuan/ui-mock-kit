@@ -79,6 +79,13 @@ Quy tắc:
 - Publish = build từ version hiện tại → `GET …/html` → đăng đúng HTML đó. Báo người dùng: version, số build, số block ẩn.
 - `GET …/history` cho biết ai lưu bản nào (`note`: `page builder`, `mcp`, …).
 
+## 2c. Component / template / theme của dự án
+
+Trang có `"project": "<key>"` dùng được component riêng của dự án (`<key>.<Tên>`, ghép từ block catalog), template
+và theme (skin chọn bằng `"skin"` ở trang hoặc block). Xem catalog của dự án: `GET /api/catalog?project=<key>`;
+template: `GET /api/projects/<key>/templates/<tên>`. Đẩy cả design system sinh từ repo dự án:
+`PUT /api/projects/<key>/bundle {bundle, dryRun?, prune?}`. Chi tiết: `docs/projects.md`.
+
 ## 3. Spec
 
 ```json

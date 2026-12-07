@@ -142,6 +142,28 @@ for (const [name, open] of drivers) {
       assert.deepEqual(await store.builds('BLD'), []);
     });
 
+    test('project items: put → get, per-kind list, lock, "_" shared templates, remove', async () => {
+      const def = { name: 'cq.X', doc: 'x', props: {}, body: [{ c: 'Prose', text: 'x' }], example: {} };
+      const c1 = await store.putItem('cq', 'component', 'cq.X', def, { expectVersion: 0, note: 'first' });
+      assert.deepEqual((await store.getItem('cq', 'component', 'cq.X'))!.doc, def);
+      await store.putItem('cq', 'theme', 'theme', { skins: { a: {} } });
+      await store.putItem('cq', 'template', 'flow', spec);
+      await store.putItem('_', 'template', 'shared-one', spec);
+      assert.deepEqual((await store.listItems({ project: 'cq' })).map((m) => `${m.kind}:${m.name}`).sort(), ['component:cq.X', 'template:flow', 'theme:theme']);
+      assert.deepEqual((await store.listItems({ project: 'cq', kind: 'template' })).map((m) => m.name), ['flow']);
+      assert.ok((await store.listItems({ kind: 'template' })).some((m) => m.project === '_' && m.name === 'shared-one'));
+      await assert.rejects(store.putItem('cq', 'component', 'cq.X', def, { expectVersion: c1.version + 99 }), ConflictError);
+      await assert.rejects(store.putItem('Bad Project', 'template', 'x', spec), /invalid project/);
+      await assert.rejects(store.putItem('cq', 'nope' as never, 'x', spec), /invalid kind/);
+      if (name === 'file') await new Promise((r) => setTimeout(r, 20));
+      const c2 = await store.putItem('cq', 'component', 'cq.X', { ...def, doc: 'y' }, { expectVersion: c1.version });
+      assert.notEqual(c2.version, c1.version);
+      assert.equal(await store.removeItem('cq', 'component', 'cq.X'), true);
+      assert.equal(await store.removeItem('cq', 'component', 'cq.X'), false);
+      assert.equal(await store.getItem('cq', 'component', 'cq.X'), null);
+      await store.removeItem('_', 'template', 'shared-one');
+    });
+
     if (name !== 'file') {
       test('history keeps full specs, newest first, pruned to KEEP_VERSIONS', async () => {
         for (let i = 1; i <= KEEP_VERSIONS + 2; i++) await store.put('H', { ...spec, title: `v${i}` }, { note: i === 1 ? 'first' : undefined });
@@ -178,6 +200,7 @@ test('SQL dump of any store loads into Postgres, twice (idempotent), with the sa
   const manifest = { title: 'K', tracks: [{ title: 'T', lessons: [{ id: '0.1', title: 'a' }] }] };
   await src.putSkill('k', { manifest, lessons: { '0-1': { title: 'a', body: [{ c: 'Prose', text: 'x' }] } }, story: "it's" });
   await src.putSkillFile('k', 'app.html', new TextEncoder().encode('<p>'));
+  await src.putItem('cq', 'component', 'cq.X', { name: 'cq.X', note: "it's" });
   let text = '';
   for await (const chunk of dumpSql(src, { source: 'test' })) text += chunk;
 
@@ -195,5 +218,8 @@ test('SQL dump of any store loads into Postgres, twice (idempotent), with the sa
   assert.deepEqual(skill.skill, (await src.getSkill('k'))!.skill);
   assert.equal(skill.version, 2);
   assert.equal(new TextDecoder().decode((await dst.getSkillFile('k', 'app.html'))!), '<p>');
+  const item = (await dst.getItem('cq', 'component', 'cq.X'))!;
+  assert.deepEqual(item.doc, { name: 'cq.X', note: "it's" });
+  assert.equal(item.version, 2);
   await db.close();
 });

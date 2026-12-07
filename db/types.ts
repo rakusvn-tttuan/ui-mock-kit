@@ -57,7 +57,32 @@ export interface PageStore {
   builds(id: string): Promise<BuildMeta[]>;
   getBuild(id: string, build: number): Promise<StoredBuild | null>;
 
+  // ── project items (issue #23): templates, components and the theme of a project, as JSON documents ──
+  /** Sorted by project, kind, name. */
+  listItems(filter?: { project?: string; kind?: ItemKind }): Promise<ItemMeta[]>;
+  getItem(project: string, kind: ItemKind, name: string): Promise<StoredItem | null>;
+  putItem(project: string, kind: ItemKind, name: string, doc: PageDoc, opts?: PutOptions): Promise<ItemMeta>;
+  removeItem(project: string, kind: ItemKind, name: string): Promise<boolean>;
+
   close(): Promise<void>;
+}
+
+/**
+ * Per-project documents. project = lowercase key (cq) or "_" for shared templates; name = template name,
+ * component name (cq.Decision) or "theme" for the project's one theme.
+ */
+export type ItemKind = 'template' | 'component' | 'theme';
+export const ITEM_KINDS: ItemKind[] = ['template', 'component', 'theme'];
+export type ItemMeta = { project: string; kind: ItemKind; name: string; version: number; updatedAt: string; note?: string };
+export type StoredItem = ItemMeta & { doc: PageDoc };
+
+export const ITEM_PROJECT = /^(_|[a-z][a-z0-9-]{0,31})$/;
+export const ITEM_NAME = /^[A-Za-z0-9_-]{1,64}(\.[A-Za-z0-9_-]{1,64})?$/;
+
+export function checkItem(project: string, kind: string, name: string): void {
+  if (!ITEM_PROJECT.test(project)) throw new Error(`invalid project "${project}" (lowercase letters, digits, -; "_" = shared)`);
+  if (!ITEM_KINDS.includes(kind as ItemKind)) throw new Error(`invalid kind "${kind}" (${ITEM_KINDS.join(' | ')})`);
+  if (!ITEM_NAME.test(name)) throw new Error(`invalid name "${name}"`);
 }
 
 export type NewBuild = { html: string; spec: PageDoc; specVersion?: number; note?: string };

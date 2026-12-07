@@ -13,6 +13,8 @@ export type DumpOptions = {
   builds?: boolean;
   /** Include skills. Default true. */
   skills?: boolean;
+  /** Include project templates / components / themes. Default true. */
+  projects?: boolean;
   /** Only these page ids (default: every page). */
   pages?: string[];
   /** Header line naming the source store (no credentials). */
@@ -99,6 +101,15 @@ DELETE FROM mk_skill_lessons WHERE skill_id = ${lit(meta.id)};
         yield `INSERT INTO mk_skill_files (skill_id, file, bytes, size, updated_at) VALUES (${lit(meta.id)}, ${lit(f.file)}, ${bytea(bytes)}, ${bytes.length}, ${lit(now)})
   ON CONFLICT (skill_id, file) DO UPDATE SET bytes = excluded.bytes, size = excluded.size, updated_at = excluded.updated_at;\n`;
       }
+    }
+  }
+  if (opts.projects !== false) {
+    for (const m of await store.listItems()) {
+      const item = (await store.getItem(m.project, m.kind, m.name))!;
+      yield `INSERT INTO mk_project_items (project, kind, name, doc, version, note, updated_at)
+  VALUES (${lit(m.project)}, ${lit(m.kind)}, ${lit(m.name)}, ${jsonb(item.doc)}, 1, ${lit(note)}, ${lit(now)})
+  ON CONFLICT (project, kind, name) DO UPDATE SET doc = excluded.doc, note = excluded.note,
+    version = mk_project_items.version + 1, updated_at = excluded.updated_at;\n`;
     }
   }
   yield '\nCOMMIT;\n';
