@@ -3,6 +3,7 @@
 #   PAGE_STORE=postgres DOCKER_DATABASE_URL=postgres://mockkit:mockkit@postgres:5432/mockkit \
 #     docker compose --profile postgres up --build -d                   Postgres service below
 # Agents: curl -H "Authorization: Bearer $MOCKKIT_API_TOKEN" http://127.0.0.1:8790/api/pages
+# Claude Code: curl -fsSL http://127.0.0.1:8790/api/setup.sh | sh   (MCP at /mcp; docs/container.md)
 services:
   mock-kit:
     build:

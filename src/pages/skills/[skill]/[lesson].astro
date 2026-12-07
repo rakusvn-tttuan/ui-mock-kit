@@ -10,8 +10,8 @@ import { inline } from '../../../lib/inline.ts';
 import { passCode } from '../../../lib/progress.ts';
 import { loadSkills, navOf, type Lesson, type Skill } from '../../../renderer/skills.ts';
 
-export function getStaticPaths() {
-  const skills = loadSkills(import.meta.env.BASE_URL);
+export async function getStaticPaths() {
+  const skills = await loadSkills(import.meta.env.BASE_URL);
   const nav = navOf(skills);
   return skills.flatMap((skill) =>
     skill.lessons.map((lesson, i) => ({

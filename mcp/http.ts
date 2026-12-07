@@ -10,23 +10,43 @@
 //   DELETE /api/pages/:id                                            → { deleted }
 //   GET    /api/pages/:id/history                                    → { versions }
 //   POST   /api/pages/:id/revert  {version}                          → { page }
-//   POST   /api/pages/:id/build                                      → { files, standalone }
+//   POST   /api/pages/:id/build                                      → { files, standalone, build } (kept in the store)
+//   GET    /api/pages/:id/builds                 [{ build, specVersion, hash, size, createdAt }] newest first
+//   GET    /api/pages/:id/builds/:n              HTML of build n (text/html)
+//   GET    /api/pages/:id/builds/:n/spec         { build, …, spec } the spec the build came from
+//   POST   /api/pages/:id/builds/:n/restore      save that spec as the next version → { page }
+//   GET    /api/pages/:id/versions/:v            { version, spec } (SQL stores keep the last 50)
 //   GET    /api/pages/:id/html                  last single-page build (text/html)
 //   GET    /api/pages/:id/assets                [{ file, size }] images of the page (stored with it)
 //   PUT    /api/pages/:id/assets/:file  <bytes> upload a png/jpg/gif/webp/svg (≤ 16 MiB) → { file, size }
 //   POST   /api/deploy                          trigger the production build (Vercel deploy hook) → { job }
 //   GET    /api/templates                       [names];  GET /api/templates/:name → starter spec
+//   PUT    /api/templates/:name  {spec}         save a template (templates/<name>.json, validated; page builder)
+//   GET    /api/skills                          [{ id, title, version, updatedAt, lessons }]
+//   GET    /api/skills/:id                      { id, version, …, skill: { manifest, lessons, story? } }
+//   PUT    /api/skills/:id     {skill, version?}     create / replace a whole skill (validated like npm run check)
+//   DELETE /api/skills/:id
+//   GET    /api/skills/:id/lessons/:slug        { skill, version, slug, spec }
+//   PUT    /api/skills/:id/lessons/:slug  {spec, version?}  replace one lesson page → { skill }
 //   POST   /api/build                           whole site → dist/
 //   GET    /api/settings/layout                 { stored, resolved }
 //   PUT    /api/settings/layout  {layout|null}  set / reset the default layout
+//   POST   /mcp                                 the MCP tools (mcp/tools.ts) over Streamable HTTP, stateless
+//   GET    /api/setup                           how to connect Claude Code / other agents to THIS server (no token)
+//   GET    /api/setup.sh                        shell script: installs the Claude Code plugin for THIS server (no token)
 //
 // Auth: `Authorization: Bearer $MOCKKIT_API_TOKEN` when the token is set (scripts/api.ts refuses to listen
-// beyond localhost without one).
+// beyond localhost without one). CORS: only the origins in `cors` (MOCKKIT_API_CORS; the page builder on the site).
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { catalogText } from '../src/catalog/index.ts';
-import { ASSET, ID, type PageStore } from '../db/index.ts';
-import { buildPages, layoutSettings, patchPage, revertPage, savePage, setDefaultLayout, type BuildResult, type SaveResult } from './pages.ts';
+import { ASSET, ID, SLUG, type PageStore } from '../db/index.ts';
+import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import { checkTask } from './repo.ts';
+import { setupScript } from './plugin.ts';
+import { createMcpServer } from './tools.ts';
+import { saveLesson, saveSkill, type SkillSaveResult } from './skills.ts';
+import { buildAndRecord, buildPages, layoutSettings, patchPage, restoreBuild, revertPage, savePage, setDefaultLayout, type BuildResult, type SaveResult } from './pages.ts';
 import { ROOT } from './repo.ts';
 
 const MAX_BODY = 4 << 20; // 4 MiB: a page spec with inline data
@@ -38,12 +58,18 @@ export type ApiOptions = {
   token?: string;
   /** Injected in tests; defaults to the real Astro build. */
   build?: (id?: string) => Promise<BuildResult>;
+  /** HTML of the last single-page build (tests); defaults to out/<id>/tasks/<id>/index.html. */
+  builtHtml?: (id: string) => Promise<string>;
   /** Local copy of page images for builds on this machine (public/tasks); a temp dir in tests. */
   assetsDir?: string;
   /** Vercel deploy hook URL (MOCKKIT_DEPLOY_HOOK): POST /api/deploy rebuilds production from the store. */
   deployHook?: string;
   /** Injected in tests. */
   fetch?: typeof fetch;
+  /** Browser origins allowed to call the API (page builder on the site, e.g. http://localhost:4321). */
+  cors?: string[];
+  /** Where PUT /api/templates/:name writes (templates/); a temp dir in tests. */
+  templatesDir?: string;
 };
 
 const json = (body: unknown, status = 200) =>
@@ -53,6 +79,10 @@ const error = (status: number, message: string, extra: Record<string, unknown> =
 const saved = (r: SaveResult, created = false) => (r.ok
   ? json({ page: r.page }, created ? 201 : 200)
   : r.conflict !== undefined ? error(409, r.errors[0], { version: r.conflict }) : error(422, 'invalid spec', { errors: r.errors }));
+
+const skillSaved = (r: SkillSaveResult) => (r.ok
+  ? json({ skill: r.skill })
+  : r.conflict !== undefined ? error(409, r.errors[0], { version: r.conflict }) : error(422, 'invalid skill', { errors: r.errors }));
 
 function authorized(request: Request, token?: string): boolean {
   if (!token) return true;
@@ -74,21 +104,80 @@ async function body(request: Request): Promise<Record<string, unknown>> {
   throw Object.assign(new Error('body must be a JSON object'), { status: 400 });
 }
 
+/**
+ * This server's URL as the client reached it; behind a proxy, X-Forwarded-* win. It goes into a shell script
+ * (setup.sh), so anything but a plain scheme://host[:port] falls back to the local default.
+ */
+function baseUrl(request: Request): string {
+  const url = new URL(request.url);
+  const proto = request.headers.get('x-forwarded-proto')?.split(',')[0].trim() ?? url.protocol.replace(':', '');
+  const host = request.headers.get('x-forwarded-host')?.split(',')[0].trim() ?? request.headers.get('host') ?? url.host;
+  const base = `${proto}://${host}`;
+  return /^https?:\/\/[A-Za-z0-9.\-]+(:\d{1,5})?$|^https?:\/\/\[[0-9A-Fa-f:]+\](:\d{1,5})?$/.test(base) ? base : 'http://127.0.0.1:8790';
+}
+
+/** docs/setup.md with this server's own URL filled in (GET /api/setup); behind a proxy, X-Forwarded-* win. */
+async function setupGuide(request: Request, token: boolean): Promise<string> {
+  return (await readFile(join(ROOT, 'docs', 'setup.md'), 'utf8'))
+    .replaceAll('{{BASE}}', baseUrl(request))
+    .replaceAll('{{AUTH}}', token ? ' --header "Authorization: Bearer $MOCKKIT_API_TOKEN"' : '')
+    .replaceAll('{{TOKEN_NOTE}}', token
+      ? 'Server này cần token: gửi `Authorization: Bearer $MOCKKIT_API_TOKEN` (người quản trị container giữ token).'
+      : 'Server này chạy không token (chỉ nghe localhost).');
+}
+
 const versionOf = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) ? v : undefined);
 
 export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
   const build = options.build ?? buildPages;
   const assetsDir = options.assetsDir ?? join(ROOT, 'public', 'tasks');
+  const templatesDir = options.templatesDir ?? join(ROOT, 'templates');
+  const origins = new Set(options.cors ?? []);
+
+  /** Adds the CORS headers when the request comes from an allowed origin. */
+  const withCors = (request: Request, response: Response): Response => {
+    const origin = request.headers.get('origin');
+    if (!origin || !origins.has(origin)) return response;
+    const headers = new Headers(response.headers);
+    headers.set('access-control-allow-origin', origin);
+    headers.set('vary', 'origin');
+    return new Response(response.body, { status: response.status, headers });
+  };
 
   return async (request: Request): Promise<Response> => {
+    if (request.method === 'OPTIONS') {
+      const origin = request.headers.get('origin');
+      if (!origin || !origins.has(origin)) return new Response(null, { status: 403 });
+      return new Response(null, { status: 204, headers: {
+        'access-control-allow-origin': origin, vary: 'origin', 'access-control-max-age': '600',
+        'access-control-allow-methods': 'GET, PUT, PATCH, POST, DELETE',
+        'access-control-allow-headers': 'authorization, content-type',
+      } });
+    }
+    return withCors(request, await handle(request));
+  };
+
+  async function handle(request: Request): Promise<Response> {
     const parts = new URL(request.url).pathname.replace(/\/+$/, '').split('/').slice(1); // ["api", …]
     // The guide is the entry point for agents that cannot read this repo: public, so a 401 can point to it.
     if (parts[0] === 'api' && (parts.length === 1 || (parts[1] === 'guide' && parts.length === 2)) && request.method === 'GET') {
       return new Response(await readFile(GUIDE, 'utf8'), { headers: { 'content-type': 'text/markdown; charset=utf-8' } });
     }
+    if (parts[0] === 'api' && parts[1] === 'setup' && parts.length === 2 && request.method === 'GET') {
+      return new Response(await setupGuide(request, !!options.token), { headers: { 'content-type': 'text/markdown; charset=utf-8' } });
+    }
+    if (parts[0] === 'api' && parts[1] === 'setup.sh' && parts.length === 2 && request.method === 'GET') {
+      return new Response(await setupScript(baseUrl(request), !!options.token), { headers: { 'content-type': 'text/x-shellscript; charset=utf-8' } });
+    }
     if (!authorized(request, options.token)) return error(401, 'missing or wrong bearer token', HELP);
+    if (parts[0] === 'mcp' && parts.length === 1) {
+      // Stateless: one server + transport per request (no session kept between calls).
+      const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+      await createMcpServer(store, { localFiles: false }).connect(transport);
+      return transport.handleRequest(request);
+    }
     if (parts[0] !== 'api') return error(404, 'not found', HELP);
-    const [, resource, id, action, file] = parts;
+    const [, resource, id, action, file, sub] = parts;
     const method = request.method;
 
     try {
@@ -119,6 +208,46 @@ export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
         if (!ID.test(id)) return error(400, 'invalid template name');
         const text = await readFile(join(dir, `${id}.json`), 'utf8').catch(() => null);
         return text === null ? error(404, `template "${id}" not found`) : json(JSON.parse(text));
+      }
+      if (resource === 'templates' && method === 'PUT' && id && !action) {
+        if (!ID.test(id)) return error(400, 'invalid template name');
+        const spec = (await body(request)).spec;
+        const r = checkTask(spec);
+        if (!r.ok) return error(422, 'invalid spec', { errors: r.errors });
+        await mkdir(templatesDir, { recursive: true });
+        await writeFile(join(templatesDir, `${id}.json`), `${JSON.stringify(spec, null, 2)}\n`);
+        return json({ template: id }, 201);
+      }
+      if (resource === 'skills') {
+        if (!id) return method === 'GET' ? json(await store.listSkills()) : error(405, 'method not allowed');
+        if (!ID.test(id)) return error(400, 'invalid skill id');
+        if (!action) {
+          if (method === 'GET') {
+            const skill = await store.getSkill(id);
+            return skill ? json(skill) : error(404, `skill "${id}" not found`);
+          }
+          if (method === 'PUT') {
+            const b = await body(request);
+            return skillSaved(await saveSkill(store, id, b.skill as never, { expectVersion: versionOf(b.version) }));
+          }
+          if (method === 'DELETE') return json({ deleted: await store.removeSkill(id) });
+          return error(405, 'method not allowed');
+        }
+        if (action === 'lessons' && file) {
+          if (!SLUG.test(file)) return error(400, 'invalid lesson slug');
+          if (method === 'GET') {
+            const skill = await store.getSkill(id);
+            const spec = skill?.skill.lessons[file];
+            return spec ? json({ skill: id, version: skill!.version, slug: file, spec }) : error(404, `lesson "${id}/${file}" not found`);
+          }
+          if (method === 'PUT') {
+            const b = await body(request);
+            const v = versionOf(b.version);
+            return skillSaved(await saveLesson(store, id, file, b.spec, v === undefined ? {} : { expectVersion: v }));
+          }
+          return error(405, 'method not allowed');
+        }
+        return error(404, 'not found', HELP);
       }
       if (resource !== 'pages') return error(404, 'not found');
 
@@ -166,8 +295,25 @@ export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
       }
       if (action === 'build' && method === 'POST') {
         if (!(await store.get(id))) return error(404, `page "${id}" not found`);
-        const r = await build(id);
+        const r = await buildAndRecord(store, id, { build, html: options.builtHtml });
         return r.ok ? json(r) : error(500, r.error);
+      }
+      if (action === 'builds') {
+        if (!file) return method === 'GET' ? json(await store.builds(id)) : error(405, 'method not allowed');
+        const n = Number(file);
+        if (!Number.isInteger(n) || n < 1) return error(400, 'build must be a positive integer');
+        if (sub === 'restore' && method === 'POST') return saved(await restoreBuild(store, id, n));
+        if (method !== 'GET') return error(405, 'method not allowed');
+        const b = await store.getBuild(id, n);
+        if (!b) return error(404, `page "${id}" has no build ${n}`);
+        if (sub === 'spec') { const { html: _, ...rest } = b; return json(rest); }
+        if (sub) return error(404, 'not found', HELP);
+        return new Response(b.html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+      }
+      if (action === 'versions' && file && method === 'GET') {
+        const v = Number(file);
+        const spec = Number.isInteger(v) ? await store.getVersion(id, v) : null;
+        return spec ? json({ version: v, spec }) : error(404, `page "${id}" has no stored version ${file}`);
       }
       if (action === 'html' && method === 'GET') {
         const html = await readFile(join(ROOT, 'out', id, 'tasks', id, 'index.html'), 'utf8').catch(() => null);
@@ -182,5 +328,5 @@ export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
       console.error('[api/pages]', e);
       return error(500, (e as Error).message);
     }
-  };
+  }
 }

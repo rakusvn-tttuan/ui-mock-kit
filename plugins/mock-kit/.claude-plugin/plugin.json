@@ -1,0 +1,7 @@
+{
+  "name": "mock-kit",
+  "version": "0.2.0",
+  "description": "Build report / artifact / app-mock pages from a JSON spec with a mock-kit server: MCP tools (pages, builds, skills) + the page workflow skill.",
+  "author": { "name": "mock-kit" },
+  "keywords": ["mock-kit", "artifact", "report", "page builder", "mcp"]
+}

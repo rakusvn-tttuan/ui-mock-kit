@@ -10,7 +10,8 @@ import { createSqlStore } from './sql.ts';
 import type { Driver, PageStore } from './types.ts';
 
 export * from './types.ts';
-export { createSqlStore, schema, type Sql } from './sql.ts';
+export { createSqlStore, schema, TABLES, type Sql } from './sql.ts';
+export { dumpSql, type DumpOptions } from './dump.ts';
 
 // When Astro bundles this module for the build, import.meta.dirname is the bundle's folder: fall back to cwd.
 const here = join(import.meta.dirname, '..');

@@ -144,3 +144,20 @@ test('speakersOf lists Dialogue speakers once, including inside containers', () 
   ] });
   assert.ok(r.ok && JSON.stringify(speakersOf(r.page.body)) === '["A","B","C"]', JSON.stringify(r));
 });
+
+test('hidden: any block may carry hidden:true; publishedBody drops those blocks and the flag', async () => {
+  const { publishedBody, hiddenCount } = await import('./index.ts');
+  const body = [
+    { c: 'Section', id: 'a', title: 'A', children: [{ c: 'Prose', text: 'giữ' }, { c: 'Prose', text: 'ẩn', hidden: true }] },
+    { c: 'Section', id: 'b', title: 'B', hidden: true, children: [{ c: 'Prose', text: 'x' }] },
+    { c: 'Section', id: 'c', title: 'C', hidden: false, children: [{ c: 'Prose', text: 'c' }] },
+  ];
+  assert.equal(validatePage(page(body, {})).ok, true);
+  assert.equal(hiddenCount(body as never), 2);
+  assert.deepEqual(publishedBody(body as never), [
+    { c: 'Section', id: 'a', title: 'A', children: [{ c: 'Prose', text: 'giữ' }] },
+    { c: 'Section', id: 'c', title: 'C', children: [{ c: 'Prose', text: 'c' }] },
+  ]);
+  const bad = validatePage(page([{ c: 'Prose', text: 'x', hidden: 1 }], {}));
+  assert.ok(!bad.ok && bad.errors.includes('body[0].hidden: must be true or false'), JSON.stringify(bad));
+});

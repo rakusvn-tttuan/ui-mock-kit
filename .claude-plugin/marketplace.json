@@ -1,0 +1,12 @@
+{
+  "name": "mock-kit",
+  "owner": { "name": "mock-kit" },
+  "metadata": { "description": "mock-kit for Claude Code: MCP over HTTP to a mock-kit server (container) + page workflow skill" },
+  "plugins": [
+    {
+      "name": "mock-kit",
+      "source": "./plugins/mock-kit",
+      "description": "MCP tools of a mock-kit server (MOCKKIT_URL, MOCKKIT_API_TOKEN) and the /mock-kit:pages workflow"
+    }
+  ]
+}
