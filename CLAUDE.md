@@ -42,7 +42,9 @@ Use the `mock-kit` MCP tools. Do NOT write Svelte/HTML/CSS for a task.
 
 1. `get_template()` → start from a template if the kind exists (e.g. `bug-report`); `list_catalog` once.
 2. `create_page(id, spec)` → saved to the page store if valid; fix the listed paths if not.
-3. Edits: `get_page` then `patch_page(id, ops)` (JSON Patch). Never resend the whole spec for a small change.
+3. Edits: `get_page` then `patch_page(id, ops, version)` (JSON Patch). Never resend the whole spec for a small change.
+   Writes are checked both ways against the page builder (`mcp/pages.ts` WriteOptions): an existing page needs the
+   version read (428 / 409), a write that drops `hidden` is refused unless `unhide`, `/html` refuses a stale build.
 4. `build` with `id` → `out/<id>/tasks/<id>/index.html` (only that page), **kept in the store as build #n** with its spec
    (`page_builds`); without → whole site in `dist/`.
 5. Any block may carry `"hidden": true`: stays in the spec, left out of the build (`publishedBody`, `src/catalog/page.ts`).

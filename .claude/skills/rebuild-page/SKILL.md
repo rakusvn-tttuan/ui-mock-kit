@@ -67,6 +67,9 @@ Inline: `<code>`→`` `x` ``, `<b>`→`**x**`, `<a href="#id">`→`[x](#id)`, `<
 3. Compare with the source section by section: headings count, tables (rows/cols), code blocks, image count, TOC entries. Screenshot if a preview tool exists.
    Keep the source's block kinds: a source table stays a table, a sequence diagram stays a `Mermaid` sequence.
 4. New recurring page kind → save a skeleton as `templates/<kind>.json` (a test validates every template).
+5. Page already in the store (people may have edited it in the page builder): `get_page` first, edit with
+   `patch_page(…, version)`, keep `"hidden": true` flags, build and publish only the HTML of a build of the current
+   version. A rebuild that replaces the whole spec needs the user's go-ahead (see `/api/guide` §2b).
 
 ## 5. Commit per concern
 

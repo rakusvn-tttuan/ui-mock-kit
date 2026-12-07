@@ -6,7 +6,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { blocks, blockNames, catalogText, LAYOUT_DEFAULTS, type BlockName } from '../src/catalog/index.ts';
+import { blocks, blockNames, catalogText, hiddenBlocks, LAYOUT_DEFAULTS, type BlockName, type Node } from '../src/catalog/index.ts';
 import { describeStore, type PageStore } from '../db/index.ts';
 import { outline } from './html.ts';
 import { ASSETS_DIR, buildAndRecord, buildPages, layoutSettings, patchPage, restoreBuild, revertPage, savePage, setDefaultLayout, type SaveResult } from './pages.ts';
@@ -36,6 +36,8 @@ const server = new McpServer({ name: 'mock-kit', version: '0.2.0' }, {
     "Keep the source page's block kinds: tables → Table, step-by-step evidence with screenshots → Steps (items[].src), Mermaid → Mermaid,",
     'drafts to paste → Code {copy, wrap}. Tabs = top-level Sections with id plus "layout": {"main": "tabs"}. Link labels cannot contain backticks.',
     'Any block may carry "hidden": true: kept in the spec, left out of the published build. Every build(id) is kept with its spec (page_builds).',
+    'People edit the same pages in the page builder: before every write call get_page and send its version (writes without it, or that would publish hidden blocks, are refused);',
+    'publish only the HTML of build(id) made from the current version (never an older local file or a spec regenerated from an old copy).',
     'Skills (lesson series) live in the same store: list_skills, get_lesson, save_lesson. Humans edit visually at <site>/builder/.',
   ].join(' '),
 });
@@ -49,8 +51,10 @@ const version = z.number().int().optional().describe('Optimistic lock: version f
 const json = z.union([z.record(z.string(), z.unknown()), z.string()]).transform((v) => (typeof v === 'string' ? JSON.parse(v) : v));
 
 const reply = (r: SaveResult) => (r.ok
-  ? ok(`Saved ${r.page.id} v${r.page.version} (${store.driver}). Run build to render it.`)
-  : fail(`${r.conflict !== undefined ? 'Conflict' : 'Invalid spec'}, nothing saved:\n${r.errors.join('\n')}`));
+  ? ok(`Saved ${r.page.id} v${r.page.version} (${store.driver}). Send version ${r.page.version} on your next write; run build to render it.`)
+  : fail(`${r.precondition ? 'Version required' : r.unhidden ? 'Would publish hidden blocks' : r.conflict !== undefined ? 'Conflict' : 'Invalid spec'}, nothing saved:\n${r.errors.join('\n')}`
+    + (r.conflict !== undefined ? `\nRe-read with get_page (now v${r.conflict}), re-apply your change on that spec, send version ${r.conflict}.` : '')));
+const unhide = z.boolean().optional().describe('true only to publish blocks someone marked "hidden": true (otherwise such a write is refused)');
 type Reply = ReturnType<typeof ok> & { isError?: boolean };
 const guard = async (fn: () => Promise<Reply>): Promise<Reply> => {
   try { return await fn(); } catch (e) { return fail((e as Error).message); }
@@ -73,26 +77,32 @@ server.registerTool('list_pages', {
 });
 
 server.registerTool('get_page', {
-  description: 'Current spec of a page (minified JSON) and its version. Use before patch_page.',
+  description: 'Current spec of a page (minified JSON), its version (send it on every write), the blocks marked hidden (kept, not published) and whether the last build is stale. Read right before every write: the page builder may have changed the page.',
   inputSchema: { id },
 }, async ({ id: taskId }) => guard(async () => {
   const page = await store.get(taskId);
-  return page ? ok(`v${page.version} ${JSON.stringify(page.spec)}`) : fail(`page "${taskId}" not found`);
+  if (!page) return fail(`page "${taskId}" not found`);
+  const hidden = hiddenBlocks((page.spec.body ?? []) as Node[]);
+  const [last] = await store.builds(taskId);
+  const stale = last && last.specVersion !== undefined && last.specVersion !== page.version;
+  return ok(`v${page.version}${hidden.length ? ` · hidden (not published): ${hidden.map((h) => h.path).join(', ')}` : ''}`
+    + `${last ? ` · last build #${last.build}${stale ? ` from v${last.specVersion} (stale: build again before publishing)` : ''}` : ''}\n${JSON.stringify(page.spec)}`);
 }));
 
 server.registerTool('create_page', {
-  description: 'Validate and save a full page spec (replaces an existing one). Add "layout": {} for the artifact frame (tabs / grid / single).',
-  inputSchema: { id, spec: json, version },
-}, async ({ id: taskId, spec, version: v }) => guard(async () => reply(await savePage(store, taskId, spec, { expectVersion: v }))));
+  description: 'Validate and save a full page spec. New page: no version. Existing page: the version from get_page is required, and blocks marked hidden must stay hidden (unhide: true to publish them). Prefer patch_page for edits. Add "layout": {} for the artifact frame (tabs / grid / single).',
+  inputSchema: { id, spec: json, version, unhide },
+}, async ({ id: taskId, spec, version: v, unhide: u }) => guard(async () => reply(await savePage(store, taskId, spec, { expectVersion: v, requireVersion: true, unhide: u === true, note: 'mcp' }))));
 
 server.registerTool('patch_page', {
-  description: 'Edit a page with JSON Patch ops (add|replace|remove), e.g. {"op":"replace","path":"/body/1/cols/0/label","value":"Mã"} or {"op":"replace","path":"/layout/main","value":"grid"}. Validated before saving.',
+  description: 'Edit a page with JSON Patch ops (add|replace|remove) against the version you read (required: paths are positions and the page builder may move blocks), e.g. {"op":"replace","path":"/body/1/cols/0/label","value":"Mã"}; hide / show: {"op":"add","path":"/body/2/hidden","value":true} / {"op":"remove","path":"/body/2/hidden"}. Validated before saving.',
   inputSchema: {
     id,
     ops: z.array(z.object({ op: z.enum(['add', 'replace', 'remove']), path: z.string(), value: z.unknown().optional() })).min(1),
     version,
+    unhide,
   },
-}, async ({ id: taskId, ops, version: v }) => guard(async () => reply(await patchPage(store, taskId, ops, v === undefined ? {} : { expectVersion: v }))));
+}, async ({ id: taskId, ops, version: v, unhide: u }) => guard(async () => reply(await patchPage(store, taskId, ops, { expectVersion: v, requireVersion: true, unhide: u === true, note: 'mcp' }))));
 
 server.registerTool('delete_page', {
   description: 'Delete a task page from the page store.',
@@ -158,7 +168,8 @@ server.registerTool('build', {
   const r = await buildAndRecord(store, taskId);
   if (!r.ok) return fail(r.error);
   return ok(`Built ${r.files.join(', ')}${r.standalone ? ' (self-contained: publishable as one artifact with the files beside it)' : ' (hydrated: also needs out/<id>/_astro/)'}`
-    + `${r.build ? ` — kept as build #${r.build.build}${r.build.specVersion !== undefined ? ` (spec v${r.build.specVersion})` : ''}` : ''}`);
+    + `${r.build ? ` — kept as build #${r.build.build}${r.build.specVersion !== undefined ? ` (spec v${r.build.specVersion})` : ''}` : ''}`
+    + `${r.hidden ? `; ${r.hidden} hidden block(s) left out` : ''}. Publish this HTML (GET /api/pages/${taskId}/html), not an older file.`);
 });
 
 server.registerTool('page_builds', {

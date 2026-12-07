@@ -173,7 +173,7 @@ test('builds: every single-page build is stored with its spec version; identical
   let r = await (await call('POST', '/api/pages/H-1/build')).json();
   assert.equal(r.build.build, 1);
   assert.equal(r.build.specVersion, 1);
-  await call('PATCH', '/api/pages/H-1', { ops: [{ op: 'replace', path: '/title', value: 'Mới' }] });
+  await call('PATCH', '/api/pages/H-1', { ops: [{ op: 'replace', path: '/title', value: 'Mới' }], version: 1 });
   r = await (await call('POST', '/api/pages/H-1/build')).json();
   assert.equal(r.build.build, 2);
   assert.equal(r.build.specVersion, 2);
@@ -238,4 +238,83 @@ test('setup.sh: the plugin for this server (URL baked in), no token needed; odd 
   const odd = await (await api(new Request('http://x/api/setup.sh', { headers: { 'x-forwarded-host': 'a"; rm -rf ~; "' } }))).text();
   assert.ok(!odd.includes('rm -rf'));
   assert.ok(odd.includes('${MOCKKIT_URL:-http://127.0.0.1:8790}/mcp'));
+});
+
+// Two-way checks between people in the page builder and agents (API / MCP) editing the same page.
+test('two-way: an existing page is only written against the version read (428 without, 409 stale)', async () => {
+  await call('PUT', '/api/pages/TW-1', { spec });
+  let r = await call('PUT', '/api/pages/TW-1', { spec: { ...spec, title: 'agent, no version' } });
+  assert.equal(r.status, 428);
+  assert.equal((await r.json()).version, 1);
+  r = await call('PATCH', '/api/pages/TW-1', { ops: [{ op: 'replace', path: '/title', value: 'x' }] });
+  assert.equal(r.status, 428);
+  // the builder saves v2 (moves / edits); an agent still holding v1 is refused, re-reads, succeeds
+  const moved = { ...spec, body: [{ ...spec.body[0], title: 'Sửa trong builder' }] };
+  assert.equal((await call('PUT', '/api/pages/TW-1', { spec: moved, version: 1, note: 'page builder', unhide: true })).status, 200);
+  r = await call('PATCH', '/api/pages/TW-1', { ops: [{ op: 'replace', path: '/body/0/title', value: 'agent' }], version: 1 });
+  assert.equal(r.status, 409);
+  assert.equal((await r.json()).version, 2);
+  assert.equal((await call('PATCH', '/api/pages/TW-1', { ops: [{ op: 'add', path: '/summary', value: 's' }], version: 2 })).status, 200);
+  const history = (await (await call('GET', '/api/pages/TW-1/history')).json()).versions;
+  assert.equal(history.find((v: { version: number }) => v.version === 2).note, 'page builder');
+});
+
+test('two-way: blocks hidden in the builder stay hidden unless the writer says so', async () => {
+  const card = spec.body[0].children[0];
+  const withHidden = { ...spec, body: [{ ...spec.body[0], children: [{ ...card, hidden: true }, { ...card, id: 'c2', title: 'C2' }] }] };
+  await call('PUT', '/api/pages/TW-2', { spec: withHidden });
+  // an agent regenerates the whole spec from an old copy (no hidden flag) → refused, names the block
+  const regenerated = { ...spec, body: [{ ...spec.body[0], children: [card, { ...card, id: 'c2', title: 'C2' }] }] };
+  let r = await call('PUT', '/api/pages/TW-2', { spec: regenerated, version: 1 });
+  assert.equal(r.status, 409);
+  assert.match((await r.json()).unhidden[0], /body\[0\]\.children\[0\] \(Card:c\)/);
+  // a stale copy is reported as a version conflict first (re-read), not as the hidden blocks
+  r = await call('PUT', '/api/pages/TW-2', { spec: regenerated, version: 9 });
+  assert.equal(r.status, 409);
+  const stale = await r.json();
+  assert.equal(stale.unhidden, undefined);
+  assert.equal(stale.version, 1);
+  // a patch replacing the hidden block with one without the flag → refused too
+  r = await call('PATCH', '/api/pages/TW-2', { ops: [{ op: 'replace', path: '/body/0/children/0', value: card }], version: 1 });
+  assert.equal(r.status, 409);
+  // moving the hidden block (builder drag and drop) is not a loss; editing beside it is fine
+  const swapped = { ...spec, body: [{ ...spec.body[0], children: [{ ...card, id: 'c2', title: 'C2' }, { ...card, hidden: true }] }] };
+  assert.equal((await call('PUT', '/api/pages/TW-2', { spec: swapped, version: 1 })).status, 200);
+  // explicit show: a patch on …/hidden, or unhide: true
+  assert.equal((await call('PATCH', '/api/pages/TW-2', { ops: [{ op: 'remove', path: '/body/0/children/1/hidden' }], version: 2 })).status, 200);
+  assert.equal((await call('PUT', '/api/pages/TW-2', { spec: withHidden, version: 3 })).status, 200);
+  assert.equal((await call('PUT', '/api/pages/TW-2', { spec: regenerated, version: 4, unhide: true })).status, 200);
+});
+
+test('two-way: /html serves only a build of the current version (a later builder edit → 409 until rebuilt)', async () => {
+  await call('PUT', '/api/pages/TW-3', { spec: { ...spec, body: [{ ...spec.body[0], children: [{ ...spec.body[0].children[0], hidden: true }, { c: 'Prose', text: 'y' }] }] } });
+  const built = await (await call('POST', '/api/pages/TW-3/build')).json();
+  assert.equal(built.hidden, 1);
+  let r = await call('GET', '/api/pages/TW-3/html');
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('x-mockkit-version'), '1');
+  await call('PATCH', '/api/pages/TW-3', { ops: [{ op: 'replace', path: '/title', value: 'builder' }], version: 1 });
+  r = await call('GET', '/api/pages/TW-3/html');
+  assert.equal(r.status, 409);
+  assert.deepEqual((({ version, buildVersion }) => ({ version, buildVersion }))(await r.json()), { version: 2, buildVersion: 1 });
+  await call('POST', '/api/pages/TW-3/build');
+  r = await call('GET', '/api/pages/TW-3/html');
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('x-mockkit-version'), '2');
+});
+
+test('two-way over MCP: create_page / patch_page need the version; get_page shows hidden blocks and a stale build', async () => {
+  const rpc = async (name: string, args: unknown) => (await (await api(new Request('http://x/mcp', {
+    method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
+    headers: { authorization: 'Bearer secret', 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+  }))).json()).result;
+  let r = await rpc('patch_page', { id: 'TW-3', ops: [{ op: 'replace', path: '/title', value: 'm' }] });
+  assert.ok(r.isError);
+  assert.match(r.content[0].text, /^Version required/);
+  r = await rpc('patch_page', { id: 'TW-3', ops: [{ op: 'replace', path: '/title', value: 'm' }], version: 2 });
+  assert.ok(!r.isError, r.content[0].text);
+  r = await rpc('get_page', { id: 'TW-3' });
+  assert.match(r.content[0].text, /^v3 · hidden \(not published\): body\[0\]\.children\[0\] · last build #2 from v2 \(stale/);
+  r = await rpc('create_page', { id: 'TW-3', spec, version: 3 });
+  assert.match(r.content[0].text, /^Would publish hidden blocks/);
 });

@@ -165,6 +165,37 @@ export function publishedBody(nodes: Node[]): Node[] {
   });
 }
 
+/** What identifies a block when it moves: its kind and its id / title / ref / first text. */
+const signatureOf = (n: Node): string => {
+  const label = n.id ?? n.ref ?? n.title ?? n.label ?? (typeof n.text === 'string' ? n.text : Array.isArray(n.text) ? n.text[0] : '') ?? '';
+  return `${n.c}:${String(label).slice(0, 80)}`;
+};
+
+/** Blocks marked hidden (not the ones inside them): path + signature. */
+export function hiddenBlocks(nodes: Node[], parent = 'body'): { path: string; sig: string }[] {
+  return nodes.flatMap((n, i) => {
+    const path = `${parent}[${i}]`;
+    if (n.hidden === true) return [{ path, sig: signatureOf(n) }];
+    return Array.isArray(n.children) ? hiddenBlocks(n.children, `${path}.children`) : [];
+  });
+}
+
+/**
+ * Blocks hidden in `before` that `after` would publish: matched by signature, so moving a hidden block
+ * (builder drag and drop) is not a loss. A block deleted outright is not a loss either (it is not published).
+ */
+export function unhiddenBlocks(before: Node[], after: Node[]): string[] {
+  const stillHidden = hiddenBlocks(after).map((h) => h.sig);
+  const present = new Set<string>();
+  const walk = (nodes: Node[]) => nodes.forEach((n) => { present.add(signatureOf(n)); if (Array.isArray(n.children)) walk(n.children); });
+  walk(after);
+  return hiddenBlocks(before).filter((h) => {
+    const i = stillHidden.indexOf(h.sig);
+    if (i >= 0) { stillHidden.splice(i, 1); return false; }
+    return present.has(h.sig);
+  }).map((h) => `${h.path} (${h.sig})`);
+}
+
 /** Number of blocks marked hidden anywhere in the tree. */
 export function hiddenCount(nodes: Node[]): number {
   return nodes.reduce((sum, n) => sum + (n.hidden === true ? 1 : 0) + (Array.isArray(n.children) ? hiddenCount(n.children) : 0), 0);

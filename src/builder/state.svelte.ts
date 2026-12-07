@@ -19,7 +19,7 @@ export type Hover = { key: string; where: Where } | { key: 'end'; where: 'after'
 const DRAFT = 'mk-builder-draft';
 
 export function targetLabel(t: Target): string {
-  if (t.kind === 'page') return `Trang ${t.id}`;
+  if (t.kind === 'page') return `Trang ${t.id}${t.version ? ` · v${t.version}` : t.version === 0 ? ' · mới' : ''}`;
   if (t.kind === 'template') return `Template ${t.id}`;
   if (t.kind === 'lesson') return `Bài ${t.skill}/${t.slug}`;
   return 'Bản nháp (chưa lưu)';
