@@ -12,6 +12,8 @@ export type JSchema = {
   items?: JSchema;
   prefixItems?: JSchema[];
   anyOf?: JSchema[];
+  oneOf?: JSchema[];
+  const?: unknown;
   enum?: (string | number)[];
   additionalProperties?: JSchema | boolean;
   minItems?: number;
@@ -74,8 +76,10 @@ const WORDS: Record<string, string> = {
 
 /** Smallest value a schema accepts (required keys only, minItems items). */
 export function sampleOf(schema: JSchema, key = ''): unknown {
+  if (schema.const !== undefined) return schema.const;
   if (schema.enum) return schema.enum[0];
-  if (schema.anyOf) return sampleOf(schema.anyOf[0], key);
+  const union = schema.anyOf ?? schema.oneOf;
+  if (union) return sampleOf(union[0], key);
   switch (schema.type) {
     case 'string': return WORDS[key] ?? key ?? '';
     case 'integer':

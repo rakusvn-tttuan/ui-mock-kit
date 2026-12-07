@@ -30,6 +30,7 @@ import Threads from '../blocks/Threads.svelte';
 import DebugTrace from '../blocks/DebugTrace.svelte';
 import AlgoTrace from '../blocks/AlgoTrace.svelte';
 import LineChart from '../blocks/LineChart.svelte';
+import UiMock from '../blocks/UiMock.svelte';
 import StatCards from '../blocks/StatCards.svelte';
 import FilterBar from '../blocks/FilterBar.svelte';
 import DataTable from '../blocks/DataTable.svelte';
@@ -40,6 +41,6 @@ import Form from '../blocks/Form.svelte';
 export const registry: Record<BlockName, Component<any>> = {
   Grid, Section, Ticket, Part, Card,
   Prose, Callout, Dialogue, Cards, Table, Code, List, Gallery, Questions, Facts, Checklist, Diagram, Mermaid, Matrix,
-  Steps, Terminal, Quiz, Bisect, Reduce, Shell, Threads, DebugTrace, AlgoTrace, LineChart,
+  Steps, Terminal, Quiz, Bisect, Reduce, Shell, Threads, DebugTrace, AlgoTrace, LineChart, UiMock,
   StatCards, FilterBar, DataTable, DetailPanel, Form,
 };

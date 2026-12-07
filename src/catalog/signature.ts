@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { blocks, type BlockName } from './blocks.ts';
 
 type JsonSchema = {
-  type?: string | string[]; enum?: unknown[]; anyOf?: JsonSchema[]; items?: JsonSchema; description?: string;
+  type?: string | string[]; enum?: unknown[]; const?: unknown; anyOf?: JsonSchema[]; oneOf?: JsonSchema[]; items?: JsonSchema; description?: string;
   properties?: Record<string, JsonSchema>; required?: string[];
 };
 
@@ -34,15 +34,17 @@ function sig(s: JsonSchema): string {
   // A type-like description (e.g. "Block[]", "string|string[]") is a hand-written alias.
   if (s.description && (/^[\w|[\]]+$/.test(s.description) || /^\[.*\](\[\])?$/.test(s.description))) return s.description;
   if (s.enum) return s.enum.join('|');
+  if (s.const !== undefined) return String(s.const);
   if (s.anyOf) return s.anyOf.map(sig).join('|');
+  if (s.oneOf) return s.oneOf.map(sig).join(' | ');
   if (s.type === 'array') {
     const item = s.items ? sig(s.items) : 'any';
-    return item.includes('|') && !/^[{(]/.test(item) ? `(${item})[]` : `${item}[]`;
+    return item.includes(' | ') || (item.includes('|') && !/^[{(]/.test(item)) ? `(${item})[]` : `${item}[]`;
   }
   if (s.type === 'object' && s.properties) {
     const fields = Object.entries(s.properties).map(([k, v]) => {
       const opt = s.required?.includes(k) ? '' : '?';
-      const type = v.type === 'string' && !v.enum ? '' : `:${sig(v)}`;
+      const type = v.type === 'string' && !v.enum && v.const === undefined ? '' : `:${sig(v)}`;
       return `${k}${opt}${type}`;
     });
     return `{${fields.join(', ')}}`;
