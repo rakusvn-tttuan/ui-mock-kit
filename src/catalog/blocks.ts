@@ -10,6 +10,7 @@ const col = z.object({ key: z.string(), label: z.string(), format: format.option
 const text = z.union([z.string(), z.array(z.string())]).describe('string|string[]');
 const children = z.array(z.unknown()).min(1).describe('Block[]');
 const toc = z.string().optional().describe('label in the side table of contents');
+const info = text.optional().describe('string|string[]');
 const cell = z.union([
   z.string(),
   z.object({ t: z.string(), tone: tone.optional(), badge: z.boolean().optional(), mono: z.boolean().optional(), span: z.number().int().min(2).optional() }),
@@ -22,8 +23,8 @@ export const blocks = {
     props: z.object({ cols: z.number().int().min(1).max(4).optional(), children }),
   },
   Section: {
-    doc: 'Titled section (h2); id makes it linkable',
-    props: z.object({ id: z.string().optional(), toc, title: z.string(), children }),
+    doc: 'Titled section (h2); id makes it linkable; info = ⓘ popup with long guidance',
+    props: z.object({ id: z.string().optional(), toc, title: z.string(), info, children }),
   },
   Ticket: {
     doc: 'Issue card with severity stripe; anchor = ref lowercased (BUG-01 → #bug-01)',
@@ -39,9 +40,9 @@ export const blocks = {
     props: z.object({ id: z.string().optional(), label: z.string(), children }),
   },
   Card: {
-    doc: 'Collapsible card (h3 title + optional sub line), open unless open=false; works without JS; id makes it linkable',
+    doc: 'Collapsible card (h3 title + optional sub line), open unless open=false; works without JS; id makes it linkable; info = ⓘ popup with long guidance',
     props: z.object({
-      id: z.string().optional(), title: z.string(), sub: z.string().optional(), open: z.boolean().optional(), children,
+      id: z.string().optional(), title: z.string(), sub: z.string().optional(), open: z.boolean().optional(), info, children,
     }),
   },
 

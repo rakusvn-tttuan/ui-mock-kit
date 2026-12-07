@@ -2,7 +2,7 @@
 // validate → save to the page store → build. Every entry point gets the same path-style errors.
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { promisify } from 'node:util';
 import { hiddenCount, issues, layoutSchema, resolveLayout, unhiddenBlocks, type Layout, type LayoutInput, type Node } from '../src/catalog/index.ts';
@@ -120,23 +120,35 @@ export type BuildResult = { ok: true; files: string[]; standalone?: boolean } | 
 const astroBin = join(ROOT, 'node_modules', 'astro', 'bin', 'astro.mjs');
 let running: Promise<unknown> = Promise.resolve();
 
+const DIST = join(ROOT, 'dist');
+const NEXT = join(ROOT, '.dist-next');
+const OLD = join(ROOT, '.dist-old');
+
 /**
- * No id: the whole site → dist/. With an id: only that task page → out/<id>/tasks/<id>/index.html
+ * No id: the whole site → dist/, built beside it (.dist-next) and swapped in when done, so a site served from
+ * dist/ (container) never answers 404 while it rebuilds. With an id: only that task page → out/<id>/tasks/<id>/index.html
  * (dist/ untouched). A static page's folder there is self-contained (CSS inlined, images beside it),
  * ready to publish as one artifact; a hydrated page also needs out/<id>/_astro/.
  * Builds run one at a time.
  */
 export function buildPages(id?: string): Promise<BuildResult> {
   const run = running.then(async (): Promise<BuildResult> => {
-    const args = [astroBin, 'build', '--silent', ...(id ? ['--outDir', join('out', id)] : [])];
+    const args = [astroBin, 'build', '--silent', '--outDir', id ? join('out', id) : NEXT];
     const env = { ...process.env, ...(id ? { MOCKKIT_ONLY: id } : {}) };
+    if (!id) await rm(NEXT, { recursive: true, force: true });
     try {
       await promisify(execFile)(process.execPath, args, { cwd: ROOT, env, maxBuffer: 1 << 24 });
     } catch (e) {
       const err = e as { stderr?: string; stdout?: string; message: string };
       return { ok: false, error: (err.stderr || err.stdout || err.message).split('\n').slice(-15).join('\n') };
     }
-    if (!id) return { ok: true, files: ['dist/'] };
+    if (!id) {
+      await rm(OLD, { recursive: true, force: true });
+      if (existsSync(DIST)) await rename(DIST, OLD);
+      await rename(NEXT, DIST);
+      await rm(OLD, { recursive: true, force: true });
+      return { ok: true, files: ['dist/'] };
+    }
     const file = join(ROOT, 'out', id, 'tasks', id, 'index.html');
     if (!existsSync(file)) return { ok: false, error: `page "${id}" was not built (not in the page store?)` };
     const html = await readFile(file, 'utf8');

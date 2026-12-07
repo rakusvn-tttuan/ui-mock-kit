@@ -30,3 +30,5 @@ npm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+.dist-next/
+.dist-old/

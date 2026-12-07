@@ -24,3 +24,14 @@ code {
 }
 
 .muted { color: var(--c-text-muted); }
+
+/* inline badge from spec text: [[đã chốt|success]] (lib/inline.ts) */
+.mk-badge {
+  display: inline-block; padding: 0 8px; border-radius: 999px; vertical-align: baseline;
+  font: 600 0.85em / 1.6 var(--font-mono); white-space: nowrap;
+  color: var(--mk-fg, var(--c-neutral)); background: var(--mk-bg, var(--c-neutral-bg));
+}
+.mk-badge.danger { --mk-fg: var(--c-danger); --mk-bg: var(--c-danger-bg); }
+.mk-badge.warn { --mk-fg: var(--c-warn); --mk-bg: var(--c-warn-bg); }
+.mk-badge.success { --mk-fg: var(--c-success); --mk-bg: var(--c-success-bg); }
+.mk-badge.info { --mk-fg: var(--c-info); --mk-bg: var(--c-info-bg); }

@@ -1,17 +1,27 @@
 <script lang="ts">
   // <details> opens and closes without JS, so the card also works on static document pages.
+  // info: ⓘ beside the summary (outside it, so opening the popover does not fold the card).
+  import InfoTip from '../ui/InfoTip.svelte';
   import type { ContainerProps } from './types.ts';
 
-  let { id, title, sub, open = true, children }: ContainerProps<'Card'> = $props();
+  let { id, title, sub, open = true, info, children }: ContainerProps<'Card'> = $props();
 </script>
 
-<details {id} {open}>
-  <summary>
-    <h3>{title}</h3>
-    {#if sub}<span class="sub">{sub}</span>{/if}
-  </summary>
-  <div class="body">{@render children()}</div>
-</details>
+{#snippet card()}
+  <details {id} {open}>
+    <summary class:has-info={!!info}>
+      <h3>{title}</h3>
+      {#if sub}<span class="sub">{sub}</span>{/if}
+    </summary>
+    <div class="body">{@render children()}</div>
+  </details>
+{/snippet}
+
+{#if info}
+  <div class="with-info">{@render card()}<span class="tip"><InfoTip text={info} label={title} /></span></div>
+{:else}
+  {@render card()}
+{/if}
 
 <style>
   details {
@@ -33,6 +43,9 @@
   details[open] > summary::before { transform: rotate(90deg); }
   details[open] > summary { border-bottom: 1px solid var(--c-border); }
   h3 { font-size: var(--fs-lg); }
+  .with-info { position: relative; min-width: 0; }
+  .tip { position: absolute; top: var(--s-4); right: var(--s-4); }
+  summary.has-info { padding-right: calc(var(--s-5) + 2.2em); }
   .sub { font-size: var(--fs-sm); color: var(--c-text-muted); }
   .body { padding: var(--s-4) var(--s-5) var(--s-5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
   @media (max-width: 520px) { summary, .body { padding-inline: var(--s-4); } }

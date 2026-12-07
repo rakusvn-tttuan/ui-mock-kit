@@ -73,7 +73,9 @@ createServer(async (req, res) => {
   const file = join(ROOT, 'dist', path.endsWith('/') ? `${path}index.html` : path);
   try {
     await stat(file);
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
+    // HTML revalidates on every load (the site is rebuilt in place); hashed /_astro/ files never change.
+    const cache = path.startsWith('/_astro/') ? 'public, max-age=31536000, immutable' : extname(file) === '.html' ? 'no-cache' : 'public, max-age=300';
+    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': cache });
     res.end(await readFile(file));
   } catch {
     res.writeHead(404).end('not found');

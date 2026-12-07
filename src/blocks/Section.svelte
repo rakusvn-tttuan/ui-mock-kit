@@ -1,11 +1,12 @@
 <script lang="ts">
+  import InfoTip from '../ui/InfoTip.svelte';
   import type { ContainerProps } from './types.ts';
 
-  let { id, title, children }: ContainerProps<'Section'> = $props();
+  let { id, title, info, children }: ContainerProps<'Section'> = $props();
 </script>
 
 <section {id}>
-  <h2>{title}</h2>
+  <h2>{title}{#if info}{' '}<InfoTip text={info} label={title} />{/if}</h2>
   <div class="body">{@render children()}</div>
 </section>
 
