@@ -5,8 +5,8 @@ import SkillLayout from '../../../layouts/SkillLayout.astro';
 import { loadSkills, navOf, type Skill } from '../../../renderer/skills.ts';
 import { inline } from '../../../lib/inline.ts';
 
-export function getStaticPaths() {
-  const skills = loadSkills(import.meta.env.BASE_URL);
+export async function getStaticPaths() {
+  const skills = await loadSkills(import.meta.env.BASE_URL);
   return skills.map((skill) => ({ params: { skill: skill.id }, props: { skill, nav: navOf(skills) } }));
 }
 

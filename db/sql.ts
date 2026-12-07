@@ -1,6 +1,9 @@
 // PageStore over SQL, shared by SQLite (node:sqlite) and Postgres (postgres / PGlite).
 // Queries are written with $1 placeholders; `p(n, json)` adapts them per dialect.
-import { ConflictError, checkAsset, checkId, join, split, type PageDoc, type PageMeta, type PageStore, type PutOptions, type VersionMeta } from './types.ts';
+import {
+  ConflictError, SLUG, checkAsset, checkId, checkSkillFile, hashOf, join, split,
+  type BuildMeta, type PageDoc, type PageMeta, type PageStore, type PutOptions, type SkillDoc, type SkillMeta, type VersionMeta,
+} from './types.ts';
 
 export type Dialect = 'sqlite' | 'postgres';
 
@@ -55,10 +58,50 @@ CREATE TABLE IF NOT EXISTS mk_settings (
   key        text    PRIMARY KEY,
   value      ${json} NOT NULL,
   updated_at ${time} NOT NULL
+);
+CREATE TABLE IF NOT EXISTS mk_page_builds (
+  page_id      text    NOT NULL,
+  build        integer NOT NULL,
+  spec_version integer,
+  spec         ${json} NOT NULL,
+  html         text    NOT NULL,
+  hash         text    NOT NULL,
+  size         integer NOT NULL,
+  note         text,
+  created_at   ${time} NOT NULL,
+  PRIMARY KEY (page_id, build)
+);
+CREATE TABLE IF NOT EXISTS mk_skills (
+  id         text    PRIMARY KEY,
+  title      text    NOT NULL,
+  manifest   ${json} NOT NULL,
+  story      text,
+  version    integer NOT NULL,
+  updated_at ${time} NOT NULL
+);
+CREATE TABLE IF NOT EXISTS mk_skill_lessons (
+  skill_id   text    NOT NULL,
+  slug       text    NOT NULL,
+  position   integer NOT NULL,
+  spec       ${json} NOT NULL,
+  PRIMARY KEY (skill_id, slug)
+);
+CREATE TABLE IF NOT EXISTS mk_skill_files (
+  skill_id   text    NOT NULL,
+  file       text    NOT NULL,
+  bytes      ${dialect === 'postgres' ? 'bytea' : 'BLOB'} NOT NULL,
+  size       integer NOT NULL,
+  updated_at ${time} NOT NULL,
+  PRIMARY KEY (skill_id, file)
 );`;
 }
 
+/** Tables in dependency-free order (used by the SQL dump). */
+export const TABLES = ['mk_pages', 'mk_page_data', 'mk_page_versions', 'mk_page_assets', 'mk_settings', 'mk_page_builds', 'mk_skills', 'mk_skill_lessons', 'mk_skill_files'] as const;
+
 type PageRow = { id: string; title: string; settings: unknown; spec: unknown; version: number; updated_at: unknown };
+type BuildRow = { page_id: string; build: number; spec_version: number | null; hash: string; size: number; note: string | null; created_at: unknown };
+type SkillRow = { id: string; title: string; manifest: unknown; story: string | null; version: number; updated_at: unknown };
 
 export function createSqlStore(sql: Sql): PageStore {
   const pg = sql.dialect === 'postgres';
@@ -68,6 +111,11 @@ export function createSqlStore(sql: Sql): PageStore {
   const dec = (v: unknown) => (pg ? v : JSON.parse(String(v)));
   const time = (v: unknown) => (v instanceof Date ? v.toISOString() : String(v));
   const meta = (r: PageRow): PageMeta => ({ id: r.id, title: r.title, version: Number(r.version), updatedAt: time(r.updated_at) });
+  const buildMeta = (r: BuildRow): BuildMeta => ({
+    id: r.page_id, build: Number(r.build), ...(r.spec_version != null ? { specVersion: Number(r.spec_version) } : {}),
+    hash: r.hash, size: Number(r.size), createdAt: time(r.created_at), ...(r.note ? { note: r.note } : {}),
+  });
+  const skillMeta = (r: SkillRow, lessons: number): SkillMeta => ({ id: r.id, title: r.title, version: Number(r.version), updatedAt: time(r.updated_at), lessons });
 
   async function load(q: Sql, id: string) {
     const [page] = await q.query<PageRow>(`SELECT * FROM mk_pages WHERE id = ${p(1)}`, [id]);
@@ -121,6 +169,7 @@ export function createSqlStore(sql: Sql): PageStore {
       await q.query(`DELETE FROM mk_page_data WHERE page_id = ${p(1)}`, [id]);
       await q.query(`DELETE FROM mk_page_versions WHERE page_id = ${p(1)}`, [id]);
       await q.query(`DELETE FROM mk_page_assets WHERE page_id = ${p(1)}`, [id]);
+      await q.query(`DELETE FROM mk_page_builds WHERE page_id = ${p(1)}`, [id]);
       return (await q.query(`DELETE FROM mk_pages WHERE id = ${p(1)} RETURNING id`, [id])).length > 0;
     }),
 
@@ -171,6 +220,106 @@ export function createSqlStore(sql: Sql): PageStore {
         : await sql.query<{ page_id: string; file: string; size: number }>(
           `SELECT page_id, file, size FROM mk_page_assets WHERE page_id = ${p(1)} ORDER BY file`, [checkId(id)]);
       return rows.map((r) => ({ id: r.page_id, file: r.file, size: Number(r.size) }));
+    },
+
+    putBuild: (id, b) => sql.tx(async (q) => {
+      checkId(id);
+      const hash = await hashOf(b.html);
+      const [last] = await q.query<BuildRow>(
+        `SELECT page_id, build, spec_version, hash, size, note, created_at FROM mk_page_builds WHERE page_id = ${p(1)} ORDER BY build DESC LIMIT 1`, [id]);
+      if (last && last.hash === hash) return buildMeta(last);
+      const build = last ? Number(last.build) + 1 : 1;
+      const now = new Date().toISOString();
+      const size = Buffer.byteLength(b.html);
+      await q.query(
+        `INSERT INTO mk_page_builds (page_id, build, spec_version, spec, html, hash, size, note, created_at)
+         VALUES (${p(1)}, ${p(2)}, ${p(3)}, ${p(4, true)}, ${p(5)}, ${p(6)}, ${p(7)}, ${p(8)}, ${p(9)})`,
+        [id, build, b.specVersion ?? null, JSON.stringify(b.spec), b.html, hash, size, b.note ?? null, now]);
+      return buildMeta({ page_id: id, build, spec_version: b.specVersion ?? null, hash, size, note: b.note ?? null, created_at: now });
+    }),
+
+    async builds(id) {
+      const rows = await sql.query<BuildRow>(
+        `SELECT page_id, build, spec_version, hash, size, note, created_at FROM mk_page_builds WHERE page_id = ${p(1)} ORDER BY build DESC`, [checkId(id)]);
+      return rows.map(buildMeta);
+    },
+
+    async getBuild(id, build) {
+      const [row] = await sql.query<BuildRow & { spec: unknown; html: string }>(
+        `SELECT * FROM mk_page_builds WHERE page_id = ${p(1)} AND build = ${p(2)}`, [checkId(id), build]);
+      return row ? { ...buildMeta(row), html: row.html, spec: dec(row.spec) as PageDoc } : null;
+    },
+
+    async listSkills() {
+      const rows = await sql.query<SkillRow & { lessons: number }>(
+        `SELECT s.id, s.title, s.version, s.updated_at, (SELECT COUNT(*) FROM mk_skill_lessons l WHERE l.skill_id = s.id) AS lessons
+         FROM mk_skills s ORDER BY s.id`);
+      return rows.map((r) => skillMeta(r, Number(r.lessons)));
+    },
+
+    async getSkill(id) {
+      const [row] = await sql.query<SkillRow>(`SELECT * FROM mk_skills WHERE id = ${p(1)}`, [checkId(id)]);
+      if (!row) return null;
+      const lessons = await sql.query<{ slug: string; spec: unknown }>(
+        `SELECT slug, spec FROM mk_skill_lessons WHERE skill_id = ${p(1)} ORDER BY position`, [id]);
+      const skill: SkillDoc = {
+        manifest: dec(row.manifest) as PageDoc,
+        lessons: Object.fromEntries(lessons.map((l) => [l.slug, dec(l.spec) as PageDoc])),
+        ...(row.story ? { story: row.story } : {}),
+      };
+      return { ...skillMeta(row, lessons.length), skill };
+    },
+
+    putSkill: (id, skill, opts: PutOptions = {}) => sql.tx(async (q) => {
+      checkId(id);
+      const slugs = Object.keys(skill.lessons);
+      for (const slug of slugs) if (!SLUG.test(slug)) throw new Error(`invalid lesson slug "${slug}"`);
+      const [cur] = await q.query<{ version: number }>(`SELECT version FROM mk_skills WHERE id = ${p(1)}`, [id]);
+      const current = cur ? Number(cur.version) : 0;
+      if (opts.expectVersion !== undefined && opts.expectVersion !== current) throw new ConflictError(id, current, 'skill');
+      const version = current + 1;
+      const now = new Date().toISOString();
+      const title = String(skill.manifest.title ?? '');
+      const args = [id, title, JSON.stringify(skill.manifest), skill.story ?? null, version, now];
+      if (cur) {
+        await q.query(`UPDATE mk_skills SET title = ${p(2)}, manifest = ${p(3, true)}, story = ${p(4)}, version = ${p(5)}, updated_at = ${p(6)} WHERE id = ${p(1)}`, args);
+      } else {
+        await q.query(`INSERT INTO mk_skills (id, title, manifest, story, version, updated_at) VALUES (${p(1)}, ${p(2)}, ${p(3, true)}, ${p(4)}, ${p(5)}, ${p(6)})`, args);
+      }
+      await q.query(`DELETE FROM mk_skill_lessons WHERE skill_id = ${p(1)}`, [id]);
+      for (const [i, slug] of slugs.entries()) {
+        await q.query(`INSERT INTO mk_skill_lessons (skill_id, slug, position, spec) VALUES (${p(1)}, ${p(2)}, ${p(3)}, ${p(4, true)})`,
+          [id, slug, i, JSON.stringify(skill.lessons[slug])]);
+      }
+      return { id, title, version, updatedAt: now, lessons: slugs.length };
+    }),
+
+    removeSkill: (id) => sql.tx(async (q) => {
+      checkId(id);
+      await q.query(`DELETE FROM mk_skill_lessons WHERE skill_id = ${p(1)}`, [id]);
+      await q.query(`DELETE FROM mk_skill_files WHERE skill_id = ${p(1)}`, [id]);
+      return (await q.query(`DELETE FROM mk_skills WHERE id = ${p(1)} RETURNING id`, [id])).length > 0;
+    }),
+
+    async putSkillFile(id, file, bytes) {
+      await sql.query(
+        `INSERT INTO mk_skill_files (skill_id, file, bytes, size, updated_at) VALUES (${p(1)}, ${p(2)}, ${p(3)}, ${p(4)}, ${p(5)})
+         ON CONFLICT (skill_id, file) DO UPDATE SET bytes = excluded.bytes, size = excluded.size, updated_at = excluded.updated_at`,
+        [checkId(id), checkSkillFile(file), bytes, bytes.length, new Date().toISOString()]);
+    },
+
+    async getSkillFile(id, file) {
+      const [row] = await sql.query<{ bytes: Uint8Array }>(
+        `SELECT bytes FROM mk_skill_files WHERE skill_id = ${p(1)} AND file = ${p(2)}`, [checkId(id), checkSkillFile(file)]);
+      return row ? new Uint8Array(row.bytes) : null;
+    },
+
+    async skillFiles(id) {
+      const rows = id === undefined
+        ? await sql.query<{ skill_id: string; file: string; size: number }>('SELECT skill_id, file, size FROM mk_skill_files ORDER BY skill_id, file')
+        : await sql.query<{ skill_id: string; file: string; size: number }>(
+          `SELECT skill_id, file, size FROM mk_skill_files WHERE skill_id = ${p(1)} ORDER BY file`, [checkId(id)]);
+      return rows.map((r) => ({ id: r.skill_id, file: r.file, size: Number(r.size) }));
     },
 
     close: () => sql.close(),

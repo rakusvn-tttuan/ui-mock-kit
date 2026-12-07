@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "mock-kit": {
+      "type": "http",
+      "url": "${MOCKKIT_URL:-http://127.0.0.1:8790}/mcp",
+      "headers": { "Authorization": "Bearer ${MOCKKIT_API_TOKEN:-}" }
+    }
+  }
+}

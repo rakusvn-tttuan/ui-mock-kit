@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PGlite, type Transaction } from '@electric-sql/pglite';
-import { ConflictError, createSqlStore, type PageStore, type Sql } from './index.ts';
+import { ConflictError, createSqlStore, dumpSql, type PageStore, type Sql } from './index.ts';
 import { createFileStore } from './file.ts';
 import { openSqlite, positional } from './sqlite.ts';
 import { KEEP_VERSIONS } from './sql.ts';
@@ -95,6 +95,53 @@ for (const [name, open] of drivers) {
       assert.deepEqual(await store.assets(), []);
     });
 
+    test('skills: put → get (lesson order, story), list, lock, files, remove', async () => {
+      const manifest = { title: 'Khoá', tracks: [{ title: 'T', lessons: [{ id: '1.2', title: 'b' }, { id: '1.1', title: 'a' }] }] };
+      const lesson = (t: string) => ({ title: t, body: [{ c: 'Prose', text: t }] });
+      const meta = await store.putSkill('k1', { manifest, lessons: { '1-2': lesson('b'), '1-1': lesson('a') }, story: '# S' });
+      assert.equal(meta.lessons, 2);
+      const got = (await store.getSkill('k1'))!;
+      assert.deepEqual(got.skill.manifest, manifest);
+      assert.deepEqual(Object.keys(got.skill.lessons), ['1-2', '1-1']); // manifest (learning) order
+      assert.equal(got.skill.story, '# S');
+      assert.deepEqual((await store.listSkills()).map((x) => [x.id, x.title, x.lessons]), [['k1', 'Khoá', 2]]);
+      await assert.rejects(store.putSkill('k1', got.skill, { expectVersion: got.version - 1 }), ConflictError);
+      if (name === 'file') await new Promise((r) => setTimeout(r, 20));
+      await store.putSkill('k1', { manifest, lessons: { '1-1': lesson('a2') } }, { expectVersion: got.version });
+      const again = (await store.getSkill('k1'))!;
+      assert.deepEqual(Object.keys(again.skill.lessons), ['1-1']); // replaced as a whole
+      assert.equal(again.skill.story, undefined);
+      await assert.rejects(store.putSkill('k1', { manifest, lessons: { '../x': lesson('x') } }), /invalid lesson slug/);
+      const html = new TextEncoder().encode('<html></html>');
+      await store.putSkillFile('k1', 'app.html', html);
+      assert.deepEqual(await store.getSkillFile('k1', 'app.html'), html);
+      assert.deepEqual(await store.skillFiles(), [{ id: 'k1', file: 'app.html', size: html.length }]);
+      await assert.rejects(store.putSkillFile('k1', 'x.exe', html), /invalid skill file/);
+      assert.equal(await store.removeSkill('k1'), true);
+      assert.equal(await store.getSkill('k1'), null);
+      assert.deepEqual(await store.skillFiles(), []);
+      assert.equal(await store.removeSkill('k1'), false);
+    });
+
+    test('builds: numbered per page, newest first, same HTML not stored twice, removed with the page', async () => {
+      await store.put('BLD', spec);
+      const b1 = await store.putBuild('BLD', { html: '<p>1</p>', spec, specVersion: 1, note: 'first' });
+      assert.equal(b1.build, 1);
+      assert.equal((await store.putBuild('BLD', { html: '<p>1</p>', spec })).build, 1);
+      const b2 = await store.putBuild('BLD', { html: '<p>2</p>', spec: { ...spec, title: 'hai' } });
+      assert.equal(b2.build, 2);
+      assert.deepEqual((await store.builds('BLD')).map((b) => b.build), [2, 1]);
+      const got = (await store.getBuild('BLD', 1))!;
+      assert.equal(got.html, '<p>1</p>');
+      assert.equal(got.specVersion, 1);
+      assert.equal(got.note, 'first');
+      assert.deepEqual(got.spec, spec);
+      assert.equal((await store.getBuild('BLD', 2))!.spec.title, 'hai');
+      assert.equal(await store.getBuild('BLD', 9), null);
+      await store.remove('BLD');
+      assert.deepEqual(await store.builds('BLD'), []);
+    });
+
     if (name !== 'file') {
       test('history keeps full specs, newest first, pruned to KEEP_VERSIONS', async () => {
         for (let i = 1; i <= KEEP_VERSIONS + 2; i++) await store.put('H', { ...spec, title: `v${i}` }, { note: i === 1 ? 'first' : undefined });
@@ -121,4 +168,32 @@ test('file driver writes readable JSON to tasks/<id>.json', async () => {
 
 test('sqlite placeholders: ?n becomes ? with params in order of use', () => {
   assert.deepEqual(positional('a = ?2 AND b = ?1 OR c = ?2', ['x', 'y']), ['a = ? AND b = ? OR c = ?', ['y', 'x', 'y']]);
+});
+
+test('SQL dump of any store loads into Postgres, twice (idempotent), with the same pages and skills', async () => {
+  const src = createFileStore(await mkdtemp(join(temp, 'd-')));
+  await src.put('D-1', { ...spec, title: "O'Brien — \\x" });
+  await src.putAsset('D-1', 'a.png', new Uint8Array([0, 1, 2, 255]));
+  await src.setSetting('layout', { main: 'tabs' });
+  const manifest = { title: 'K', tracks: [{ title: 'T', lessons: [{ id: '0.1', title: 'a' }] }] };
+  await src.putSkill('k', { manifest, lessons: { '0-1': { title: 'a', body: [{ c: 'Prose', text: 'x' }] } }, story: "it's" });
+  await src.putSkillFile('k', 'app.html', new TextEncoder().encode('<p>'));
+  let text = '';
+  for await (const chunk of dumpSql(src, { source: 'test' })) text += chunk;
+
+  const db = new PGlite();
+  await db.exec(text);
+  await db.exec(text);
+  const dst = createSqlStore(pglite(db));
+  const page = (await dst.get('D-1'))!;
+  assert.deepEqual(page.spec, (await src.get('D-1'))!.spec);
+  assert.equal(page.version, 2);
+  assert.deepEqual((await dst.history('D-1')).map((v) => v.version), [2, 1]);
+  assert.deepEqual(await dst.getAsset('D-1', 'a.png'), new Uint8Array([0, 1, 2, 255]));
+  assert.deepEqual(await dst.settings(), { layout: { main: 'tabs' } });
+  const skill = (await dst.getSkill('k'))!;
+  assert.deepEqual(skill.skill, (await src.getSkill('k'))!.skill);
+  assert.equal(skill.version, 2);
+  assert.equal(new TextDecoder().decode((await dst.getSkillFile('k', 'app.html'))!), '<p>');
+  await db.close();
 });

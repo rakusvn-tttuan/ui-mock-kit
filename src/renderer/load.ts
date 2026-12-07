@@ -1,7 +1,10 @@
 // Build-time loader: task pages come from the page store (tasks/*.json, SQLite or Postgres — see db/index.ts),
 // templates from templates/*.json. Every spec is validated against the catalog and its mock data resolved.
 // An invalid spec fails the build with the same short errors the MCP server returns.
-import { applyCardDefaults, resolveLayout, tabsOf, tocOf, usesInteractive, validatePage, type Layout, type LayoutInput, type PageSpec, type TocEntry } from '../catalog/index.ts';
+import {
+  applyCardDefaults, publishedBody, resolveLayout, tabsOf, tocOf, usesInteractive, validatePage,
+  type Layout, type LayoutInput, type PageSpec, type TocEntry,
+} from '../catalog/index.ts';
 import { openStore, storeConfig } from '../../db/index.ts';
 import type { Row } from '../stores/source.ts';
 
@@ -23,15 +26,28 @@ export type Task = {
   /** Artifact frame settings, resolved (defaults < stored "layout" setting < page.layout); absent = classic page. */
   layout?: Layout;
   tabs: { id: string; label: string }[];
+  /** Store version the page was built from (SQL stores; the file driver's glob has none). */
+  version?: number;
+  /** JSON embedded in the built HTML (<script id="mk-spec">): the published spec + id/version, so the page
+   *  builder can reopen a built page (and fetch the full spec, hidden blocks included, from the store). */
+  embed: string;
 };
+
+/** `MOCKKIT_SHOW_HIDDEN=1` builds blocks marked hidden too (internal review build). */
+const showHidden = () => process.env.MOCKKIT_SHOW_HIDDEN === '1';
+
+/** JSON safe inside <script>: no "</script", no U+2028/9 surprises. */
+const UNSAFE = new RegExp(`[<${String.fromCharCode(0x2028, 0x2029)}]`, "g");
+export const embedJson = (value: unknown) =>
+  JSON.stringify(value).replace(UNSAFE, (c) => `${String.fromCharCode(92)}u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 
 /** `MOCKKIT_ONLY=<id>` builds just that task page (scripts/page.ts build <id>). */
 export const only = (): string | undefined => process.env.MOCKKIT_ONLY || undefined;
 
-type Loaded = { entries: [string, unknown][]; defaults?: LayoutInput };
+type Loaded = { entries: [string, unknown, number?][]; defaults?: LayoutInput };
 
 async function entriesOf(kind: Kind): Promise<Loaded> {
-  const files = (): [string, unknown][] => Object.entries(specs[kind]).map(([file, spec]) => [file.split('/').pop()!.replace(/\.json$/, ''), spec]);
+  const files = (): [string, unknown, number?][] => Object.entries(specs[kind]).map(([file, spec]) => [file.split('/').pop()!.replace(/\.json$/, ''), spec]);
   // Templates are kit files; tasks live in the store.
   if (kind !== 'tasks') return { entries: files() };
   const config = storeConfig();
@@ -42,7 +58,7 @@ async function entriesOf(kind: Kind): Promise<Loaded> {
     if (config.driver === 'file') return { entries: files(), defaults };
     const list = (await store.list()).filter((m) => !only() || m.id === only());
     const pages = await Promise.all(list.map((m) => store.get(m.id)));
-    return { entries: pages.flatMap((p) => (p ? [[p.id, p.spec] as [string, unknown]] : [])), defaults };
+    return { entries: pages.flatMap((p) => (p ? [[p.id, p.spec, p.version] as [string, unknown, number]] : [])), defaults };
   } finally {
     await store.close();
   }
@@ -52,17 +68,22 @@ export async function loadPages(kind: Kind): Promise<Task[]> {
   const { entries, defaults } = await entriesOf(kind);
   return entries
     .filter(([id]) => !only() || (kind === 'tasks' && id === only()))
-    .map(([id, spec]) => {
+    .map(([id, spec, version]) => {
       const result = validatePage(spec);
       if (!result.ok) throw new Error(`${kind}/${id}.json invalid:\n  ${result.errors.join('\n  ')}`);
       const data = resolvePageData(`${kind}/${id}`, result.page.data);
       const isApp = Object.keys(data).length > 0;
       const layout = result.page.layout ? resolveLayout(defaults, result.page.layout) : undefined;
-      const page = layout ? { ...result.page, body: applyCardDefaults(result.page.body, layout) } : result.page;
+      const published = showHidden() ? result.page.body : publishedBody(result.page.body);
+      const page = { ...result.page, body: layout ? applyCardDefaults(published, layout) : published };
+      // Embedded for the builder: the spec as written (no zod / card defaults) minus hidden blocks.
+      const authored = spec as Record<string, unknown>;
+      const body = showHidden() ? authored.body : publishedBody(authored.body as PageSpec['body']);
+      const embed = embedJson({ kind, id, ...(version !== undefined ? { version } : {}), spec: { ...authored, body } });
       return {
         kind, id, page, data, toc: tocOf(page), isApp,
         hydrate: isApp || usesInteractive(page.body),
-        layout, tabs: layout ? tabsOf(layout, page.body) : [],
+        layout, tabs: layout ? tabsOf(layout, page.body) : [], version, embed,
       };
     }).sort((a, b) => a.id.localeCompare(b.id));
 }

@@ -59,7 +59,9 @@ function validateNode(node: unknown, path: string, sources: Set<string>, errors:
     errors.push(`${path}.c: must be one of ${blockNames.join('|')}`);
     return;
   }
-  const { c: _, ...props } = node as Node;
+  // `hidden` is accepted on every block: kept in the spec, left out of the built page (see publishedBody).
+  const { c: _, hidden, ...props } = node as Node;
+  if (hidden !== undefined && typeof hidden !== 'boolean') errors.push(`${path}.hidden: must be true or false`);
   const parsed = blocks[c as BlockName].props.strict().safeParse(props);
   if (!parsed.success) return void errors.push(...issues(parsed.error, path));
 
@@ -150,6 +152,22 @@ const crossChecks: Partial<Record<BlockName, (props: any) => string[]>> = {
 function duplicateIds(items: { id: string }[]): string[] {
   const seen = new Set<string>();
   return items.flatMap((it, i) => (seen.has(it.id) ? [`items[${i}].id: duplicate "${it.id}"`] : (seen.add(it.id), [])));
+}
+
+/**
+ * The tree as published: blocks marked `"hidden": true` (drafts, internal notes) are dropped with their
+ * children; the flag itself is removed from the rest. The spec keeps them, so they can be shown again.
+ */
+export function publishedBody(nodes: Node[]): Node[] {
+  return nodes.filter((n) => n.hidden !== true).map((n) => {
+    const { hidden: _, ...rest } = n;
+    return (Array.isArray(n.children) ? { ...rest, children: publishedBody(n.children) } : rest) as Node;
+  });
+}
+
+/** Number of blocks marked hidden anywhere in the tree. */
+export function hiddenCount(nodes: Node[]): number {
+  return nodes.reduce((sum, n) => sum + (n.hidden === true ? 1 : 0) + (Array.isArray(n.children) ? hiddenCount(n.children) : 0), 0);
 }
 
 /** True when any block of the tree needs JS (data-bound pages hydrate anyway). */

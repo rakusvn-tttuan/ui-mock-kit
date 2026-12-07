@@ -1,11 +1,13 @@
-// Build-time loader for skills/*.json: validated manifests plus what the skill pages need.
-// A lesson is a page spec (skills/<skill>/<slug>.json, rendered with the catalog) or a route of the
+// Build-time loader for skills: validated manifests plus what the skill pages need, from the page store
+// (PAGE_STORE=file: skills/*.json + skills/<skill>/<slug>.json via the glob, so the dev server reloads;
+// sqlite / postgres: the mk_skills tables). A lesson is a page spec rendered with the catalog or a route of the
 // skill's prebuilt app. Invalid manifests or lesson specs fail the build with the same short errors as `npm run check`.
 import {
-  lessonSlug, lessonsOf, tocOf, usesInteractive, validatePage, validateSkill,
+  lessonSlug, lessonsOf, publishedBody, tocOf, usesInteractive, validatePage, validateSkill,
   type LessonSpec, type PageSpec, type SkillSpec, type TocEntry,
 } from '../catalog/index.ts';
 import { only, resolvePageData } from './load.ts';
+import { openStore, storeConfig } from '../../db/index.ts';
 import type { Row } from '../stores/source.ts';
 
 const manifests = import.meta.glob<unknown>('/skills/*.json', { eager: true, import: 'default' });
@@ -41,26 +43,55 @@ export type SkillNav = {
   tracks: { title: string; lessons: { id: string; title: string; href: string; ready: boolean; deps: string[] }[] }[];
 };
 
-function loadPage(skill: string, slug: string): LessonPage | undefined {
-  const json = pages[`/skills/${skill}/${slug}.json`];
+type Source = { manifests: [string, unknown][]; lesson(skill: string, slug: string): unknown };
+
+/** Manifests and lesson specs: repo files (glob) for the file driver, else one read of the store per build. */
+let source: Promise<Source> | undefined;
+function sourceOf(): Promise<Source> {
+  source ??= (async () => {
+    const config = storeConfig();
+    if (config.driver === 'file') {
+      return {
+        manifests: Object.entries(manifests).map(([file, json]) => [file.split('/').pop()!.replace(/\.json$/, ''), json]),
+        lesson: (skill, slug) => pages[`/skills/${skill}/${slug}.json`],
+      };
+    }
+    const store = await openStore(config);
+    try {
+      const all = (await Promise.all((await store.listSkills()).map((m) => store.getSkill(m.id)))).flatMap((s) => (s ? [s] : []));
+      const byId = new Map(all.map((s) => [s.id, s.skill]));
+      return {
+        manifests: all.map((s) => [s.id, s.skill.manifest]),
+        lesson: (skill, slug) => byId.get(skill)?.lessons[slug],
+      };
+    } finally {
+      await store.close();
+    }
+  })();
+  return source;
+}
+
+function loadPage(src: Source, skill: string, slug: string): LessonPage | undefined {
+  const json = src.lesson(skill, slug);
   if (json === undefined) return undefined;
   const result = validatePage(json);
   if (!result.ok) throw new Error(`skills/${skill}/${slug}.json invalid:\n  ${result.errors.join('\n  ')}`);
   const data = resolvePageData(`skills/${skill}/${slug}`, result.page.data);
-  return { spec: result.page, data, toc: tocOf(result.page), hydrate: Object.keys(data).length > 0 || usesInteractive(result.page.body) };
+  const spec = process.env.MOCKKIT_SHOW_HIDDEN === '1' ? result.page : { ...result.page, body: publishedBody(result.page.body) };
+  return { spec, data, toc: tocOf(spec), hydrate: Object.keys(data).length > 0 || usesInteractive(spec.body) };
 }
 
-export function loadSkills(base: string): Skill[] {
+export async function loadSkills(base: string): Promise<Skill[]> {
   if (only()) return []; // single-page build (MCP / scripts/page.ts build <id>)
-  return Object.entries(manifests).map(([file, json]) => {
-    const id = file.split('/').pop()!.replace(/\.json$/, '');
+  const src = await sourceOf();
+  return src.manifests.map(([id, json]) => {
     const result = validateSkill(json);
     if (!result.ok) throw new Error(`skills/${id}.json invalid:\n  ${result.errors.join('\n  ')}`);
     const spec = result.skill;
     const href = `${base}skills/${id}/`;
     const lessons = lessonsOf(spec).map((l) => {
       const slug = lessonSlug(l.id);
-      const page = loadPage(id, slug);
+      const page = loadPage(src, id, slug);
       return {
         ...l,
         // A lesson without a page spec or app shows as "Sắp có"; `npm run check` reports it.

@@ -6,7 +6,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { promisify } from 'node:util';
 import { issues, layoutSchema, resolveLayout, type Layout, type LayoutInput } from '../src/catalog/index.ts';
-import { ASSET, ConflictError, type PageDoc, type PageMeta, type PageStore, type PutOptions } from '../db/index.ts';
+import { ASSET, ConflictError, type BuildMeta, type PageDoc, type PageMeta, type PageStore, type PutOptions } from '../db/index.ts';
 import { applyPatch, type PatchOp } from './patch.ts';
 import { ROOT, TASKS, checkTask } from './repo.ts';
 
@@ -104,6 +104,30 @@ export function buildPages(id?: string): Promise<BuildResult> {
   });
   running = run.catch(() => {});
   return run;
+}
+
+export type RecordedBuild = BuildResult & { build?: BuildMeta };
+
+/**
+ * Build one page and keep the result in the store (mk_page_builds / data/builds): the HTML and the spec it
+ * came from, numbered per page. Rebuilding unchanged HTML reuses the latest build number.
+ * `build` is injectable (tests); defaults to the Astro build.
+ */
+export async function buildAndRecord(store: PageStore, id: string, opts: { note?: string; build?: (id?: string) => Promise<BuildResult>; html?: (id: string) => Promise<string> } = {}): Promise<RecordedBuild> {
+  const page = await store.get(id);
+  if (!page) return { ok: false, error: `page "${id}" not found` };
+  const r = await (opts.build ?? buildPages)(id);
+  if (!r.ok) return r;
+  const html = await (opts.html ?? ((i: string) => readFile(join(ROOT, 'out', i, 'tasks', i, 'index.html'), 'utf8')))(id);
+  const build = await store.putBuild(id, { html, spec: page.spec, specVersion: store.driver === 'file' ? undefined : page.version, note: opts.note });
+  return { ...r, build };
+}
+
+/** Save the spec of an old build as the page's next version. */
+export async function restoreBuild(store: PageStore, id: string, build: number): Promise<SaveResult> {
+  const b = await store.getBuild(id, build);
+  if (!b) return { ok: false, errors: [`page "${id}" has no build ${build}`] };
+  return savePage(store, id, b.spec, { note: `restore build #${build}` });
 }
 
 /**

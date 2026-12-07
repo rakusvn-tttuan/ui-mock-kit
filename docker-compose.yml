@@ -3,6 +3,7 @@
 #   PAGE_STORE=postgres DOCKER_DATABASE_URL=postgres://mockkit:mockkit@postgres:5432/mockkit \
 #     docker compose --profile postgres up --build -d                   Postgres service below
 # Agents: curl -H "Authorization: Bearer $MOCKKIT_API_TOKEN" http://127.0.0.1:8790/api/pages
+# Claude Code: curl -fsSL http://127.0.0.1:8790/api/setup.sh | sh   (MCP at /mcp; docs/container.md)
 services:
   mock-kit:
     build:
@@ -18,6 +19,8 @@ services:
       MOCKKIT_API_TOKEN: ${MOCKKIT_API_TOKEN:?set MOCKKIT_API_TOKEN (the API listens on 0.0.0.0 inside the container)}
       PREVIEW_PASSWORD: ${PREVIEW_PASSWORD:-dev}
       MOCKKIT_DEPLOY_HOOK: ${MOCKKIT_DEPLOY_HOOK:-}
+      PG_TRANSPORT: ${PG_TRANSPORT:-tcp}   # websocket = Neon over 443 when the network blocks 5432
+      NODE_EXTRA_CA_CERTS: /run/secrets/ca   # proxy CA at runtime too (TLS to Neon, the deploy hook)
     ports:
       - "127.0.0.1:${MOCKKIT_API_PORT:-8790}:8790"
       - "127.0.0.1:${MOCKKIT_SITE_PORT:-8787}:8787"
@@ -25,6 +28,7 @@ services:
       - data:/app/data
       - pglite:/app/.pglite
       - assets:/app/public/tasks
+    secrets: [ca]
     restart: unless-stopped
 
   postgres:
@@ -41,8 +45,8 @@ services:
       interval: 5s
       retries: 10
 
-# CA of a TLS-inspecting proxy for npm ci during the build; without NODE_EXTRA_CA_CERTS a non-certificate
-# file is passed and ignored.
+# CA of a TLS-inspecting proxy, for npm ci during the build and outgoing TLS at runtime; without
+# NODE_EXTRA_CA_CERTS a non-certificate file is passed and ignored.
 secrets:
   ca:
     file: ${NODE_EXTRA_CA_CERTS:-./package.json}

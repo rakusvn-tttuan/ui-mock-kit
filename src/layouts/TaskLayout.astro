@@ -16,8 +16,10 @@ interface Props {
   toc?: TocEntry[];
   /** Page behaviors to ship (Enhance.astro); undefined = all. */
   enhance?: { copy: boolean; mermaid: boolean };
+  /** Spec JSON for the page builder (already escaped for <script>), see renderer/load.ts embed. */
+  embed?: string;
 }
-const { title, id, summary, eyebrow, meta = [], toc = [], enhance } = Astro.props;
+const { title, id, summary, eyebrow, meta = [], toc = [], enhance, embed } = Astro.props;
 ---
 <!doctype html>
 <html lang="vi">
@@ -61,6 +63,7 @@ const { title, id, summary, eyebrow, meta = [], toc = [], enhance } = Astro.prop
 
     <Zoom />
     <Enhance {...enhance} />
+    {embed && <script is:inline type="application/json" id="mk-spec" set:html={embed} />}
   </body>
 </html>
 

@@ -104,6 +104,9 @@ agent ──HTTP──▶ API (Docker / npm run api) ──▶ Neon: trang, vers
 3. Vercel → **Settings → Git → Deploy Hooks**: tạo hook cho nhánh `main`, chép URL.
 4. Máy chạy API (Docker hoặc `npm run api`): `PAGE_STORE=postgres`, `DATABASE_URL=<URL Neon>`,
    `MOCKKIT_DEPLOY_HOOK=<URL hook>`, `MOCKKIT_API_TOKEN=…`. Với Docker: `DOCKER_DATABASE_URL=<URL Neon>`.
+   Mạng chặn cổng 5432 (proxy công ty): thêm `PG_TRANSPORT=websocket` để nói chuyện với Neon qua WebSocket cổng 443
+   (`@neondatabase/serverless`). Proxy kiểm tra TLS thì đặt `NODE_EXTRA_CA_CERTS`; compose đưa CA đó vào container
+   cả lúc chạy. Site trong container khi đó giữ rows của `/api/rows` trong PGlite.
 5. Redeploy một lần. Database trống thì lần build đầu tự nhập `tasks/*.json` và ảnh trong `public/tasks/`
    (`MOCKKIT_SEED=0` để bỏ). Từ đó Neon là nguồn của trang; sửa `tasks/*.json` trong git không còn tác dụng
    với production (nhập lại bằng `npm run page -- import`).
@@ -179,7 +182,9 @@ MOCKKIT_API_HOST=127.0.0.1
 ```
 
 SQLite dùng `node:sqlite` có sẵn trong Node (không thêm dependency); Postgres dùng driver `postgres` sẵn có.
-Bảng: `mk_pages`, `mk_page_data`, `mk_page_versions`, `mk_settings` (tạo tự động; `npm run db:migrate` cũng tạo).
+Bảng: `mk_pages`, `mk_page_data`, `mk_page_versions`, `mk_page_assets`, `mk_settings`, và cho skill `mk_skills`,
+`mk_skill_lessons`, `mk_skill_files` (tạo tự động; `npm run db:migrate` cũng tạo). Skill (manifest + từng bài + `STORY.md`
++ app build sẵn) nằm cùng store với trang: build, `npm run check` và API đều đọc từ đó.
 Với SQLite/Postgres, data dạng `"orders.json"` được nhúng thẳng vào database khi lưu, nên build không cần file mock.
 
 ```bash
@@ -188,9 +193,13 @@ npm run page -- list | get <id> | put <id> <spec.json> | patch <id> <ops.json> |
 npm run page -- history <id>        # revert <id> <version> để khôi phục
 npm run page -- export [--dir tasks]  # store → file JSON (review, commit)
 npm run page -- layout '{"main":"grid"}'   # layout mặc định; "reset" để xoá
+npm run page -- skills | skill-get <id> | skill-import [ids] | skill-export [ids] [--dir <root>] | skill-rm <id>
+npm run page -- dump --out mock-kit.sql   # mọi trang + ảnh + skill → file SQL cho Postgres (psql -f)
 npm run page -- build <id>          # chỉ trang đó → out/<id>/tasks/<id>/index.html
 npm run build                       # cả site → dist/, đọc trang từ store đang cấu hình
 ```
+
+Chuyển trang và skill sang Postgres (file SQL hoặc import thẳng, từng bước): [`docs/postgres-import.md`](docs/postgres-import.md).
 
 Trang tài liệu (không hydrate) build một mình ra thư mục tự đủ: HTML đã nhúng CSS, ảnh nằm cạnh, có thể publish
 thẳng thành một artifact.
@@ -211,16 +220,61 @@ thì server chỉ nghe localhost).
 | DELETE | `/api/pages/:id` | | `{ deleted }` |
 | GET | `/api/pages/:id/history` | | `{ versions }` |
 | POST | `/api/pages/:id/revert` | `{ version }` | lưu lại version cũ thành version mới |
-| POST | `/api/pages/:id/build` | | `{ files, standalone }` |
+| POST | `/api/pages/:id/build` | | `{ files, standalone, build }` — bản build được lưu (HTML + spec + version) |
+| GET | `/api/pages/:id/builds` | | `[{ build, specVersion, hash, size, createdAt, note }]` mới nhất trước |
+| GET | `/api/pages/:id/builds/:n[/spec]` | | HTML của build n / `{ …, spec }` spec đã dùng |
+| POST | `/api/pages/:id/builds/:n/restore` | | lưu spec của build n thành version mới |
+| GET | `/api/pages/:id/versions/:v` | | `{ version, spec }` (store SQL giữ 50 bản) |
 | GET | `/api/pages/:id/html` | | HTML của lần build gần nhất |
 | GET | `/api/pages/:id/assets` | | `[{ file, size }]` ảnh của trang (lưu cùng store) |
 | PUT | `/api/pages/:id/assets/:file` | bytes ảnh (png/jpg/gif/webp/svg, ≤ 16 MiB) | `{ file, size }` (201) |
 | GET | `/api/templates[/:name]` | | tên các template / spec mẫu |
+| PUT | `/api/templates/:name` | `{ spec }` | lưu template (`templates/<name>.json`, validate) |
+| GET | `/api/skills[/:id]` | | danh sách skill / `{ id, version, skill: { manifest, lessons, story? } }` |
+| PUT / DELETE | `/api/skills/:id` | `{ skill, version? }` | tạo / thay cả skill (validate như `npm run check`) |
+| GET / PUT | `/api/skills/:id/lessons/:slug` | `{ spec, version? }` | đọc / thay một bài (409 lệch version) |
 | POST | `/api/build` | | build cả site vào `dist/` |
 | POST | `/api/deploy` | | gọi deploy hook Vercel (`MOCKKIT_DEPLOY_HOOK`) → `{ job }` (202; 501 nếu chưa cấu hình) |
 | GET / PUT | `/api/settings/layout` | `{ layout | null }` | layout mặc định |
+| POST | `/mcp` | JSON-RPC | các tool MCP qua Streamable HTTP (stateless) — Claude Code / agent ở máy khác |
+| GET | `/api/setup`, `/api/setup.sh` | | cách nối Claude Code tới **server này** (Markdown) / script cài plugin (không cần token) |
 
-Xem trước trang vừa build (chỉ localhost): `http://127.0.0.1:8790/preview/<id>/`.
+Xem trước trang vừa build (chỉ localhost): `http://127.0.0.1:8790/preview/<id>/`; bản build đã lưu: `/preview/<id>/builds/<n>/`.
+Mỗi lần build **một** trang (API, MCP `build(id)`, `npm run page -- build <id>`) được lưu vào page store (bảng
+`mk_page_builds`; store file: `data/builds/<id>/`), HTML trùng lần trước thì không lưu thêm. CLI: `npm run page -- builds <id>`,
+`build-get <id> <n> [--spec] [--out f]`, `build-restore <id> <n>`. HTML build ra nhúng spec đã publish + id + version
+(`<script type="application/json" id="mk-spec">`) để page builder mở lại.
+
+**Ẩn / hiện khi publish**: block nào cũng nhận `"hidden": true` — vẫn nằm trong spec (builder hiện mờ), nhưng không có
+trong trang build / publish (Section ẩn thì ẩn cả bên trong). `MOCKKIT_SHOW_HIDDEN=1` khi build để thấy cả block ẩn.
+Trình duyệt gọi được API chỉ từ các origin trong `MOCKKIT_API_CORS` (mặc định `http://localhost:4321` và `:8787`, cho page builder).
+
+### ④ Page builder (kéo thả)
+
+`/builder/` (dev: `npm run dev` → http://localhost:4321/builder/) dựng trang / template / bài học từ các block có sẵn:
+
+- **Trái**: bảng block theo nhóm (bố cục, nội dung, bài học, dữ liệu) — kéo vào canvas hoặc bấm để thêm sau block
+  đang chọn (vào trong nếu là block chứa); tab **Cấu trúc** = cây block, kéo để đổi chỗ / lồng vào.
+- **Giữa**: canvas vẽ bằng chính component của catalog; bấm để chọn, kéo để di chuyển (mép trên/dưới = trước/sau,
+  giữa block chứa = vào trong). **Xem trước** = trang chạy thật (Quiz, Bisect… bấm được).
+- **Phải**: form thuộc tính sinh từ schema của catalog (chuỗi, số, enum, danh sách mục, object lồng; tuple / bảng
+  ô = JSON), tab JSON cho cả block, lỗi validate ngay tại block (viền đỏ). Không chọn gì = thông tin trang
+  (title, summary, `layout`, `data`…).
+- Block mới có sẵn nội dung mẫu hợp lệ (lấy từ cách dùng nhỏ nhất trong templates / tasks / skills); block dữ liệu tự
+  thêm nguồn `data` mẫu.
+- **Mở…**: template có sẵn (làm trang mới hoặc sửa template), trang trong page store, bài học của skill, JSON dán vào.
+  **Lưu** (Ctrl+S) / **Lưu thành…**: trang (`PUT /api/pages`, khoá version), template (`templates/<tên>.json`), bài
+  học (`PUT /api/skills/:id/lessons/:slug`). **Build & xem** build trang rồi mở `/preview/<id>/`. Luôn có **Chép /
+  Tải JSON** để dùng với MCP / CLI.
+- **Bảng**: chọn một `Table` → lưới sửa ngay tên cột và ô; thêm / chuyển / xoá hàng và cột, tone / badge / mono / gộp
+  cột cho từng ô, dán từ Excel / Google Sheets (TSV), nút ⤢ mở lớn.
+- **Ẩn khi publish**: công tắc ở đầu bảng thuộc tính, hoặc biểu tượng 👁 trong tab Cấu trúc. Block ẩn mờ đi trên canvas;
+  **Xem trước** và bản build không có nó.
+- **Lịch sử** (trang trong page store): các bản build (xem, mở spec để sửa, khôi phục) và các phiên bản spec.
+  **Mở… → HTML đã build**: chọn file `index.html` đã build → mở lại đúng phiên bản trong page store (có cả block ẩn).
+- Link thẳng: `/builder/#open=page:<id>`, `#open=template:<tên>`, `#open=lesson:<skill>/<slug>`, `#new` (trang chủ dùng).
+- Ctrl+Z / Ctrl+Y, Delete, Ctrl+D (nhân bản), Esc. Bản nháp tự lưu trong trình duyệt.
+- Kết nối: nút ⚙ (URL API, token). Chạy `npm run api`; nếu site chạy ở origin khác thì thêm vào `MOCKKIT_API_CORS`.
 
 Hướng dẫn đầy đủ cho agent dựng trang qua API (quy trình, map block, lỗi hay gặp): [`docs/agent-guide.md`](docs/agent-guide.md).
 
@@ -243,6 +297,9 @@ PAGE_STORE=postgres DOCKER_DATABASE_URL=postgres://mockkit:mockkit@postgres:5432
   Ảnh của trang mới: `PUT /api/pages/<id>/assets/<file>` (hoặc `docker cp`).
 - Port chỉ mở trên `127.0.0.1`; đổi bằng `MOCKKIT_API_PORT` / `MOCKKIT_SITE_PORT`. Trong container API nghe `0.0.0.0`
   nên compose bắt buộc `MOCKKIT_API_TOKEN`; `/preview/` tắt, lấy HTML qua `GET /api/pages/:id/html`.
+- **Agent và Claude Code dùng container**: MCP ở `http://127.0.0.1:8790/mcp`, hướng dẫn kèm địa chỉ thật ở
+  `/api/setup`, plugin Claude Code cài bằng `curl -fsSL http://127.0.0.1:8790/api/setup.sh | sh` —
+  chi tiết: [`docs/container.md`](docs/container.md). Agent khác: [`AGENTS.md`](AGENTS.md).
 - Mạng có proxy kiểm tra TLS: compose đưa CA trong `NODE_EXTRA_CA_CERTS` vào `npm ci` dưới dạng build secret
   (`docker build --secret id=ca,src="$NODE_EXTRA_CA_CERTS" .` khi build tay).
 
@@ -280,6 +337,7 @@ Khai báo `toc` trên page và trên Section/Ticket thì kit tự sinh mục l�
 
 | File | Nội dung |
 |---|---|
+| (page store) | với `PAGE_STORE=sqlite|postgres` các file dưới đây nằm trong bảng `mk_skills*`: `npm run page -- skill-import` để đưa vào, `skill-export` để lấy ra ([hướng dẫn](docs/postgres-import.md)) |
 | `skills/<skill>.json` | manifest: tiêu đề, mô tả, `gated` (khoá bài, xem dưới), nhóm → bài (`id`, `title`, `deps`, `ready`). Validate bằng `src/catalog/skill.ts` lúc build, `npm run check` và test |
 | `skills/<skill>/<slug bài>.json` | **cách chính**: mỗi bài là một page spec giống task (slug `1.3` → `1-3`), dựng từ catalog. `npm run check` validate từng bài |
 | `skills/<skill>/STORY.md` | tuỳ chọn, cho skill kể theo truyện: bảng nhân vật, nơi chốn, dòng thời gian. `npm run check` báo lỗi khi `Dialogue` có người nói không nằm trong bảng **Nhân vật** |
@@ -335,7 +393,8 @@ src/
   stores/    nanostores: source (rows/filter/selection), page state
   blocks/    container: Grid, Section, Ticket, Part, Card · nội dung: Prose, Callout, Cards, Table, Code, List, Gallery, Questions, Facts, Checklist
              · data: StatCards, FilterBar, DataTable, DetailPanel, Form
-  renderer/  spec → component (BlockNode), StateBar, loader lúc build
+  renderer/  spec → component (BlockNode), StateBar, loader lúc build (trang + skill từ page store)
+  builder/   page builder kéo thả (/builder/): model cây block + undo, schema → form, canvas, inspector
   layouts/ pages/   header (eyebrow, meta), mục lục bên trái
 tasks/       spec từng task + mock/  (tasks/_import/ = outline tạm, không commit)
 public/tasks/<id>/   ảnh của từng task

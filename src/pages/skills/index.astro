@@ -4,7 +4,7 @@ import SkillLayout from '../../layouts/SkillLayout.astro';
 import { loadSkills, navOf } from '../../renderer/skills.ts';
 import { inline } from '../../lib/inline.ts';
 
-const skills = loadSkills(import.meta.env.BASE_URL);
+const skills = await loadSkills(import.meta.env.BASE_URL);
 const lessons = skills.reduce((n, s) => n + s.lessons.length, 0);
 ---
 <SkillLayout title="Skills" nav={navOf(skills)}>

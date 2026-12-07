@@ -1,10 +1,11 @@
 // Container entrypoint (Dockerfile): prepare the page store, rebuild the site from it, then run
 // the agent API (scripts/api.ts, :8790) and the password-gated site (scripts/serve-local.ts, :8787).
-//   MOCKKIT_SEED=0           don't import tasks/*.json into an empty SQL store
+//   MOCKKIT_SEED=0           don't import tasks/*.json and skills/ into an empty SQL store
 //   MOCKKIT_BUILD_ON_START=0 serve the dist/ baked into the image instead of rebuilding from the store
 import { spawn } from 'node:child_process';
 import { describeStore, openStore, storeConfig, type PageStore } from '../db/index.ts';
 import { buildPages, exportAssets, seedStore } from '../mcp/pages.ts';
+import { exportSkillFiles, importSkills } from '../mcp/skills.ts';
 import { ROOT } from '../mcp/repo.ts';
 
 const config = storeConfig();
@@ -22,9 +23,10 @@ async function connect(): Promise<PageStore> {
 
 const store = await connect();
 try {
-  if (process.env.MOCKKIT_SEED !== '0') await seedStore(store);
+  if (process.env.MOCKKIT_SEED !== '0') { await seedStore(store); await importSkills(store, undefined, console.log, true); }
   const files = await exportAssets(store); // images kept in the database → public/tasks/ for the build
-  console.log(`✓ page store ${describeStore(config)} · ${(await store.list()).length} page(s), ${files} image(s)`);
+  const apps = await exportSkillFiles(store); // prebuilt skill apps → public/skills/
+  console.log(`✓ page store ${describeStore(config)} · ${(await store.list()).length} page(s), ${files} image(s), ${(await store.listSkills()).length} skill(s), ${apps} app file(s)`);
 } finally {
   await store.close();
 }
@@ -35,8 +37,12 @@ if (config.driver !== 'file' && process.env.MOCKKIT_BUILD_ON_START !== '0') {
   console.log('✓ site rebuilt from the page store');
 }
 
-const children = ['scripts/api.ts', 'scripts/serve-local.ts'].map((script) =>
-  spawn(process.execPath, [script], { cwd: ROOT, stdio: 'inherit', env: process.env }));
+// /api/rows of the local site speaks TCP Postgres: when the store goes over WebSocket (5432 blocked), the
+// site keeps its rows in the embedded PGlite instead.
+const siteEnv = { ...process.env };
+if (config.pgTransport === 'websocket') { delete siteEnv.DATABASE_URL; siteEnv.PAGE_STORE = 'file'; } // its db:migrate: rows only
+const children = [['scripts/api.ts', process.env], ['scripts/serve-local.ts', siteEnv]].map(([script, env]) =>
+  spawn(process.execPath, [script as string], { cwd: ROOT, stdio: 'inherit', env: env as NodeJS.ProcessEnv }));
 const stop = (code: number) => { for (const c of children) c.kill('SIGTERM'); process.exit(code); };
 for (const c of children) c.on('exit', (code) => stop(code ?? 1));
 process.on('SIGTERM', () => stop(0));

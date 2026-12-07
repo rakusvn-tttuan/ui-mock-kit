@@ -23,6 +23,7 @@
   "dependencies": {
     "@astrojs/svelte": "^9.1.0",
     "@modelcontextprotocol/sdk": "^1.32.1",
+    "@neondatabase/serverless": "^1.2.2",
     "@vercel/functions": "^3.10.1",
     "astro": "^7.4.0",
     "nanostores": "^1.5.5",

@@ -26,8 +26,10 @@ interface Props {
   meta?: { label: string; value: string }[];
   /** Page behaviors to ship (Enhance.astro); undefined = all. */
   enhance?: { copy: boolean; mermaid: boolean };
+  /** Spec JSON for the page builder (already escaped for <script>), see renderer/load.ts embed. */
+  embed?: string;
 }
-const { title, id, layout, tabs, summary, eyebrow, meta = [], enhance } = Astro.props;
+const { title, id, layout, tabs, summary, eyebrow, meta = [], enhance, embed } = Astro.props;
 const key = `mk:${id}`;
 const frameScript = minifySync('artifact-frame.js', frameSource).code;
 const hasTools = layout.toc || layout.expandAll || layout.theme;
@@ -99,5 +101,6 @@ const themeScript = `(function(){try{var t=localStorage.getItem(${JSON.stringify
     <Enhance {...enhance} />
     <script type="application/json" id="al-config" set:html={config} />
     <script is:inline set:html={frameScript} />
+    {embed && <script is:inline type="application/json" id="mk-spec" set:html={embed} />}
   </body>
 </html>

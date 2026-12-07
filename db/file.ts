@@ -3,12 +3,19 @@
 // version = file mtime in ms, enough for the optimistic lock of a single machine.
 import { readFile, readdir, rm, stat, writeFile, mkdir } from 'node:fs/promises';
 import { join as joinPath } from 'node:path';
-import { ASSET, ConflictError, checkAsset, checkId, ordered, type AssetMeta, type PageDoc, type PageStore } from './types.ts';
+import {
+  ASSET, ConflictError, SKILL_FILE, SLUG, checkAsset, checkId, checkSkillFile, hashOf, ordered,
+  type AssetMeta, type BuildMeta, type StoredBuild, type PageDoc, type PageStore, type SkillDoc,
+} from './types.ts';
 
 export function createFileStore(root: string): PageStore {
   const tasks = joinPath(root, 'tasks');
   const settingsFile = joinPath(root, 'mock-kit.settings.json');
   const images = joinPath(root, 'public', 'tasks');
+  const skillsDir = joinPath(root, 'skills');
+  const skillApps = joinPath(root, 'public', 'skills');
+  const buildsDir = joinPath(root, 'data', 'builds'); // git-ignored, like the SQLite file
+  const buildFile = (id: string, n: number, ext: 'json' | 'html') => joinPath(buildsDir, checkId(id), `${n}.${ext}`);
   const fileOf = (id: string) => joinPath(tasks, `${checkId(id)}.json`);
   const versionOf = async (id: string) => Math.floor((await stat(fileOf(id)).catch(() => null))?.mtimeMs ?? 0);
   const readSettings = async (): Promise<Record<string, unknown>> =>
@@ -48,6 +55,7 @@ export function createFileStore(root: string): PageStore {
       if (!(await versionOf(id))) return false;
       await rm(fileOf(id));
       await rm(joinPath(images, id), { recursive: true, force: true });
+      await rm(joinPath(buildsDir, id), { recursive: true, force: true });
       return true;
     },
 
@@ -83,7 +91,116 @@ export function createFileStore(root: string): PageStore {
       return out;
     },
 
+    // Builds: data/builds/<id>/<n>.html + <n>.json (meta + spec).
+    async putBuild(id, b) {
+      const [last] = await store.builds(id);
+      const hash = await hashOf(b.html);
+      if (last && last.hash === hash) return last;
+      const build = (last?.build ?? 0) + 1;
+      const meta: BuildMeta = {
+        id, build, ...(b.specVersion !== undefined ? { specVersion: b.specVersion } : {}), hash,
+        size: Buffer.byteLength(b.html), createdAt: new Date().toISOString(), ...(b.note ? { note: b.note } : {}),
+      };
+      await mkdir(joinPath(buildsDir, id), { recursive: true });
+      await writeFile(buildFile(id, build, 'html'), b.html);
+      await writeFile(buildFile(id, build, 'json'), `${JSON.stringify({ ...meta, spec: b.spec }, null, 2)}\n`);
+      return meta;
+    },
+
+    async builds(id) {
+      const files = (await readdir(joinPath(buildsDir, checkId(id))).catch(() => [] as string[])).filter((f) => /^\d+\.json$/.test(f));
+      const metas = await Promise.all(files.map(async (f) => {
+        const { spec: _, ...meta } = JSON.parse(await readFile(joinPath(buildsDir, id, f), 'utf8')) as StoredBuild;
+        return meta as BuildMeta;
+      }));
+      return metas.sort((a, b) => b.build - a.build);
+    },
+
+    async getBuild(id, build) {
+      const json = await readFile(buildFile(id, build, 'json'), 'utf8').catch(() => null);
+      if (json === null) return null;
+      const { spec, ...meta } = JSON.parse(json) as StoredBuild;
+      return { ...meta, spec, html: await readFile(buildFile(id, build, 'html'), 'utf8') };
+    },
+
+    // Skills: skills/<id>.json + skills/<id>/<slug>.json + skills/<id>/STORY.md; app files in public/skills/<id>/.
+    async listSkills() {
+      const ids = (await readdir(skillsDir).catch(() => [] as string[])).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort();
+      return (await Promise.all(ids.map((id) => store.getSkill(id)))).flatMap((s) => (s ? [{ id: s.id, title: s.title, version: s.version, updatedAt: s.updatedAt, lessons: s.lessons }] : []));
+    },
+
+    async getSkill(id) {
+      const file = joinPath(skillsDir, `${checkId(id)}.json`);
+      const info = await stat(file).catch(() => null);
+      if (!info) return null;
+      const manifest = JSON.parse(await readFile(file, 'utf8')) as PageDoc;
+      const dir = joinPath(skillsDir, id);
+      const present = new Set((await readdir(dir).catch(() => [] as string[])).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)));
+      // Learning order first (manifest), then lesson files the manifest does not list.
+      const order = [...new Set([...manifestSlugs(manifest).filter((s) => present.has(s)), ...[...present].sort()])];
+      const lessons: Record<string, PageDoc> = {};
+      for (const slug of order) lessons[slug] = JSON.parse(await readFile(joinPath(dir, `${slug}.json`), 'utf8')) as PageDoc;
+      const story = await readFile(joinPath(dir, 'STORY.md'), 'utf8').catch(() => undefined);
+      const skill: SkillDoc = { manifest, lessons, ...(story !== undefined ? { story } : {}) };
+      return { id, title: String(manifest.title ?? ''), version: Math.floor(info.mtimeMs), updatedAt: info.mtime.toISOString(), lessons: order.length, skill };
+    },
+
+    async putSkill(id, skill, opts = {}) {
+      const file = joinPath(skillsDir, `${checkId(id)}.json`);
+      const current = Math.floor((await stat(file).catch(() => null))?.mtimeMs ?? 0);
+      if (opts.expectVersion !== undefined && opts.expectVersion !== current) throw new ConflictError(id, current, 'skill');
+      const slugs = Object.keys(skill.lessons);
+      for (const slug of slugs) if (!SLUG.test(slug)) throw new Error(`invalid lesson slug "${slug}"`);
+      const dir = joinPath(skillsDir, id);
+      await mkdir(dir, { recursive: true });
+      for (const slug of slugs) await writeFile(joinPath(dir, `${slug}.json`), `${JSON.stringify(ordered(skill.lessons[slug]), null, 2)}\n`);
+      // Lesson files no longer in the skill are removed (the skill is replaced as a whole).
+      for (const f of await readdir(dir)) if (f.endsWith('.json') && !slugs.includes(f.slice(0, -5))) await rm(joinPath(dir, f));
+      if (skill.story !== undefined) await writeFile(joinPath(dir, 'STORY.md'), skill.story);
+      else await rm(joinPath(dir, 'STORY.md'), { force: true });
+      await writeFile(file, `${JSON.stringify(skill.manifest, null, 2)}\n`); // last: its mtime is the version
+      const info = await stat(file);
+      return { id, title: String(skill.manifest.title ?? ''), version: Math.floor(info.mtimeMs), updatedAt: info.mtime.toISOString(), lessons: slugs.length };
+    },
+
+    async removeSkill(id) {
+      const file = joinPath(skillsDir, `${checkId(id)}.json`);
+      if (!(await stat(file).catch(() => null))) return false;
+      await rm(file);
+      await rm(joinPath(skillsDir, id), { recursive: true, force: true });
+      await rm(joinPath(skillApps, id), { recursive: true, force: true });
+      return true;
+    },
+
+    async putSkillFile(id, file, bytes) {
+      const dir = joinPath(skillApps, checkId(id));
+      await mkdir(dir, { recursive: true });
+      await writeFile(joinPath(dir, checkSkillFile(file)), bytes);
+    },
+
+    async getSkillFile(id, file) {
+      const bytes = await readFile(joinPath(skillApps, checkId(id), checkSkillFile(file))).catch(() => null);
+      return bytes ? new Uint8Array(bytes) : null;
+    },
+
+    async skillFiles(id) {
+      const ids = id === undefined ? (await readdir(skillApps).catch(() => [] as string[])).sort() : [checkId(id)];
+      const out: AssetMeta[] = [];
+      for (const skill of ids) {
+        const files = (await readdir(joinPath(skillApps, skill)).catch(() => [] as string[])).filter((f) => SKILL_FILE.test(f)).sort();
+        for (const file of files) out.push({ id: skill, file, size: (await stat(joinPath(skillApps, skill, file))).size });
+      }
+      return out;
+    },
+
     close: async () => {},
   };
   return store;
+}
+
+/** Lesson slugs in learning order (same rule as catalog lessonSlug; db does not import the catalog). */
+export function manifestSlugs(manifest: PageDoc): string[] {
+  const tracks = Array.isArray(manifest.tracks) ? (manifest.tracks as { lessons?: { id?: unknown }[] }[]) : [];
+  return tracks.flatMap((t) => (Array.isArray(t.lessons) ? t.lessons : []))
+    .flatMap((l) => (typeof l.id === 'string' ? [l.id.replace(/[^A-Za-z0-9_-]/g, '-')] : []));
 }

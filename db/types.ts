@@ -38,10 +38,57 @@ export interface PageStore {
   getAsset(id: string, file: string): Promise<Uint8Array | null>;
   /** All assets, or one page's; sorted by page then file. */
   assets(id?: string): Promise<AssetMeta[]>;
+
+  // ── skills (lesson series): manifest + one page spec per lesson + optional story bible ──
+  listSkills(): Promise<SkillMeta[]>;
+  getSkill(id: string): Promise<StoredSkill | null>;
+  /** Replaces the whole skill (manifest, story, every lesson page) in one write. */
+  putSkill(id: string, skill: SkillDoc, opts?: PutOptions): Promise<SkillMeta>;
+  removeSkill(id: string): Promise<boolean>;
+  /** Files of a prebuilt lesson app (public/skills/<id>/, e.g. app.html). */
+  putSkillFile(id: string, file: string, bytes: Uint8Array): Promise<void>;
+  getSkillFile(id: string, file: string): Promise<Uint8Array | null>;
+  skillFiles(id?: string): Promise<AssetMeta[]>;
+
+  // ── builds: every single-page build of a page, kept with the spec it came from ──
+  /** Stores a build; identical HTML to the latest build of the page returns that build instead of a new one. */
+  putBuild(id: string, build: NewBuild): Promise<BuildMeta>;
+  /** Newest first. */
+  builds(id: string): Promise<BuildMeta[]>;
+  getBuild(id: string, build: number): Promise<StoredBuild | null>;
+
   close(): Promise<void>;
 }
 
+export type NewBuild = { html: string; spec: PageDoc; specVersion?: number; note?: string };
+export type BuildMeta = { id: string; build: number; specVersion?: number; hash: string; size: number; createdAt: string; note?: string };
+export type StoredBuild = BuildMeta & { html: string; spec: PageDoc };
+
+/** Short content hash of a build's HTML (dedupe, display). */
+export async function hashOf(html: string): Promise<string> {
+  const { createHash } = await import('node:crypto');
+  return createHash('sha256').update(html).digest('hex').slice(0, 16);
+}
+
 export type AssetMeta = { id: string; file: string; size: number };
+
+/**
+ * One skill as stored: `manifest` = skills/<id>.json (tracks → lessons), `lessons` = lesson slug → page spec
+ * (skills/<id>/<slug>.json, in learning order), `story` = skills/<id>/STORY.md.
+ */
+export type SkillDoc = { manifest: PageDoc; lessons: Record<string, PageDoc>; story?: string };
+export type SkillMeta = { id: string; title: string; version: number; updatedAt: string; lessons: number };
+export type StoredSkill = SkillMeta & { skill: SkillDoc };
+
+export const SKILL_FILE = /^[\w.-]{1,80}\.(html|js|css|json|png|jpe?g|gif|webp|svg)$/i;
+
+export function checkSkillFile(file: string): string {
+  if (!SKILL_FILE.test(file)) throw new Error(`invalid skill file name "${file}" (letters, digits, . _ - and an html/js/css/json/image extension)`);
+  return file;
+}
+
+/** Lesson slugs (from lessonSlug): letters, digits, - and _. */
+export const SLUG = /^[A-Za-z0-9_-]{1,64}$/;
 
 export const ASSET = /^[\w.-]{1,80}\.(png|jpe?g|gif|webp|svg)$/i;
 
@@ -52,8 +99,8 @@ export function checkAsset(file: string): string {
 
 export class ConflictError extends Error {
   current: number;
-  constructor(id: string, current: number) {
-    super(`page "${id}" is at version ${current}: re-read it and retry`);
+  constructor(id: string, current: number, what = 'page') {
+    super(`${what} "${id}" is at version ${current}: re-read it and retry`);
     this.name = 'ConflictError';
     this.current = current;
   }

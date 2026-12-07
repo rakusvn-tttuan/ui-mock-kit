@@ -1,33 +1,48 @@
 ---
-// Home: every built page in tabs (Template / Task / Skill), with build info. The tab is in the URL hash
-// (#template, #task, #skill) so it can be linked; without JS all panels show one under another.
+// Home: every built page as a gallery in tabs (Template / Task / Skill), with build info. Each card shows the
+// page's first screenshot, else a wireframe drawn from its spec (lib/thumb.ts), and links to the page builder.
+// The tab is in the URL hash (#template, #task, #skill) so it can be linked; without JS all panels show.
 import TaskLayout from '../layouts/TaskLayout.astro';
 import { loadPages } from '../renderer/load.ts';
 import { loadSkills } from '../renderer/skills.ts';
 import { inline } from '../lib/inline.ts';
+import { firstImage, wireframe } from '../lib/thumb.ts';
 
 const base = import.meta.env.BASE_URL;
-const pageItems = async (kind: 'tasks' | 'templates') =>
-  (await loadPages(kind)).map((p) => ({
-    id: p.id,
-    href: `${base}${p.kind}/${p.id}/`,
-    title: p.page.title,
-    summary: p.page.summary,
-    badge: p.isApp ? 'App mock' : 'Tài liệu',
-    tone: p.isApp ? 'app' : '',
-  }));
-const skillItems = loadSkills(base).map((s) => ({
-  id: s.id,
-  href: s.href,
-  title: s.spec.title,
-  summary: s.spec.summary,
-  badge: `${s.lessons.length} bài`,
-  tone: 'skill',
-}));
+const builder = `${base}builder/`;
+type Item = { id: string; href: string; title: string; summary?: string; badge: string; tone: string; img?: string; svg?: string; edit?: string };
+const pageItems = async (kind: 'tasks' | 'templates'): Promise<Item[]> =>
+  (await loadPages(kind)).map((p) => {
+    const src = kind === 'tasks' ? firstImage(p.page.body) : undefined;
+    return {
+      id: p.id,
+      href: `${base}${p.kind}/${p.id}/`,
+      title: p.page.title,
+      summary: p.page.summary,
+      badge: p.isApp ? 'App mock' : 'Tài liệu',
+      tone: p.isApp ? 'app' : '',
+      img: src ? `${base}tasks/${p.id}/${src}` : undefined,
+      svg: src ? undefined : wireframe(p.page),
+      edit: `${builder}#open=${kind === 'tasks' ? 'page' : 'template'}:${encodeURIComponent(p.id)}`,
+    };
+  });
+const skillItems: Item[] = (await loadSkills(base)).map((s) => {
+  const first = s.lessons.find((l) => l.page);
+  return {
+    id: s.id,
+    href: s.href,
+    title: s.spec.title,
+    summary: s.spec.summary,
+    badge: `${s.lessons.length} bài`,
+    tone: 'skill',
+    svg: first?.page ? wireframe(first.page.spec) : undefined, // prebuilt app skill: placeholder
+    edit: first ? `${builder}#open=lesson:${encodeURIComponent(`${s.id}/${first.slug}`)}` : undefined,
+  };
+});
 
 const tabs = [
-  { id: 'template', label: 'Template', unit: 'template', note: 'Spec khung để bắt đầu trang mới (MCP get_template)', items: await pageItems('templates') },
-  { id: 'task', label: 'Task', unit: 'task', note: 'Trang mock / tài liệu của từng task (page store: file / SQLite / Postgres)', items: await pageItems('tasks') },
+  { id: 'template', label: 'Template', unit: 'template', note: 'Spec khung để bắt đầu trang mới (MCP get_template)', create: true, items: await pageItems('templates') },
+  { id: 'task', label: 'Task', unit: 'task', note: 'Trang mock / tài liệu của từng task (page store: file / SQLite / Postgres)', create: true, items: await pageItems('tasks') },
   {
     id: 'skill',
     label: 'Skill',
@@ -45,7 +60,10 @@ const build = [env.VERCEL_GIT_COMMIT_REF, env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7)
 const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'short' });
 ---
 <TaskLayout title="Mock previews" eyebrow={`Build ${build} · ${builtAt}`} summary={tabs.map((t) => `${t.items.length} ${t.unit}`).join(' · ')}>
-  <a slot="actions" href="/logout">Đăng xuất</a>
+  <span slot="actions" class="actions">
+    <a class="cta" href={builder}>✎ Page builder</a>
+    <a href="/logout">Đăng xuất</a>
+  </span>
   <div class="tabs" data-tabs data-default={defaultTab}>
     <div class="tablist" role="tablist" aria-label="Loại trang">
       {tabs.map((t) => (
@@ -60,16 +78,31 @@ const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh
           <p class="muted note">{t.note}</p>
           {t.more && <a class="more" href={t.more.href}>{t.more.label}</a>}
         </div>
-        {t.items.length === 0 && <p class="muted">Chưa có {t.unit} nào.</p>}
-        <ul>
+        {t.items.length === 0 && !t.create && <p class="muted">Chưa có {t.unit} nào.</p>}
+        <ul class="gallery">
+          {t.create && (
+            <li class="card new">
+              <a class="thumb" href={`${builder}#new`} aria-label="Trang mới trong page builder"><span>＋</span></a>
+              <div class="body">
+                <a class="title" href={`${builder}#new`}>Trang mới</a>
+                <p class="muted sum">Kéo thả block trong page builder, hoặc bắt đầu từ một template.</p>
+              </div>
+            </li>
+          )}
           {t.items.map((p) => (
-            <li>
-              <a href={p.href}>
-                <span class="id">{p.id}</span>
-                <span class="title">{p.title}</span>
-                <span class:list={['kind', p.tone]}>{p.badge}</span>
+            <li class="card">
+              <a class="thumb" href={p.href} tabindex="-1" aria-hidden="true">
+                {p.img ? <img src={p.img} alt="" loading="lazy" decoding="async" /> : p.svg ? <Fragment set:html={p.svg} /> : <span class="ph">App tương tác</span>}
               </a>
-              {p.summary && <p class="muted" set:html={inline(p.summary)} />}
+              <div class="body">
+                <div class="meta"><span class="id">{p.id}</span><span class:list={['kind', p.tone]}>{p.badge}</span></div>
+                <a class="title" href={p.href}>{p.title}</a>
+                {p.summary && <p class="muted sum" set:html={inline(p.summary)} />}
+              </div>
+              <div class="foot">
+                <a href={p.href}>Mở</a>
+                {p.edit && <a href={p.edit}>Sửa trong builder</a>}
+              </div>
             </li>
           ))}
         </ul>
@@ -128,14 +161,49 @@ const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh
   .panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s-3); margin-bottom: var(--s-3); }
   .note { font-size: var(--fs-sm); }
   .more { font-size: var(--fs-sm); text-decoration: none; font-weight: 600; }
-  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-3); }
-  li { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius); padding: var(--s-4); display: grid; gap: var(--s-1); }
-  li:hover { border-color: var(--c-primary); }
-  li a { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: baseline; text-decoration: none; color: var(--c-text); }
-  .id { font: 600 var(--fs-sm) var(--font-mono); color: var(--c-text-muted); }
-  .title { font-weight: 600; flex: 1; min-width: 12rem; }
-  .kind { font-size: 13px; padding: 1px 10px; border-radius: 999px; background: var(--c-neutral-bg); color: var(--c-neutral); }
+  .actions { display: inline-flex; gap: var(--s-3); align-items: center; }
+  .cta { padding: 4px 12px; border-radius: var(--radius-sm); background: var(--c-primary); color: var(--c-primary-text); text-decoration: none; font-weight: 600; }
+  .gallery { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .card {
+    display: grid; grid-template-rows: auto 1fr auto; background: var(--c-surface); border: 1px solid var(--c-border);
+    border-radius: var(--radius); overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .card:hover { border-color: var(--c-primary); box-shadow: var(--shadow); }
+  .thumb { display: block; aspect-ratio: 16 / 10; background: var(--c-surface-2); border-bottom: 1px solid var(--c-border); overflow: hidden; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  .thumb :global(svg) { width: 100%; height: 100%; display: block; }
+  .ph { display: grid; place-items: center; height: 100%; color: var(--c-text-muted); font: 600 var(--fs-sm) var(--font-mono); }
+  .new .thumb { display: grid; place-items: center; font-size: 48px; color: var(--c-primary); text-decoration: none; background: var(--c-info-bg); }
+  .new { border-style: dashed; }
+  .body { display: grid; gap: var(--s-1); padding: var(--s-3) var(--s-3) var(--s-2); align-content: start; min-width: 0; }
+  .meta { display: flex; justify-content: space-between; gap: var(--s-2); align-items: center; }
+  .id { font: 600 12px var(--font-mono); color: var(--c-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .title { font-weight: 600; color: var(--c-text); text-decoration: none; line-height: 1.35; }
+  .title:hover { color: var(--c-primary); }
+  .sum { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .foot { display: flex; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-top: 1px solid var(--c-border); font-size: 13px; }
+  .foot a { text-decoration: none; font-weight: 600; }
+  .kind { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--c-neutral-bg); color: var(--c-neutral); flex: none; }
   .kind.app { background: var(--c-info-bg); color: var(--c-info); }
   .kind.skill { background: var(--c-success-bg); color: var(--c-success); }
-  li p { font-size: var(--fs-sm); max-width: var(--measure); }
+  /* Wireframe colors (lib/thumb.ts classes): follow the theme. */
+  .thumb :global(.wf-title) { fill: var(--c-text); opacity: 0.75; }
+  .thumb :global(.wf-head) { fill: var(--c-primary); opacity: 0.7; }
+  .thumb :global(.wf-line) { fill: var(--c-text-muted); opacity: 0.35; }
+  .thumb :global(.wf-card) { fill: var(--c-surface); stroke: var(--c-border); stroke-width: 1; }
+  .thumb :global(.wf-th) { fill: var(--c-border); }
+  .thumb :global(.wf-rule) { fill: var(--c-border); }
+  .thumb :global(.wf-code) { fill: var(--c-code-bg); }
+  .thumb :global(.wf-codeline) { fill: var(--c-text-muted); opacity: 0.45; }
+  .thumb :global(.wf-img) { fill: var(--c-info-bg); }
+  .thumb :global(.wf-imgmark) { fill: var(--c-info); opacity: 0.45; }
+  .thumb :global(.wf-tab) { fill: var(--c-border); }
+  .thumb :global(.wf-tab-on) { fill: var(--c-primary); }
+  .thumb :global(.wf-field) { fill: var(--c-surface); stroke: var(--c-border); }
+  .thumb :global(.wf-btn) { fill: var(--c-primary); }
+  .thumb :global(.wf-tone-danger) { fill: var(--c-danger-bg); }
+  .thumb :global(.wf-tone-warn) { fill: var(--c-warn-bg); }
+  .thumb :global(.wf-tone-success) { fill: var(--c-success-bg); }
+  .thumb :global(.wf-tone-info) { fill: var(--c-info-bg); }
+  .thumb :global(.wf-tone-neutral) { fill: var(--c-neutral-bg); }
 </style>
