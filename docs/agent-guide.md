@@ -35,27 +35,49 @@ Trên Git Bash (Windows) đặt `MSYS_NO_PATHCONV=1` để đường dẫn `/api
 2. **Lấy template** nếu có loại trang phù hợp: `GET /api/templates` → `GET /api/templates/artifact-report`
    (báo cáo có tab), `bug-report`, `hanbai-investigation`.
 3. **Viết spec** (xem §3), id dạng `U00344-V019` (chữ, số, `-`, `_`).
-4. **Tạo trang**: `PUT /api/pages/<id>` body `{"spec": {...}}` → 201 `{id, version}`.
+4. **Tạo trang**: `PUT /api/pages/<id>` body `{"spec": {...}}` → 201 `{id, version}` (trang mới: không cần version;
+   trang đã có: bắt buộc version, xem §2b).
    422 = spec sai: body `{ error, errors: ["path: lỗi", …] }` → sửa đúng các path đó, gửi lại.
 5. **Upload ảnh** (evidence, screenshot): `PUT /api/pages/<id>/assets/<file>` với body là bytes ảnh
    (`curl --data-binary @step-01.png`). Tên file: chữ, số, `.`, `_`, `-`, đuôi png/jpg/gif/webp/svg, ≤ 16 MiB.
    Trong spec tham chiếu bằng **tên file** (`"src": "step-01.png"`), không dùng đường dẫn.
-6. **Build**: `POST /api/pages/<id>/build` → `{files, standalone, build}`; lấy HTML: `GET /api/pages/<id>/html`.
+6. **Build**: `POST /api/pages/<id>/build` → `{files, standalone, build, hidden}`; lấy HTML: `GET /api/pages/<id>/html`
+   (chỉ trả bản build làm từ **version hiện tại**; 409 = trang đã đổi sau lần build → build lại).
    Mỗi bản build được lưu kèm spec + version: `GET …/builds`, `GET …/builds/<n>` (HTML), `…/builds/<n>/spec`,
    `POST …/builds/<n>/restore` (spec của build đó thành version mới).
 7. **Kiểm tra** bằng mắt (screenshot trình duyệt) ít nhất trang đầu, một tab có ảnh, dark mode.
-8. **Publish**: index.html + các ảnh (cùng thư mục, cùng tên file) lên nơi đích (vd. claude.ai artifact bằng
+8. **Publish** ngay sau bước 6, bằng đúng HTML của `GET …/html`: index.html + các ảnh (cùng thư mục, cùng tên file) lên nơi đích (vd. claude.ai artifact bằng
    `publish_files`).
    Nếu server có site production (Vercel đọc cùng database): `POST /api/deploy` → 202 `{job}`, khoảng 1–2 phút sau
    trang có ở `<site>/tasks/<id>/`. 501 = server này không nối với production, chỉ publish file.
 9. **Sửa**: `GET /api/pages/<id>` (lấy `version`) → `PATCH /api/pages/<id>` body
    `{"ops": [{"op":"replace","path":"/body/0/children/1/text","value":"…"}], "version": <v>}` → build lại.
-   409 = có người sửa trước: đọc lại rồi patch lại. Xem lịch sử `GET …/history`, quay lại `POST …/revert {version}`.
+   409 = có người sửa trước: đọc lại, tính lại path trên spec mới, patch lại. Xem lịch sử `GET …/history`, quay lại `POST …/revert {version}`.
 
 Không gửi lại cả spec cho một thay đổi nhỏ. Không chèn HTML/CSS tự viết vào spec.
 
 **Ẩn khi publish**: block nào cũng nhận `"hidden": true` (giữ trong spec, không có trong bản build). Ẩn:
 `{"op":"add","path":"/body/2/hidden","value":true}`; hiện lại: `{"op":"remove","path":"/body/2/hidden"}`.
+
+## 2b. Làm việc cùng page builder (người sửa trên UI) — bắt buộc
+
+Người dùng sửa cùng trang trong page builder (`<site>/builder/`): kéo thả, sửa bảng, ẩn section. Server kiểm tra
+hai chiều để không bên nào ghi đè bên kia mà không biết:
+
+| Tình huống | Server làm gì | Agent làm gì |
+|---|---|---|
+| PUT / PATCH trang đã có **không** gửi `version` | 428 `{version}` | `GET /api/pages/<id>` rồi gửi lại với version đó |
+| `version` cũ (builder / agent khác đã lưu sau) | 409 `{version}` | đọc lại spec mới, **áp lại thay đổi của mình lên spec mới** (path có thể đã đổi vì builder kéo thả), gửi version mới. Không ghi đè bằng bản cũ |
+| Ghi làm mất `"hidden": true` của block người dùng đã ẩn (gửi spec dựng lại từ bản cũ, thay block bằng bản không có cờ) | 409 `{unhidden: ["body[2] (Section:…)"]}` | giữ cờ `hidden`. Chỉ khi người dùng bảo hiện lại: patch `…/hidden` hoặc gửi `"unhide": true` |
+| `GET …/html` khi trang đã đổi sau lần build | 409 `{version, buildVersion}` | `POST …/build` rồi lấy lại. Không publish file HTML cũ trên máy |
+
+Quy tắc:
+
+- Luôn đọc bản mới nhất (`GET /api/pages/<id>`) ngay trước khi sửa và trước khi publish. Không sửa từ bản spec /
+  script sinh spec lưu trên máy (vd. `gen-*.cjs`): chúng không có thay đổi người dùng làm trên builder.
+- Sửa bằng PATCH nhỏ; PUT cả spec chỉ khi tạo mới hoặc người dùng yêu cầu dựng lại toàn bộ.
+- Publish = build từ version hiện tại → `GET …/html` → đăng đúng HTML đó. Báo người dùng: version, số build, số block ẩn.
+- `GET …/history` cho biết ai lưu bản nào (`note`: `page builder`, `mcp`, …).
 
 ## 3. Spec
 

@@ -17,6 +17,7 @@ the server validates it against the block catalog and renders it. The tools come
 3. `create_page(id, spec)` → saved if valid. Invalid → a list of paths (`body[2].children[0].rows: …`): fix those only.
 4. `build(id)` → the page is rendered **and kept as a build** with the spec version it came from.
 5. Edits: `get_page(id)` → `patch_page(id, ops, version)` with JSON Patch. Never resend the whole spec for a small change.
+   People also edit these pages in the builder: see "Working alongside the page builder" below.
 
 ## Rebuild an existing page (HTML file, claude.ai artifact)
 
@@ -57,5 +58,22 @@ catalog; gated skills need a `Quiz` with `pass`.
 ## Rules
 
 - Catalog props describe content, never styling. Link labels cannot contain backticks.
-- Always pass `version` on writes (optimistic lock); on a conflict re-read, re-apply, never overwrite blindly.
-- After `build`, tell the user the page id, the build number, and anything hidden.
+- After `build`, tell the user the page id, the version, the build number, and how many blocks are hidden.
+
+## Working alongside the page builder (people edit the same pages) — mandatory
+
+The server checks both ways; treat its refusals as signals, not obstacles to work around.
+
+| Refusal | Meaning | Do |
+|---|---|---|
+| `Version required` (HTTP 428) | write to an existing page without `version` | `get_page`, send that version |
+| `Conflict` (409 + version) | someone saved after you read (often the builder: moved blocks, edited tables) | re-read, re-apply **your** change on the new spec (recompute paths), send the new version — never overwrite with your old copy |
+| `Would publish hidden blocks` (409 + unhidden) | your write drops `"hidden": true` a person set | keep the flag; only if the user asks to show it: patch `…/hidden` or `unhide: true` |
+| `/html` 409 stale build | the page changed after the last build | `build(id)` again, then take the HTML |
+
+- Read the latest page (`get_page`) right before every edit and before publishing. Never edit from a local copy of
+  the spec or a script that regenerates it — it does not contain what the user changed in the builder.
+- Small `patch_page` edits; `create_page` on an existing page only when the user asks for a full rebuild.
+- Publish = `build(id)` from the current version → the HTML of that build (`GET /api/pages/<id>/html`) → publish
+  exactly that. Never publish an older HTML file from disk.
+- `page_history(id)` notes who saved each version (`page builder`, `mcp`, …).

@@ -215,8 +215,8 @@ thì server chỉ nghe localhost).
 | GET | `/api/catalog` | | chữ ký block (text) |
 | GET | `/api/pages` | | `[{ id, title, version, updatedAt }]` |
 | GET | `/api/pages/:id` | | `{ id, version, spec }` |
-| PUT | `/api/pages/:id` | `{ spec, version? }` | tạo / thay (201 / 200, 422 lỗi spec, 409 lệch version) |
-| PATCH | `/api/pages/:id` | `{ ops, version? }` | JSON Patch |
+| PUT | `/api/pages/:id` | `{ spec, version, unhide?, note? }` | tạo / thay (201 / 200, 422 lỗi spec, 428 thiếu version với trang đã có, 409 lệch version hoặc làm lộ block ẩn) |
+| PATCH | `/api/pages/:id` | `{ ops, version, unhide?, note? }` | JSON Patch (version bắt buộc; op trên `…/hidden` = chủ động ẩn / hiện) |
 | DELETE | `/api/pages/:id` | | `{ deleted }` |
 | GET | `/api/pages/:id/history` | | `{ versions }` |
 | POST | `/api/pages/:id/revert` | `{ version }` | lưu lại version cũ thành version mới |
@@ -225,7 +225,7 @@ thì server chỉ nghe localhost).
 | GET | `/api/pages/:id/builds/:n[/spec]` | | HTML của build n / `{ …, spec }` spec đã dùng |
 | POST | `/api/pages/:id/builds/:n/restore` | | lưu spec của build n thành version mới |
 | GET | `/api/pages/:id/versions/:v` | | `{ version, spec }` (store SQL giữ 50 bản) |
-| GET | `/api/pages/:id/html` | | HTML của lần build gần nhất |
+| GET | `/api/pages/:id/html` | | HTML để publish: bản build mới nhất, 409 nếu trang đã đổi sau lần build |
 | GET | `/api/pages/:id/assets` | | `[{ file, size }]` ảnh của trang (lưu cùng store) |
 | PUT | `/api/pages/:id/assets/:file` | bytes ảnh (png/jpg/gif/webp/svg, ≤ 16 MiB) | `{ file, size }` (201) |
 | GET | `/api/templates[/:name]` | | tên các template / spec mẫu |

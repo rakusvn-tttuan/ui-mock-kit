@@ -24,6 +24,10 @@ the exact commands for that server.
 4. `build(id)` → HTML, **stored as build #n** with the spec version; `page_builds(id)` lists, `spec: n` / `restore: n`.
 5. Edits: `get_page` → `patch_page(id, ops, version)` (JSON Patch). Never resend the whole spec; never skip `version`.
 6. Hide a block from the published page without deleting it: `"hidden": true` on that block.
+   **People edit the same pages in the builder** — the server refuses writes without the version you read (428),
+   with a stale version (409: re-read, re-apply your change), or that would publish blocks someone hid (409 `unhidden`),
+   and `/html` refuses a build older than the page (409: build again). Publish only the HTML of a build of the current
+   version, never a file or spec kept from earlier (details: `/api/guide` §2b).
 7. Rebuild an existing HTML page / artifact: `inspect_html({ html })` → map to blocks (tables → `Table`, evidence →
    `Steps`, diagrams → `Mermaid`, drafts → `Code {copy}`) → steps 2–4. Over HTTP send `html`, not `path`.
 
