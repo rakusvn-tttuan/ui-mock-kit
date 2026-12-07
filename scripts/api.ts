@@ -1,5 +1,7 @@
 // Local HTTP API for agents: edit pages in the page store and rebuild them (routes: mcp/http.ts).
 //   npm run api        → http://127.0.0.1:8790   (MOCKKIT_API_PORT, MOCKKIT_API_HOST, MOCKKIT_API_TOKEN)
+//   MOCKKIT_SITE_REBUILD=1  rebuild the whole site (dist/, home page and lists) a few seconds after the store
+//                      changes (container: on by default, see scripts/docker-start.ts)
 //   MOCKKIT_API_CORS   comma-separated browser origins allowed to call it (page builder on the site);
 //                      default: the dev site and the local preview (http://localhost:4321, http://localhost:8787)
 // Also serves single-page builds for preview: /preview/<id>/ → out/<id>/tasks/<id>/ (+ out/<id>/_astro/),
@@ -7,7 +9,8 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
-import { describeStore, openStore, loadEnv, ASSET, ID } from '../db/index.ts';
+import { debounced, describeStore, openStore, loadEnv, watchStore, ASSET, ID } from '../db/index.ts';
+import { buildPages } from '../mcp/pages.ts';
 import { createPagesApi } from '../mcp/http.ts';
 import { ROOT } from '../mcp/repo.ts';
 
@@ -21,7 +24,13 @@ if (!TOKEN && !local) {
   process.exit(1);
 }
 
-const store = await openStore();
+const opened = await openStore();
+// Pages saved / imported through the API or MCP show up on the site's home page without POST /api/build.
+const rebuildSite = debounced(async () => {
+  const r = await buildPages();
+  console.log(r.ok ? '✓ site rebuilt after store changes' : `✗ site rebuild failed:\n${r.error}`);
+}, 5000);
+const store = process.env.MOCKKIT_SITE_REBUILD === '1' ? watchStore(opened, rebuildSite) : opened;
 const CORS = (process.env.MOCKKIT_API_CORS ?? 'http://localhost:4321,http://127.0.0.1:4321,http://localhost:8787,http://127.0.0.1:8787')
   .split(',').map((o) => o.trim()).filter(Boolean);
 const api = createPagesApi(store, { token: TOKEN, deployHook: process.env.MOCKKIT_DEPLOY_HOOK || undefined, cors: CORS });

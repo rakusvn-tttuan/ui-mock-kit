@@ -63,11 +63,18 @@ HTTP tương ứng: `/api/projects`, `/api/projects/:p[/catalog|/bundle|/theme|/
 
 - Kiểu prop: `string | number | boolean | enum (values) | array (items) | object (props)`; `optional`, `default`, `doc`.
   Tên `c`, `hidden`, `skin`, `children` để dành.
-- `"slot": true` → instance nhận `children` (Block[]), đặt vào chỗ `{"$slot": true}` trong body.
+- `"slot": true` → instance nhận `children` (Block[], bắt buộc ≥ 1), đặt vào chỗ `{"$slot": true}` trong body.
+  `"slot": "optional"` → được bỏ `children` (luồng không có mục phụ), `$slot` khi đó không sinh gì.
+- Prop `boolean` gán thẳng vào prop của block bằng cả chuỗi: `"open": "{{open}}"` (giữ kiểu boolean, như số và mảng).
+  Prop tuỳ chọn không truyền → key bị bỏ, block dùng mặc định của nó.
 - Trong `body`:
   - `"{{x}}"` (cả chuỗi) → chính giá trị (mảng, số…); prop tuỳ chọn thiếu → bỏ key.
   - `"… {{x.y}} …"` → chèn dạng chữ.
-  - `{"$each": "items", "as": "it", "do": X}` → lặp trong mảng (`$index`, `$number`).
+  - `{"$each": "items", "as": "it", "do": X}` → lặp trong mảng (`$index`, `$number`). `do` là **mảng** thì được
+    trải phẳng (mỗi phần tử nguồn thành nhiều phần tử). Cần mỗi phần tử nguồn thành **một** mảng (hàng của `Table`)
+    thì thêm `"item": true`:
+    `"rows": {"$each": "errors", "as": "e", "item": true, "do": ["{{e.code}}", "{{e.when}}"]}`
+    (không có `item` thì phải viết `"do": [["{{e.code}}", "{{e.when}}"]]`; quên thì lỗi `rows[0]: expected array, received string`).
   - `{"$if": "x", "eq"?: v, "then": X, "else"?: Y}`, `{"$map": "x", "cases": {…}, "default"?: …}`.
   - `{"$join": [...], "sep": "\n"}` → ghép thành một chuỗi (vd. code Mermaid sinh từ `steps`).
 - Component được dùng component khác của cùng dự án (tối đa 8 tầng).
@@ -87,6 +94,7 @@ HTTP tương ứng: `/api/projects`, `/api/projects/:p[/catalog|/bundle|/theme|/
   `density: compact | normal | roomy`.
 - Màu `light` chỉ áp ở chế độ sáng, `dark` ở chế độ tối (theo hệ thống hoặc nút đổi theme của artifact frame); skin
   không khai báo `dark` thì dùng bảng tối của kit.
+- Chưa có token cho màu chuyển (gradient): token là giá trị đơn cho biến CSS mà block dùng làm màu nền / chữ.
 - Trang chọn skin bằng `"skin"` (mặc định `default` của theme); block nào cũng nhận `"skin"` để đổi riêng nó
   (vd. mock màn hình game trong trang tài liệu).
 
@@ -96,7 +104,15 @@ Trang có `"project"`: builder tải bundle của dự án qua API, component hi
 chọn, sửa thuộc tính ở bảng bên phải, canvas vẽ phần đã mở rộng. Template chung lưu vào store (không ghi file trong
 container nữa); lần đầu ghi đè template đã có, builder hỏi xác nhận version.
 
+## Catalog gốc dùng được trong component
+
+- `info` trên `Section` / `Card`: nút ⓘ mở popup hướng dẫn dài (popover gốc của trình duyệt, chạy không cần JS).
+- Chữ trong spec: `[[đã chốt|success]]` → badge; link `page:<id>#anchor` → trang khác của site (ghi tương đối
+  `../<id>/#anchor`, đúng cả trên site lẫn khi xuất `tasks/<id>/index.html`); anchor có dấu, `?query`, `./x`, `../x`.
+- Mermaid chỉ vẽ khi khối hiện ra (Card gập, tab ẩn không còn lỗi `width NaN`).
+- Container: site tự build lại vài giây sau khi store đổi (trang chủ cập nhật), HTML trả `cache-control: no-cache`.
+
 ## Chưa làm (theo issue)
 
 - Tầng 3 (`packs/<project>/` với `.svelte` riêng, vd. `cq.UiMock`): vẫn là code qua PR.
-- Các chỗ thiếu của catalog gốc trong comment (prop `info`, link `page:`, badge inline, build tự chứa cho trang dữ liệu…).
+- Build tự chứa cho trang có block dữ liệu; token gradient.

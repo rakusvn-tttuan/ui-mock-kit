@@ -9,11 +9,13 @@
 // Template language inside `body` (pure data, evaluated here, never executed):
 //   "{{x}}"            whole string → the value itself (number, array, object…); missing optional → key dropped
 //   "… {{x.y}} …"      inside text → the value as text (arrays joined with ", ")
-//   {"$each": "items", "as": "it", "do": X}     in an array: X once per item (it, $index, $number in scope); X may be an array
+//   {"$each": "items", "as": "it", "do": X}     in an array: X once per item (it, $index, $number in scope). An array X is
+//                                                spread (several elements per item); "item": true keeps it as ONE element —
+//                                                a Table row: {"$each": "errors", "as": "e", "item": true, "do": ["{{e.code}}", "{{e.when}}"]}
 //   {"$if": "x", "eq"?: v, "then": X, "else"?: Y} X when x is set (non-empty) / equals v, otherwise Y (or nothing)
 //   {"$map": "status", "cases": {"done": "success"}, "default"?: "neutral"}   value lookup
 //   {"$join": X, "sep"?: "\n"}                   X (an array, e.g. with $each) as one string — Mermaid code, lists in text
-//   {"$slot": true}    in an array: the instance's children (definition with "slot": true)
+//   {"$slot": true}    in an array: the instance's children (definition with "slot": true, or "optional" = may be left out)
 import { z } from 'zod';
 
 /** Project key: lowercase, used as the component name prefix (`cq.Decision`). "_" = shared (templates only). */
@@ -52,8 +54,8 @@ export const componentSchema = z.object({
   name: z.string().regex(COMPONENT_NAME, 'must be <project>.<PascalName>, e.g. cq.Decision'),
   doc: z.string().min(1),
   props: z.record(z.string().regex(PROP_KEY, 'prop names: camelCase letters / digits'), propDefSchema),
-  /** The instance may carry children (Block[]), placed where the body has {"$slot": true}. */
-  slot: z.boolean().optional(),
+  /** The instance may carry children (Block[]), placed where the body has {"$slot": true}; "optional" = may omit them. */
+  slot: z.union([z.boolean(), z.literal('optional')]).optional(),
   body: z.array(z.unknown()).min(1).max(50),
   /** Props of a sample instance: expanded and validated on save, shown by get_component. */
   example: z.record(z.string(), z.unknown()),
@@ -106,7 +108,10 @@ export function propZod(p: PropDef): z.ZodType {
 /** Validator of an instance's props (`c`, `hidden`, `skin` excluded). */
 export function instanceZod(def: ComponentDef) {
   const shape: Record<string, z.ZodType> = Object.fromEntries(Object.entries(def.props).map(([k, p]) => [k, propZod(p)]));
-  if (def.slot) shape.children = z.array(z.unknown()).min(1).describe('Block[]');
+  if (def.slot) {
+    const kids = z.array(z.unknown()).min(1).describe('Block[]');
+    shape.children = def.slot === 'optional' ? kids.optional() : kids;
+  }
   return z.object(shape).strict();
 }
 
@@ -180,7 +185,7 @@ function renderItem(el: unknown, scope: Scope): unknown[] {
     const as = typeof el.as === 'string' ? el.as : 'item';
     return list.flatMap((item, i) => {
       const r = renderTemplate(el.do, { ...scope, [as]: item, $index: i, $number: i + 1 });
-      return r === undefined ? [] : Array.isArray(el.do) ? (r as unknown[]) : [r];
+      return r === undefined ? [] : Array.isArray(el.do) && el.item !== true ? (r as unknown[]) : [r];
     });
   }
   if (isObj(el) && '$slot' in el) return Array.isArray(scope.children) ? scope.children : [];
@@ -231,6 +236,6 @@ export function componentSignature(def: ComponentDef): string {
   };
   const fields = (props: Record<string, PropDef>) => Object.entries(props)
     .map(([k, p]) => `${k}${p.optional || p.default !== undefined ? '?' : ''}${p.type === 'string' ? '' : `:${sig(p)}`}`).join(', ');
-  const all = fields(def.props) + (def.slot ? `${Object.keys(def.props).length ? ', ' : ''}children:Block[]` : '');
+  const all = fields(def.props) + (def.slot ? `${Object.keys(def.props).length ? ', ' : ''}children${def.slot === 'optional' ? '?' : ''}:Block[]` : '');
   return `${def.name}{${all}} — ${def.doc}`;
 }

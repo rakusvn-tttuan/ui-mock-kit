@@ -18,33 +18,61 @@ const { copy = true, mermaid = true } = Astro.props;
 )}
 {mermaid && (
   <script is:inline>
+    // Diagrams are drawn when they become visible (a closed Card or a hidden tab has no size: drawing there gave
+    // "<svg> width NaN"), one at a time, and mermaid itself loads with the first visible one.
     (() => {
-      const boxes = document.querySelectorAll('[data-mermaid]');
+      const boxes = [...document.querySelectorAll('[data-mermaid]')];
       if (!boxes.length) return;
-      const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js';
-      s.onload = () => {
-        mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'default', sequence: { useMaxWidth: false, mirrorActors: false }, flowchart: { htmlLabels: false } });
-        boxes.forEach((box, i) => mermaid.render('mk-mmd-' + i, box.querySelector('pre').textContent).then((r) => {
-          const tmp = document.createElement('div');
-          tmp.innerHTML = r.svg;
-          const svg = tmp.querySelector('svg');
-          const vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
-          if (vb.length === 4) { svg.setAttribute('width', Math.ceil(vb[2])); svg.setAttribute('height', Math.ceil(vb[3])); }
-          svg.removeAttribute('style');
-          svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-          const btn = document.createElement('button');
-          btn.type = 'button'; btn.className = 'mmd-img'; btn.setAttribute('data-zoom', '');
-          btn.setAttribute('aria-label', 'Phóng to: ' + box.dataset.alt);
-          const img = new Image();
-          img.alt = box.dataset.alt;
-          img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
-          btn.append(img);
-          box.prepend(btn);
-          box.classList.add('done');
-        }).catch((err) => console.error(err)));
+      const queue = [];
+      let state = 'idle'; // idle → loading → ready
+      let busy = false;
+      let n = 0;
+      const draw = (box, r) => {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = r.svg;
+        const svg = tmp.querySelector('svg');
+        const vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+        if (vb.length === 4 && vb.every(Number.isFinite)) { svg.setAttribute('width', Math.ceil(vb[2])); svg.setAttribute('height', Math.ceil(vb[3])); }
+        svg.removeAttribute('style');
+        svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'mmd-img'; btn.setAttribute('data-zoom', '');
+        btn.setAttribute('aria-label', 'Phóng to: ' + box.dataset.alt);
+        const img = new Image();
+        img.alt = box.dataset.alt;
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+        btn.append(img);
+        box.prepend(btn);
+        box.classList.add('done');
       };
-      document.head.append(s);
+      const next = () => {
+        if (busy || state !== 'ready' || !queue.length) return;
+        busy = true;
+        const box = queue.shift();
+        mermaid.render('mk-mmd-' + n++, box.querySelector('pre').textContent)
+          .then((r) => draw(box, r), (err) => console.error(err))
+          .finally(() => { busy = false; next(); });
+      };
+      const load = () => {
+        if (state !== 'idle') return;
+        state = 'loading';
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js';
+        s.onload = () => {
+          mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'default', sequence: { useMaxWidth: false, mirrorActors: false }, flowchart: { htmlLabels: false } });
+          state = 'ready';
+          next();
+        };
+        document.head.append(s);
+      };
+      const want = (box) => { queue.push(box); load(); next(); };
+      if (!('IntersectionObserver' in window)) return boxes.forEach(want);
+      const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+        if (!e.isIntersecting || !e.target.getClientRects().length) return;
+        io.unobserve(e.target);
+        want(e.target);
+      }), { rootMargin: '400px 0px' });
+      boxes.forEach((b) => io.observe(b));
     })();
   </script>
 )}

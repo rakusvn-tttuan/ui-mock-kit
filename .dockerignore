@@ -15,3 +15,5 @@ tasks/_import
 *.log
 Dockerfile
 docker-compose.yml
+.dist-next
+.dist-old

@@ -29,6 +29,27 @@ test('template directives: whole value, inline text, $each, $if (eq / else), $ma
   assert.equal(renderTemplate({ $join: ['h', { $each: 'list', do: '- {{item}}' }], sep: '\n' }, scope), 'h\n- a\n- b');
 });
 
+test('$each item: true keeps an array per item (Table rows); without it an array do is spread', () => {
+  const scope = { rows: [{ a: 1, b: 2 }, { a: 3, b: 4 }] };
+  assert.deepEqual(renderTemplate({ $each: 'rows', as: 'r', item: true, do: ['{{r.a}}', '{{r.b}}'] }, scope), [[1, 2], [3, 4]]);
+  assert.deepEqual(renderTemplate({ $each: 'rows', as: 'r', do: ['{{r.a}}', '{{r.b}}'] }, scope), [1, 2, 3, 4]);
+});
+
+test('slot "optional": children may be left out; boolean props keep their type', () => {
+  const def = componentSchema.parse({
+    name: 'cq.Box', doc: 'x', slot: 'optional', props: { title: { type: 'string' }, open: { type: 'boolean', optional: true } },
+    body: [{ c: 'Card', title: '{{title}}', open: '{{open}}', children: [{ c: 'Prose', text: 'head' }, { $slot: true }] }], example: { title: 't' },
+  });
+  const r = validatePage({ title: 'x', project: 'cq', body: [{ c: 'cq.Box', title: 'a', open: false }, { c: 'cq.Box', title: 'b', children: [{ c: 'Prose', text: 'k' }] }] }, { components: { 'cq.Box': def } });
+  assert.ok(r.ok, r.ok ? '' : r.errors.join('\n'));
+  if (!r.ok) return;
+  assert.equal(r.page.body[0].open, false);
+  assert.equal(r.page.body[0].children!.length, 1);
+  assert.equal('open' in r.page.body[1], false);
+  assert.equal(r.page.body[1].children!.length, 2);
+  assert.match(componentSignature(def), /children\?:Block\[\]/);
+});
+
 test('definition errors: prefix of the project, reserved props, enum without values', () => {
   const def = componentSchema.parse({
     name: 'cq.Bad', doc: 'x', props: { hidden: { type: 'string' }, kind: { type: 'enum' }, list: { type: 'array' } },
