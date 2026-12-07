@@ -20,17 +20,20 @@ npm test                             # node --test over src/, db/, mcp/, test/
 node --test src/lib/bisect.test.ts   # one test file (add --test-name-pattern="…" for one case)
 npm run build && npm run serve       # middleware + /api/rows + embedded PGlite, http://localhost:8787, password "dev"
 npm run mcp                          # the mock-kit MCP server (normally started by Claude Code via .mcp.json)
-npm run api                          # HTTP API for agents (mcp/http.ts), http://127.0.0.1:8790
+npm run api                          # HTTP API for agents (mcp/http.ts) + MCP over HTTP at /mcp, http://127.0.0.1:8790
 npm run page -- <cmd>                # page store CLI: list|get|put|patch|rm|history|revert|import|export|build [id]|layout
+                                     #   builds <id>|build-get <id> <n>|build-restore <id> <n> (stored builds)
+                                     #   skills|skill-get|skill-import|skill-export|skill-rm|dump (→ Postgres SQL, docs/postgres-import.md)
 MOCKKIT_API_TOKEN=… docker compose up --build -d   # API :8790 + site :8787 in one container (scripts/docker-start.ts)
 ```
 
 Vercel runs `npm run check && npm run db:migrate && npm run build` (`vercel.json`); `db:migrate` is a no-op without `DATABASE_URL`.
 
-Page store (`db/`, driver from `.env`): `PAGE_STORE=file` (default, `tasks/*.json`) | `sqlite` (`SQLITE_FILE`, built-in
-`node:sqlite`) | `postgres` (`DATABASE_URL`). Task pages are read and written only through it (MCP, API, CLI, build);
-templates and skills stay files. SQL drivers keep the last 50 versions, inline `tasks/mock` refs on save and store page images
-(`putAsset`); `db:migrate` seeds an empty SQL store and writes stored images to `public/tasks/` before a build (Vercel + Neon:
+Page store (`db/`, driver from `.env`): `PAGE_STORE=file` (default, `tasks/*.json` + `skills/`) | `sqlite` (`SQLITE_FILE`, built-in
+`node:sqlite`) | `postgres` (`DATABASE_URL`). Task pages **and skills** (manifest, lesson pages, STORY.md, prebuilt app
+files: `mk_skills*` tables) are read and written only through it (API, CLI, build, `npm run check`); templates stay files. SQL drivers keep the last 50 versions, inline `tasks/mock` refs on save and store page images
+(`putAsset`); `db:migrate` seeds an empty SQL store (tasks, and skills when it has none) and writes stored images /
+skill app files to `public/tasks/` / `public/skills/` before a build (Vercel + Neon:
 `PAGE_STORE=postgres`; the API triggers production with `POST /api/deploy`).
 
 ## Making / editing a task page (default workflow)
@@ -40,11 +43,16 @@ Use the `mock-kit` MCP tools. Do NOT write Svelte/HTML/CSS for a task.
 1. `get_template()` → start from a template if the kind exists (e.g. `bug-report`); `list_catalog` once.
 2. `create_page(id, spec)` → saved to the page store if valid; fix the listed paths if not.
 3. Edits: `get_page` then `patch_page(id, ops)` (JSON Patch). Never resend the whole spec for a small change.
-4. `build` with `id` → `out/<id>/tasks/<id>/index.html` (only that page); without → whole site in `dist/`.
+4. `build` with `id` → `out/<id>/tasks/<id>/index.html` (only that page), **kept in the store as build #n** with its spec
+   (`page_builds`); without → whole site in `dist/`.
+5. Any block may carry `"hidden": true`: stays in the spec, left out of the build (`publishedBody`, `src/catalog/page.ts`).
 
 Artifact reports: add `"layout": {…}` (`src/catalog/layout.ts`) → artifact frame (sticky nav, tabs = top-level Sections
 with `id`, grid / single, Mục lục, Mở hết/Đóng hết, theme). Start from `get_template("artifact-report")`.
 Default layout for all pages: `layout_settings`. Agents without MCP: the HTTP API (`mcp/http.ts`, same validation).
+Remote agents: `/mcp` (same tools, `mcp/tools.ts`; no server file paths) and the Claude Code plugin in `plugins/mock-kit/`
+(`/api/setup.sh` installs it; marketplace `.claude-plugin/marketplace.json`), see `AGENTS.md`, `docs/container.md`.
+Humans: the drag-and-drop page builder at `/builder/` (`src/builder/`, saves pages / templates / skill lessons through the API).
 
 Mock data: inline rows in `data` for small sets; otherwise `tasks/mock/<name>.json`.
 Rows added via `Form` that must survive reloads: list the source in `"persist": [...]` (saved to Postgres via `/api/rows`
@@ -81,7 +89,8 @@ Layers, imports allowed only downward (enforced by `npm run check`):
 | `src/stores` | lib | nanostores state + actions, no UI |
 | `src/blocks` | ui, stores, catalog, lib | catalog blocks; props `PropsOf<'Name'>`, containers `ContainerProps<'Name'>` |
 | `src/renderer` | blocks, stores, catalog, lib, db | spec → components, page state, build-time loader (tasks from the page store) |
-| `src/layouts` / `src/pages` | tokens, lib / layouts, renderer, lib | static Astro shell (header, TOC, skills sidebar) + routes (home, login, `[kind]/[id]`, `skills/…`) |
+| `src/builder` | renderer, blocks, stores, catalog, ui, lib | visual page builder (client-only Svelte app at `/builder/`); tree edits are pure functions in `model.ts` (tested) |
+| `src/layouts` / `src/pages` | tokens, lib / layouts, renderer, builder, lib | static Astro shell (header, TOC, skills sidebar) + routes (home, login, `[kind]/[id]`, `skills/…`) |
 | `db` | – | page store: `PageStore` contract, file / SQLite / Postgres drivers, `.env` config (Node only) |
 | `mcp`, `scripts` | catalog, db / mcp, api, db, middleware.js | tools for Claude (MCP + HTTP API, `mcp/pages.ts` service), CI checks, db:migrate, local servers, page CLI |
 | `api/*.js`, root `middleware.js` | – (npm packages only) | **deploy entrypoints**: plain JS + JSDoc, self-contained (Vercel compiles them one by one; relative `.ts` imports break at runtime). Tests in `test/` |

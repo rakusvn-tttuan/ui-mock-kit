@@ -13,13 +13,15 @@ trang đã có làm ví dụ (`/api/pages`, `/api/pages/<id>`), và lỗi 422 ch
 | | Giá trị |
 |---|---|
 | API | URL người giao việc đưa (mặc định `http://127.0.0.1:8790`) |
-| Xác thực | header `Authorization: Bearer <token>` (trừ `/api/guide`) |
+| Xác thực | header `Authorization: Bearer <token>` (trừ `/api/guide`, `/api/setup`) |
+| MCP | `POST <API>/mcp` (Streamable HTTP, cùng token) — cùng các tool như MCP stdio; `/api/setup` chỉ cách nối |
 
 ```bash
 API=http://127.0.0.1:8790; T=<token>; H="Authorization: Bearer $T"
 curl -s $API/api/guide                                  # tài liệu này
 curl -s -H "$H" $API/api/catalog                        # chữ ký mọi block + Page + Layout
 curl -s -H "$H" $API/api/templates/artifact-report      # spec mẫu có tab
+curl -s -H "$H" $API/api/skills/debugging/lessons/1-1   # một bài học (skill nằm trong page store)
 curl -s -H "$H" -X PUT -H 'content-type: application/json' --data-binary @put.json $API/api/pages/MY-1   # put.json = {"spec": {...}}
 curl -s -H "$H" -X PUT --data-binary @step-01.png $API/api/pages/MY-1/assets/step-01.png
 curl -s -H "$H" -X POST $API/api/pages/MY-1/build && curl -s -H "$H" $API/api/pages/MY-1/html -o index.html
@@ -38,7 +40,9 @@ Trên Git Bash (Windows) đặt `MSYS_NO_PATHCONV=1` để đường dẫn `/api
 5. **Upload ảnh** (evidence, screenshot): `PUT /api/pages/<id>/assets/<file>` với body là bytes ảnh
    (`curl --data-binary @step-01.png`). Tên file: chữ, số, `.`, `_`, `-`, đuôi png/jpg/gif/webp/svg, ≤ 16 MiB.
    Trong spec tham chiếu bằng **tên file** (`"src": "step-01.png"`), không dùng đường dẫn.
-6. **Build**: `POST /api/pages/<id>/build` → `{files, standalone}`; lấy HTML: `GET /api/pages/<id>/html`.
+6. **Build**: `POST /api/pages/<id>/build` → `{files, standalone, build}`; lấy HTML: `GET /api/pages/<id>/html`.
+   Mỗi bản build được lưu kèm spec + version: `GET …/builds`, `GET …/builds/<n>` (HTML), `…/builds/<n>/spec`,
+   `POST …/builds/<n>/restore` (spec của build đó thành version mới).
 7. **Kiểm tra** bằng mắt (screenshot trình duyệt) ít nhất trang đầu, một tab có ảnh, dark mode.
 8. **Publish**: index.html + các ảnh (cùng thư mục, cùng tên file) lên nơi đích (vd. claude.ai artifact bằng
    `publish_files`).
@@ -49,6 +53,9 @@ Trên Git Bash (Windows) đặt `MSYS_NO_PATHCONV=1` để đường dẫn `/api
    409 = có người sửa trước: đọc lại rồi patch lại. Xem lịch sử `GET …/history`, quay lại `POST …/revert {version}`.
 
 Không gửi lại cả spec cho một thay đổi nhỏ. Không chèn HTML/CSS tự viết vào spec.
+
+**Ẩn khi publish**: block nào cũng nhận `"hidden": true` (giữ trong spec, không có trong bản build). Ẩn:
+`{"op":"add","path":"/body/2/hidden","value":true}`; hiện lại: `{"op":"remove","path":"/body/2/hidden"}`.
 
 ## 3. Spec
 
