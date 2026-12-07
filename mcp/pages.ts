@@ -144,7 +144,12 @@ export function buildPages(id?: string): Promise<BuildResult> {
     }
     if (!id) {
       await rm(OLD, { recursive: true, force: true });
-      if (existsSync(DIST)) await rename(DIST, OLD);
+      // overlayfs (container image layer) cannot rename a directory of the image: EXDEV. Then delete it instead;
+      // the dist/ renamed in below lives in the writable layer, so later swaps rename.
+      if (existsSync(DIST)) await rename(DIST, OLD).catch(async (e: NodeJS.ErrnoException) => {
+        if (e.code !== 'EXDEV') throw e;
+        await rm(DIST, { recursive: true, force: true });
+      });
       await rename(NEXT, DIST);
       await rm(OLD, { recursive: true, force: true });
       return { ok: true, files: ['dist/'] };
