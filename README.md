@@ -297,6 +297,8 @@ PAGE_STORE=postgres DOCKER_DATABASE_URL=postgres://mockkit:mockkit@postgres:5432
   Ảnh của trang mới: `PUT /api/pages/<id>/assets/<file>` (hoặc `docker cp`).
 - Port chỉ mở trên `127.0.0.1`; đổi bằng `MOCKKIT_API_PORT` / `MOCKKIT_SITE_PORT`. Trong container API nghe `0.0.0.0`
   nên compose bắt buộc `MOCKKIT_API_TOKEN`; `/preview/` tắt, lấy HTML qua `GET /api/pages/:id/html`.
+- Site `:8787` chuyển tiếp `/mcp` và `/api/*` (trừ `/api/rows`) sang API, nên chỉ cần đưa **một** hostname ra ngoài
+  (tunnel / reverse proxy vào `:8787`); builder trên site gọi API qua chính origin đó.
 - **Agent và Claude Code dùng container**: MCP ở `http://127.0.0.1:8790/mcp`, hướng dẫn kèm địa chỉ thật ở
   `/api/setup`, plugin Claude Code cài bằng `curl -fsSL http://127.0.0.1:8790/api/setup.sh | sh` —
   chi tiết: [`docs/container.md`](docs/container.md). Agent khác: [`AGENTS.md`](AGENTS.md).

@@ -3,7 +3,12 @@
 export type ApiConfig = { base: string; token: string };
 
 const KEY = 'mk-builder-api';
-export const DEFAULT_API: ApiConfig = { base: 'http://127.0.0.1:8790', token: '' };
+// Dev server (astro dev, :4321): the API runs beside it on :8790. Served site (container, npm run serve): the
+// site forwards /api and /mcp to the API, so the page's own origin is the API.
+export const DEFAULT_API: ApiConfig = {
+  base: typeof location === 'undefined' || location.port === '4321' ? 'http://127.0.0.1:8790' : location.origin,
+  token: '',
+};
 
 export function loadApi(): ApiConfig {
   try { return { ...DEFAULT_API, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return DEFAULT_API; }
