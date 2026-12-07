@@ -76,6 +76,9 @@ export const ITEM_KINDS: ItemKind[] = ['template', 'component', 'theme'];
 export type ItemMeta = { project: string; kind: ItemKind; name: string; version: number; updatedAt: string; note?: string };
 export type StoredItem = ItemMeta & { doc: PageDoc };
 
+/** Plain code-unit order (same as Array#sort's default), as an explicit compare function. */
+export const byCode = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 export const ITEM_PROJECT = /^(_|[a-z][a-z0-9-]{0,31})$/;
 export const ITEM_NAME = /^[A-Za-z0-9_-]{1,64}(\.[A-Za-z0-9_-]{1,64})?$/;
 

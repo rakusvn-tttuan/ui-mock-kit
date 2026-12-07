@@ -49,7 +49,7 @@ test('import_project: dry run, create, unchanged on re-import, prune', async () 
   assert.deepEqual(await exportProject(store, 'cq'), {
     theme: bundle.theme,
     components: [...bundle.components].sort((a, b) => a.name.localeCompare(b.name)),
-    templates: Object.fromEntries(Object.keys(bundle.templates).sort().map((k) => [k, bundle.templates[k]])),
+    templates: Object.fromEntries(Object.keys(bundle.templates).sort((a, b) => a.localeCompare(b)).map((k) => [k, bundle.templates[k]])),
   });
 });
 

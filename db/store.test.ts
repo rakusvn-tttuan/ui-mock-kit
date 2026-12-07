@@ -149,7 +149,7 @@ for (const [name, open] of drivers) {
       await store.putItem('cq', 'theme', 'theme', { skins: { a: {} } });
       await store.putItem('cq', 'template', 'flow', spec);
       await store.putItem('_', 'template', 'shared-one', spec);
-      assert.deepEqual((await store.listItems({ project: 'cq' })).map((m) => `${m.kind}:${m.name}`).sort(), ['component:cq.X', 'template:flow', 'theme:theme']);
+      assert.deepEqual((await store.listItems({ project: 'cq' })).map((m) => `${m.kind}:${m.name}`).sort((a, b) => a.localeCompare(b)), ['component:cq.X', 'template:flow', 'theme:theme']);
       assert.deepEqual((await store.listItems({ project: 'cq', kind: 'template' })).map((m) => m.name), ['flow']);
       assert.ok((await store.listItems({ kind: 'template' })).some((m) => m.project === '_' && m.name === 'shared-one'));
       await assert.rejects(store.putItem('cq', 'component', 'cq.X', def, { expectVersion: c1.version + 99 }), ConflictError);

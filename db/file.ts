@@ -4,7 +4,7 @@
 import { readFile, readdir, rm, stat, writeFile, mkdir } from 'node:fs/promises';
 import { join as joinPath } from 'node:path';
 import {
-  ASSET, ConflictError, ITEM_KINDS, SKILL_FILE, SLUG, checkAsset, checkId, checkItem, checkSkillFile, hashOf, ordered,
+  ASSET, ConflictError, ITEM_KINDS, byCode, SKILL_FILE, SLUG, checkAsset, checkId, checkItem, checkSkillFile, hashOf, ordered,
   type AssetMeta, type ItemKind, type ItemMeta, type BuildMeta, type StoredBuild, type PageDoc, type PageStore, type SkillDoc,
 } from './types.ts';
 
@@ -203,11 +203,11 @@ export function createFileStore(root: string): PageStore {
 
     async listItems(filter = {}) {
       const projects = filter.project !== undefined ? [filter.project]
-        : [...new Set(['_', ...(await readdir(projectsDir).catch(() => [] as string[]))])].sort();
+        : [...new Set(['_', ...(await readdir(projectsDir).catch(() => [] as string[]))])].sort(byCode);
       const out: ItemMeta[] = [];
       for (const project of projects) {
         for (const kind of filter.kind ? [filter.kind] : ITEM_KINDS) {
-          const names = (await readdir(itemDir(project, kind)).catch(() => [] as string[])).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort();
+          const names = (await readdir(itemDir(project, kind)).catch(() => [] as string[])).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort(byCode);
           for (const name of names) {
             const meta = await itemMeta(project, kind, name).catch(() => null);
             if (meta) out.push(meta);

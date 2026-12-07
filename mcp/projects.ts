@@ -13,7 +13,7 @@ import {
   PROJECT, SHARED_PROJECT, componentSchema, contextFromItems, componentSignature, definitionErrors, expandInstance, issues, themeErrors,
   themeSchema, validatePage, type ComponentDef, type Components, type ProjectContext, type Theme,
 } from '../src/catalog/index.ts';
-import { ConflictError, ID, type ItemKind, type ItemMeta, type PageDoc, type PageStore } from '../db/index.ts';
+import { ConflictError, ID, byCode, type ItemKind, type ItemMeta, type PageDoc, type PageStore } from '../db/index.ts';
 import { ROOT, checkTask } from './repo.ts';
 
 export const KIT_TEMPLATES = join(ROOT, 'templates');
@@ -95,7 +95,7 @@ export async function listTemplates(store: PageStore, project?: string): Promise
   for (const m of await store.listItems({ project: SHARED_PROJECT, kind: 'template' })) {
     if (!out.has(m.name)) out.set(m.name, { name: m.name, source: store.driver === 'file' ? 'kit' : 'shared', version: m.version });
   }
-  for (const f of (await readdir(KIT_TEMPLATES).catch(() => [] as string[])).filter((f) => f.endsWith('.json')).sort()) {
+  for (const f of (await readdir(KIT_TEMPLATES).catch(() => [] as string[])).filter((f) => f.endsWith('.json')).sort(byCode)) {
     const name = f.slice(0, -5);
     if (!out.has(name)) out.set(name, { name, source: 'kit' });
   }

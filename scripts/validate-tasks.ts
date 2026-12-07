@@ -2,7 +2,7 @@
 // (same rules as the MCP server, the HTTP API and the build).
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { describeStore, openStore } from '../db/index.ts';
+import { openStore } from '../db/index.ts';
 import { checkTask, ROOT } from '../mcp/repo.ts';
 import { checkSkillDoc } from '../mcp/skills.ts';
 import { contextOf, exportProject, importProject, listProjects } from '../mcp/projects.ts';
@@ -11,6 +11,7 @@ let failed = 0;
 let skills = 0;
 let projects = 0;
 const store = await openStore();
+const driver = store.driver; // no connection details (paths, hosts) in CI logs
 try {
   for (const { id } of await store.list()) {
     const spec = (await store.get(id))!.spec;
@@ -41,5 +42,5 @@ try {
 } finally {
   await store.close();
 }
-console.log(failed ? `${failed} invalid task(s) / skill(s) / project(s)` : `✓ all tasks, ${skills} skills and ${projects} projects (${describeStore()}) valid`);
+console.log(failed ? `${failed} invalid task(s) / skill(s) / project(s)` : `✓ all tasks, ${skills} skills and ${projects} projects (${driver} store) valid`);
 process.exit(failed ? 1 : 0);
