@@ -1,0 +1,29 @@
+---
+// /builder/: visual page builder (drag and drop catalog blocks, edit their props, save pages / templates /
+// skill lessons through the HTTP API). A client-only app; block samples are harvested here, at build time,
+// from the repo's own specs (smallest valid real usage of each block).
+// Not built for single-page builds (MOCKKIT_ONLY), so out/<id>/ stays one page.
+import BuilderLayout from '../layouts/BuilderLayout.astro';
+import Builder from '../builder/Builder.svelte';
+import { pickSamples } from '../builder/schema.ts';
+import type { Spec } from '../builder/model.ts';
+import { only } from '../renderer/load.ts';
+
+export function getStaticPaths() {
+  return only() ? [] : [{ params: { tool: 'builder' } }];
+}
+
+const glob = (m: Record<string, unknown>) => Object.entries(m).map(([file, spec]) => [file.split('/').pop()!.replace(/\.json$/, ''), spec] as const);
+const templates = Object.fromEntries(glob(import.meta.glob('/templates/*.json', { eager: true, import: 'default' }))) as Record<string, Spec>;
+const lessons = Object.values(import.meta.glob('/skills/*/*.json', { eager: true, import: 'default' }));
+const tasks = Object.values(import.meta.glob('/tasks/*.json', { eager: true, import: 'default' }));
+const mocks = Object.fromEntries(glob(import.meta.glob('/tasks/mock/*.json', { eager: true, import: 'default' })).map(([name, rows]) => [`${name}.json`, rows])) as Record<string, never[]>;
+
+const samples = pickSamples([...Object.values(templates), ...tasks, ...lessons], (spec, source) => {
+  const ref = (spec as { data?: Record<string, unknown> }).data?.[source];
+  return Array.isArray(ref) ? ref : typeof ref === 'string' ? mocks[ref] : undefined;
+});
+---
+<BuilderLayout title="Page builder · mock-kit">
+  <Builder client:only="svelte" {samples} {templates} {mocks} />
+</BuilderLayout>

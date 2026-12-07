@@ -12,7 +12,8 @@ const allowed: Record<string, string[]> = {
   blocks: ['ui', 'stores', 'catalog', 'lib'],
   renderer: ['blocks', 'stores', 'catalog', 'lib', 'db'],
   layouts: ['tokens', 'lib'],
-  pages: ['layouts', 'renderer', 'lib'],
+  builder: ['renderer', 'blocks', 'stores', 'catalog', 'ui', 'lib'], // visual page builder (client app)
+  pages: ['layouts', 'renderer', 'builder', 'lib'],
   db: [], // page store drivers (file / SQLite / Postgres): Node only, no UI
   mcp: ['catalog', 'db'],
   api: [], // Vercel Functions: self-contained deploy entrypoints (same rule for root middleware.js)
@@ -24,6 +25,7 @@ const forbidden: Record<string, string[]> = {
   ui: ['nanostores'],
   catalog: ['svelte', 'nanostores', 'astro'],
   stores: ['astro'],
+  builder: ['astro'],
   db: ['svelte', 'nanostores', 'astro'],
 };
 

@@ -1,0 +1,24 @@
+---
+// Full-window shell for tools such as the page builder: tokens + fonts, no header / TOC.
+import '../tokens/tokens.css';
+import '../tokens/base.css';
+
+interface Props { title: string }
+const { title } = Astro.props;
+---
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{title}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Noto+Sans+JP:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" />
+  </head>
+  <body>
+    <slot />
+    <noscript><p style="padding: 24px">Page builder cần JavaScript.</p></noscript>
+  </body>
+</html>
