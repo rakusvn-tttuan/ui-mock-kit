@@ -23,7 +23,12 @@ Postgres, volume, proxy TLS: xem README › Chạy bằng Docker.
 | `GET /api/guide` | không | quy trình dựng trang cho agent (`docs/agent-guide.md`) |
 | `POST /mcp` | có | MCP Streamable HTTP, stateless: list_catalog, get_template, create_page, patch_page, build, page_builds, page_history, inspect_html, import_assets, list_skills, get_lesson, save_lesson… |
 | `/api/…` | có | REST (README › HTTP API) |
-| `:8787/` , `:8787/builder/` | mật khẩu | gallery các trang, page builder kéo thả (gọi API `:8790`, origin có sẵn trong `MOCKKIT_API_CORS`) |
+| `:8787/` , `:8787/builder/` | mật khẩu | gallery các trang, page builder kéo thả (gọi API qua chính origin của site) |
+
+**Một hostname cho tất cả**: site `:8787` chuyển tiếp `/mcp` và `/api/*` (trừ `/api/rows`) sang API `:8790`, không qua
+mật khẩu site (API tự kiểm tra bearer token). Đưa ra Internet chỉ cần trỏ hostname (Cloudflare tunnel, reverse proxy)
+vào `:8787`: `https://<host>/` là site, `https://<host>/mcp` là MCP, `https://<host>/api/setup` là hướng dẫn.
+`MOCKKIT_API_PROXY=0` để tắt, hoặc đặt URL khác của API.
 
 Qua HTTP, `inspect_html` / `import_assets` nhận **HTML** (`html`), không đọc file trên server (`path` bị tắt).
 
@@ -75,7 +80,7 @@ Kiểm tra: trong Claude Code `/mcp` → `mock-kit` connected; hỏi "liệt kê
 
 ## 6. Bảo mật
 
-- Port chỉ mở trên `127.0.0.1` (compose). Đưa ra ngoài: đặt reverse proxy HTTPS phía trước; `/api/setup*` đọc
+- Port chỉ mở trên `127.0.0.1` (compose). Đưa ra ngoài: trỏ reverse proxy HTTPS / tunnel vào `:8787` (đủ cho cả API và MCP); `/api/setup*` đọc
   `X-Forwarded-Proto/Host` để in đúng URL (host lạ → về `http://127.0.0.1:8790`).
 - Token chỉ đi trong header; plugin đọc nó từ biến môi trường, không ghi vào file.
 - `/preview/` (không token) chỉ bật khi API nghe localhost, nên tắt trong container.
