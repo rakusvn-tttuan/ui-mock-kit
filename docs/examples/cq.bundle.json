@@ -508,6 +508,371 @@
           }
         ]
       }
+    },
+    {
+      "name": "cq.UiMock",
+      "doc": "Mock một cửa sổ trong game (skin game): tiêu đề, tab, hàng ô đồ, thanh tiến độ, chip, nút, toast, dialog — dựng từ block UiMock",
+      "props": {
+        "title": {
+          "type": "string"
+        },
+        "sub": {
+          "type": "string",
+          "optional": true
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md"
+        },
+        "tabs": {
+          "type": "array",
+          "optional": true,
+          "items": {
+            "type": "object",
+            "props": {
+              "label": {
+                "type": "string"
+              },
+              "active": {
+                "type": "boolean",
+                "optional": true
+              },
+              "badge": {
+                "type": "string",
+                "optional": true
+              }
+            }
+          }
+        },
+        "text": {
+          "type": "string",
+          "optional": true
+        },
+        "slots": {
+          "type": "array",
+          "optional": true,
+          "items": {
+            "type": "object",
+            "props": {
+              "icon": {
+                "type": "string",
+                "optional": true
+              },
+              "src": {
+                "type": "string",
+                "optional": true
+              },
+              "label": {
+                "type": "string",
+                "optional": true
+              },
+              "count": {
+                "type": "number",
+                "optional": true
+              },
+              "tone": {
+                "type": "enum",
+                "values": [
+                  "danger",
+                  "warn",
+                  "success",
+                  "info",
+                  "neutral"
+                ],
+                "optional": true
+              },
+              "empty": {
+                "type": "boolean",
+                "optional": true
+              },
+              "selected": {
+                "type": "boolean",
+                "optional": true
+              },
+              "locked": {
+                "type": "boolean",
+                "optional": true
+              }
+            }
+          }
+        },
+        "cols": {
+          "type": "number",
+          "optional": true,
+          "doc": "số cột ô đồ"
+        },
+        "progress": {
+          "type": "array",
+          "optional": true,
+          "items": {
+            "type": "object",
+            "props": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number",
+                "optional": true
+              },
+              "tone": {
+                "type": "enum",
+                "values": [
+                  "danger",
+                  "warn",
+                  "success",
+                  "info",
+                  "neutral"
+                ],
+                "optional": true
+              }
+            }
+          }
+        },
+        "chips": {
+          "type": "array",
+          "optional": true,
+          "items": {
+            "type": "object",
+            "props": {
+              "text": {
+                "type": "string"
+              },
+              "tone": {
+                "type": "enum",
+                "values": [
+                  "danger",
+                  "warn",
+                  "success",
+                  "info",
+                  "neutral"
+                ],
+                "optional": true
+              },
+              "icon": {
+                "type": "string",
+                "optional": true
+              }
+            }
+          }
+        },
+        "buttons": {
+          "type": "array",
+          "optional": true,
+          "items": {
+            "type": "object",
+            "props": {
+              "label": {
+                "type": "string"
+              },
+              "variant": {
+                "type": "enum",
+                "values": [
+                  "primary",
+                  "secondary",
+                  "danger",
+                  "ghost"
+                ],
+                "optional": true
+              },
+              "hint": {
+                "type": "string",
+                "optional": true
+              },
+              "disabled": {
+                "type": "boolean",
+                "optional": true
+              }
+            }
+          }
+        },
+        "toast": {
+          "type": "string",
+          "optional": true
+        },
+        "dialog": {
+          "type": "object",
+          "optional": true,
+          "props": {
+            "title": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string",
+              "optional": true
+            },
+            "confirm": {
+              "type": "string",
+              "optional": true
+            }
+          }
+        },
+        "caption": {
+          "type": "string",
+          "optional": true
+        }
+      },
+      "body": [
+        {
+          "c": "UiMock",
+          "skin": "game",
+          "title": "{{title}}",
+          "sub": "{{sub}}",
+          "size": "{{size}}",
+          "tabs": "{{tabs}}",
+          "caption": "{{caption}}",
+          "toast": {
+            "$if": "toast",
+            "then": {
+              "text": "{{toast}}"
+            }
+          },
+          "dialog": {
+            "$if": "dialog",
+            "then": {
+              "title": "{{dialog.title}}",
+              "text": "{{dialog.text}}",
+              "buttons": [
+                {
+                  "label": "Huỷ",
+                  "variant": "ghost"
+                },
+                {
+                  "label": {
+                    "$if": "dialog.confirm",
+                    "then": "{{dialog.confirm}}",
+                    "else": "Xác nhận"
+                  },
+                  "variant": "primary"
+                }
+              ]
+            }
+          },
+          "rows": [
+            {
+              "$if": "text",
+              "then": {
+                "kind": "text",
+                "text": "{{text}}",
+                "muted": true
+              }
+            },
+            {
+              "$if": "slots",
+              "then": {
+                "kind": "slots",
+                "cols": "{{cols}}",
+                "items": "{{slots}}"
+              }
+            },
+            {
+              "$each": "progress",
+              "as": "p",
+              "do": {
+                "kind": "progress",
+                "label": "{{p.label}}",
+                "value": "{{p.value}}",
+                "max": "{{p.max}}",
+                "tone": "{{p.tone}}"
+              }
+            },
+            {
+              "$if": "chips",
+              "then": {
+                "kind": "chips",
+                "items": "{{chips}}"
+              }
+            },
+            {
+              "$if": "buttons",
+              "then": {
+                "kind": "buttons",
+                "items": "{{buttons}}"
+              }
+            }
+          ]
+        }
+      ],
+      "example": {
+        "title": "Túi đồ",
+        "sub": "12/40",
+        "tabs": [
+          {
+            "label": "Tất cả",
+            "active": true
+          },
+          {
+            "label": "Trang bị"
+          },
+          {
+            "label": "Tiêu hao",
+            "badge": "3"
+          },
+          {
+            "label": "Nguyên liệu"
+          }
+        ],
+        "slots": [
+          {
+            "icon": "🗡️",
+            "label": "Kiếm gỗ",
+            "selected": true
+          },
+          {
+            "icon": "🧪",
+            "count": 5,
+            "label": "Bình máu"
+          },
+          {
+            "icon": "🪵",
+            "count": 32
+          },
+          {
+            "icon": "💎",
+            "tone": "info"
+          },
+          {
+            "empty": true
+          },
+          {
+            "empty": true
+          },
+          {
+            "locked": true
+          },
+          {
+            "locked": true
+          }
+        ],
+        "cols": 8,
+        "progress": [
+          {
+            "label": "Sức chứa",
+            "value": 12,
+            "max": 40
+          }
+        ],
+        "buttons": [
+          {
+            "label": "Sắp xếp",
+            "variant": "ghost"
+          },
+          {
+            "label": "Dùng",
+            "variant": "primary",
+            "hint": "E"
+          }
+        ],
+        "toast": "Nhận được 5 × Bình máu",
+        "caption": "Mock túi đồ — skin game"
+      }
     }
   ],
   "templates": {
@@ -562,11 +927,17 @@
           "c": "Section",
           "id": "ui",
           "title": "UI",
-          "skin": "game",
           "children": [
             {
-              "c": "Prose",
-              "text": "Mock màn hình dùng skin game."
+              "c": "cq.UiMock",
+              "title": "Cửa sổ mẫu",
+              "text": "Thay bằng mock màn hình.",
+              "buttons": [
+                {
+                  "label": "Đóng",
+                  "variant": "primary"
+                }
+              ]
             }
           ]
         }

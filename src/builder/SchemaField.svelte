@@ -17,6 +17,7 @@
     const s = schema;
     if (s.enum) return 'enum';
     if (s.anyOf) return isTextUnion(s) ? 'paragraphs' : 'json';
+    if (s.oneOf || s.const !== undefined) return 'json';
     if (s.type === 'string') return 'string';
     if (s.type === 'integer' || s.type === 'number') return 'number';
     if (s.type === 'boolean') return 'boolean';

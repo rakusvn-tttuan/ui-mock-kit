@@ -285,6 +285,48 @@ export const blocks = {
     }),
   },
 
+  UiMock: {
+    doc: 'Static mock of one app / game screen: window frame (title, tabs), rows of slots, buttons, progress, chips, '
+      + 'stat lines, list, image, text; optional toast and dialog on top. Restyle per project with a theme skin '
+      + '("skin" on the block). size: sm|md|lg width',
+    props: z.object({
+      title: z.string().optional(),
+      sub: z.string().optional(),
+      size: z.enum(['sm', 'md', 'lg']).optional(),
+      tabs: z.array(z.object({ label: z.string(), active: z.boolean().optional(), badge: z.string().optional() })).max(8).optional(),
+      rows: z.array(z.discriminatedUnion('kind', [
+        z.object({ kind: z.literal('text'), text, tone: tone.optional(), muted: z.boolean().optional(), center: z.boolean().optional() }),
+        z.object({
+          kind: z.literal('slots'), cols: z.number().int().min(1).max(12).optional(), label: z.string().optional(),
+          items: z.array(z.object({
+            icon: z.string().max(8).optional().describe('emoji / 1–2 letters'), src: z.string().optional().describe('image file'),
+            label: z.string().optional(), count: z.union([z.number(), z.string()]).optional(),
+            tone: tone.optional(), empty: z.boolean().optional(), selected: z.boolean().optional(), locked: z.boolean().optional(),
+          })).min(1).max(60),
+        }),
+        z.object({
+          kind: z.literal('buttons'), align: z.enum(['start', 'center', 'end', 'between', 'stretch']).optional(),
+          items: z.array(z.object({
+            label: z.string(), variant: z.enum(['primary', 'secondary', 'danger', 'ghost']).optional(),
+            icon: z.string().max(8).optional(), disabled: z.boolean().optional(), hint: z.string().optional().describe('key / shortcut'),
+          })).min(1).max(6),
+        }),
+        z.object({ kind: z.literal('progress'), label: z.string().optional(), value: z.number(), max: z.number().positive().optional(), tone: tone.optional(), text: z.string().optional().describe('shown instead of value/max') }),
+        z.object({ kind: z.literal('chips'), items: z.array(z.object({ text: z.string(), tone: tone.optional(), icon: z.string().max(8).optional() })).min(1) }),
+        z.object({ kind: z.literal('stats'), cols: z.number().int().min(1).max(4).optional(), items: z.array(z.object({ label: z.string(), value: z.union([z.string(), z.number()]), tone: tone.optional() })).min(1) }),
+        z.object({ kind: z.literal('list'), items: z.array(z.object({ text: z.string(), sub: z.string().optional(), icon: z.string().max(8).optional(), right: z.string().optional(), selected: z.boolean().optional(), tone: tone.optional() })).min(1) }),
+        z.object({ kind: z.literal('image'), src: z.string(), alt: z.string().optional() }),
+        z.object({ kind: z.literal('divider'), label: z.string().optional() }),
+      ])).min(1).max(30),
+      toast: z.object({ text: z.string(), tone: tone.optional() }).optional(),
+      dialog: z.object({
+        title: z.string(), text: text.optional(),
+        buttons: z.array(z.object({ label: z.string(), variant: z.enum(['primary', 'secondary', 'danger', 'ghost']).optional() })).max(3).optional(),
+      }).optional(),
+      caption: z.string().optional(),
+    }),
+  },
+
   // ── data-bound (source = key of page.data) ──────────────────────────────
   StatCards: {
     doc: 'KPI cards; value is static, or computed live from a source (count | sum of field)',

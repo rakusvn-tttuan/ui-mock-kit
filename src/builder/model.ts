@@ -135,7 +135,7 @@ export function withData(spec: Spec, data: Record<string, unknown[]> | undefined
 }
 
 /**
- * Image file names (Gallery / Steps items[].src) → URLs under `base` (the page's folder on the site), so the
+ * Image file names (Gallery / Steps items[].src, UiMock rows) → URLs under `base` (the page's folder on the site), so the
  * canvas and preview at /builder/ show them; absolute, root-relative and data: sources stay as they are.
  */
 export function withAssetBase(nodes: Node[], base: string): Node[] {
@@ -144,6 +144,12 @@ export function withAssetBase(nodes: Node[], base: string): Node[] {
     let next = n;
     if ((n.c === 'Gallery' || n.c === 'Steps') && Array.isArray(n.items) && n.items.some((i) => rel((i as { src?: unknown })?.src))) {
       next = { ...n, items: n.items.map((i) => (rel((i as { src?: unknown })?.src) ? { ...(i as object), src: `${base}${(i as { src: string }).src}` } : i)) };
+    }
+    if (n.c === 'UiMock' && JSON.stringify(n.rows ?? []).includes('"src"')) {
+      // image rows and slot images, any depth of the rows
+      const fix = (v: unknown): unknown => (Array.isArray(v) ? v.map(fix) : v && typeof v === 'object'
+        ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'src' && rel(x) ? `${base}${x as string}` : fix(x)])) : v);
+      next = { ...next, rows: fix(n.rows) };
     }
     return Array.isArray(n.children) ? { ...next, children: withAssetBase(n.children as Node[], base) } : next;
   });

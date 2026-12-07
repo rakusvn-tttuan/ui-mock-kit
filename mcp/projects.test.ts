@@ -35,12 +35,12 @@ test('import_project: validated as a whole, nothing written on error', async () 
 
 test('import_project: dry run, create, unchanged on re-import, prune', async () => {
   const dry = await importProject(store, 'cq', bundle, { dryRun: true });
-  assert.ok(dry.ok && dry.created.length === 9 && dry.dryRun);
+  assert.ok(dry.ok && dry.created.length === 10 && dry.dryRun);
   assert.deepEqual(await store.listItems({ project: 'cq' }), []);
   const r = await importProject(store, 'cq', bundle);
-  assert.ok(r.ok && r.created.length === 9);
+  assert.ok(r.ok && r.created.length === 10);
   const again = await importProject(store, 'cq', bundle);
-  assert.ok(again.ok && again.unchanged.length === 9 && again.created.length === 0);
+  assert.ok(again.ok && again.unchanged.length === 10 && again.created.length === 0);
   const smaller = { ...bundle, components: bundle.components.filter((c: { name: string }) => c.name !== 'cq.Milestone') };
   const pruned = await importProject(store, 'cq', smaller, { prune: true });
   assert.ok(pruned.ok);
@@ -106,7 +106,7 @@ test('pages use the project: components expanded on validation, spec stored as w
   const noGame = { ...bundle.theme, skins: { doc: bundle.theme.skins.doc } };
   const t = await saveTheme(store, 'cq', noGame, { expectVersion: 1 });
   assert.ok(!t.ok && /"game" is used by page CQ-1/.test(t.errors[0]), t.ok ? '' : t.errors.join('\n'));
-  assert.deepEqual((await listProjects(store)).find((s) => s.project === 'cq'), { project: 'cq', templates: 4, components: 6, theme: true, pages: 1 });
+  assert.deepEqual((await listProjects(store)).find((s) => s.project === 'cq'), { project: 'cq', templates: 4, components: 7, theme: true, pages: 1 });
 });
 
 test('HTTP: /api/projects routes, catalog with project, template PUT note', async () => {

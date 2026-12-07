@@ -172,3 +172,16 @@ test('unhiddenBlocks: dropped hidden flags are reported; moved or deleted hidden
   assert.deepEqual(unhiddenBlocks(before as never, [b] as never), []);
   assert.deepEqual(unhiddenBlocks(before as never, [{ c: 'Section', id: 's', title: 'S', children: [{ ...a, hidden: true }] }] as never), []);
 });
+
+test('UiMock: rows are a union on kind, unknown kinds and bad props are path-based errors', () => {
+  const ok = validatePage(page([{ c: 'UiMock', title: 'Bag', tabs: [{ label: 'All', active: true }], rows: [
+    { kind: 'slots', cols: 4, items: [{ icon: '🧪', count: 5 }, { empty: true }, { locked: true }] },
+    { kind: 'progress', label: 'Cap', value: 3, max: 10 },
+    { kind: 'buttons', align: 'end', items: [{ label: 'Use', variant: 'primary', hint: 'E' }] },
+  ], toast: { text: 'Got it' }, dialog: { title: 'Drop?', buttons: [{ label: 'OK' }] } }]));
+  assert.equal(ok.ok, true, JSON.stringify(ok));
+  const bad = validatePage(page([{ c: 'UiMock', rows: [{ kind: 'table' }, { kind: 'progress' }] }]));
+  assert.ok(!bad.ok && bad.errors.some((e) => e.startsWith('body[0].rows[0]')), JSON.stringify(bad));
+  assert.ok(!bad.ok && bad.errors.some((e) => e.startsWith('body[0].rows[1]')), JSON.stringify(bad));
+  assert.match(signature('UiMock'), /rows:\(\{kind:text, .* \| \{kind:divider, label\?\}\)\[\]/);
+});

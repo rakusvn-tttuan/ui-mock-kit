@@ -13,7 +13,7 @@ render, `hidden`, mục lục, tab không đổi. Không có code hay CSS tự d
 catalog, theme chỉ nhận token có tên sẵn với giá trị theo mẫu chặt (màu hex / rgb / hsl / oklch, độ dài px / rem / em,
 tên font).
 
-Ví dụ đầy đủ theo comment của dự án `cq`: [`examples/cq.bundle.json`](examples/cq.bundle.json) (2 skin, 4 component,
+Ví dụ đầy đủ theo comment của dự án `cq`: [`examples/cq.bundle.json`](examples/cq.bundle.json) (2 skin, 5 component,
 4 template).
 
 ## Tool MCP
@@ -110,9 +110,15 @@ container nữa); lần đầu ghi đè template đã có, builder hỏi xác nh
 - Chữ trong spec: `[[đã chốt|success]]` → badge; link `page:<id>#anchor` → trang khác của site (ghi tương đối
   `../<id>/#anchor`, đúng cả trên site lẫn khi xuất `tasks/<id>/index.html`); anchor có dấu, `?query`, `./x`, `../x`.
 - Mermaid chỉ vẽ khi khối hiện ra (Card gập, tab ẩn không còn lỗi `width NaN`).
+- `UiMock`: mock tĩnh một màn hình app / game — khung cửa sổ (title, tab), các dòng `rows` theo `kind`: `text`,
+  `slots` (ô vật phẩm: icon / ảnh, số lượng, trống, khoá, đang chọn), `buttons`, `progress`, `chips`, `stats`, `list`,
+  `image`, `divider`; thêm `toast` và `dialog` phủ trên. Màu, font, bo góc lấy hết từ token nên đổi `"skin"` là đổi
+  phong cách (vd. so sánh 2 phong cách: `Grid` 2 cột, mỗi cột một `UiMock` với skin khác).
 - Container: site tự build lại vài giây sau khi store đổi (trang chủ cập nhật), HTML trả `cache-control: no-cache`.
 
 ## Chưa làm (theo issue)
 
-- Tầng 3 (`packs/<project>/` với `.svelte` riêng, vd. `cq.UiMock`): vẫn là code qua PR.
+- Tầng 3 (`packs/<project>/` với `.svelte` riêng): vẫn là code qua PR. Mock UI không cần tới tầng này: `cq.UiMock`
+  trong ví dụ là component tầng 2 (JSON) bọc block `UiMock` với skin `game`, thêm / sửa qua `save_component` không
+  cần build lại code.
 - Build tự chứa cho trang có block dữ liệu; token gradient.
