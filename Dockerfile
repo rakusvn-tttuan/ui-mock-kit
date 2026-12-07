@@ -23,7 +23,8 @@ ENV PAGE_STORE=sqlite \
     PORT=8787 \
     ASTRO_TELEMETRY_DISABLED=1
 COPY --from=build --chown=node:node /app /app
-RUN mkdir -p /app/data /app/out /app/.pglite && chown node:node /app/data /app/out /app/.pglite /app/public/tasks
+# /app itself too: a full site build goes to /app/.dist-next and is swapped with /app/dist (mcp/pages.ts buildPages).
+RUN mkdir -p /app/data /app/out /app/.pglite && chown node:node /app /app/data /app/out /app/.pglite /app/public/tasks
 USER node
 EXPOSE 8787 8790
 VOLUME ["/app/data", "/app/.pglite", "/app/public/tasks"]
