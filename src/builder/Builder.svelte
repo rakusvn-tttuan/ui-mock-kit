@@ -156,6 +156,32 @@
   const size = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
   const when = (iso: string) => new Date(iso).toLocaleString('vi-VN');
 
+  // ── the page changed on the server (an agent, another tab) while it is open here ──
+  let remote = $state<{ version: number; note?: string } | null>(null);
+  async function checkRemote() {
+    const t = b.target;
+    if (t.kind !== 'page' || !t.version || busy || document.hidden) return;
+    const r = await call<{ version: number }>(api, 'GET', `/api/pages/${t.id}`).catch(() => null);
+    if (!r || r.version === t.version || b.target !== t) { if (r && r.version === t.version) remote = null; return; }
+    const h = await call<{ versions: { version: number; note?: string }[] }>(api, 'GET', `/api/pages/${t.id}/history`).catch(() => null);
+    remote = { version: r.version, note: h?.versions.find((v) => v.version === r.version)?.note };
+  }
+  async function reloadRemote() {
+    if (b.target.kind !== 'page') return;
+    if (b.dirty && !confirm('Bỏ các thay đổi chưa lưu ở đây và tải bản mới trên server?')) return;
+    b.dirty = false;
+    await openPage(b.target.id);
+    remote = null;
+  }
+  onMount(() => {
+    const onFocus = () => void checkRemote();
+    addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    const timer = setInterval(onFocus, 60_000);
+    return () => { removeEventListener('focus', onFocus); document.removeEventListener('visibilitychange', onFocus); clearInterval(timer); };
+  });
+  $effect(() => { void b.target; remote = null; });
+
   // ── deep links: /builder/#open=page:ID | template:NAME | lesson:SKILL/SLUG | new ──
   onMount(() => {
     const m = location.hash.match(/^#open=(page|template|lesson):(.+)$/);
@@ -180,20 +206,25 @@
   let saveSlug = $state('');
 
   let pending: Target | null = null;
+  /** force = overwrite the version the server reported in the conflict (the user saw it and chose to). */
   async function saveTo(target: Target, force = false) {
+    const forced = force ? failure?.conflict : undefined; // run() clears failure
     if (target.kind === 'none') { dialog = 'save'; return; }
     pending = target;
     const spec = b.spec;
     const r = await run(async (): Promise<Target> => {
       if (target.kind === 'page') {
-        const res = await call<{ page: PageMeta }>(api, 'PUT', `/api/pages/${target.id}`, { spec, ...(force ? {} : { version: target.version }) });
+        const res = await call<{ page: PageMeta }>(api, 'PUT', `/api/pages/${target.id}`, {
+          spec, version: force ? forced : target.version,
+          unhide: true, note: 'page builder', // hiding / showing in the builder is the user's explicit choice
+        });
         return { kind: 'page', id: target.id, version: res.page.version };
       }
       if (target.kind === 'template') {
         await call(api, 'PUT', `/api/templates/${target.id}`, { spec });
         return target;
       }
-      const res = await call<{ skill: { version: number } }>(api, 'PUT', `/api/skills/${target.skill}/lessons/${target.slug}`, { spec, ...(force ? {} : { version: target.version }) });
+      const res = await call<{ skill: { version: number } }>(api, 'PUT', `/api/skills/${target.skill}/lessons/${target.slug}`, { spec, version: force ? forced : target.version });
       return { ...target, version: res.skill.version };
     });
     if (!r) { if (failure && dialog !== 'save') dialog = 'save'; return; }
@@ -260,7 +291,7 @@
 <div class="app">
   <header class="bar">
     <strong class="brand">mock-kit · Page builder</strong>
-    <span class="target" class:dirty={b.dirty}>{targetLabel(b.target)}{b.dirty ? ' •' : ''}</span>
+    <span class="target" class:dirty={b.dirty} title="Phiên bản đang mở trong builder">{targetLabel(b.target)}{b.dirty ? ' • chưa lưu' : ''}</span>
     <span class="grow"></span>
     <button onclick={() => { dialog = 'open'; showOpen(openTab); }}>Mở…</button>
     <button onclick={() => open(blankSpec(), { kind: 'none' })}>Trang trống</button>
@@ -287,6 +318,15 @@
     <button class="primary" onclick={() => saveTo(b.target)} disabled={busy} title="Ctrl+S">Lưu</button>
     <button onclick={() => (dialog = 'api')} title="Cấu hình API">⚙</button>
   </header>
+
+  {#if remote}
+    <div class="remote" role="alert">
+      Trang trên server đã sang <b>v{remote.version}</b>{remote.note ? ` (${remote.note})` : ''} sau bản v{(b.target as { version?: number }).version} đang mở ở đây.
+      {b.dirty ? 'Lưu lúc này sẽ bị từ chối (xung đột) — tải bản mới rồi sửa lại, hoặc chọn ghi đè khi lưu.' : ''}
+      <button onclick={reloadRemote}>Tải bản v{remote.version}</button>
+      <button onclick={() => (remote = null)}>Để sau</button>
+    </div>
+  {/if}
 
   <aside class="left">
     <div class="seg full">
@@ -459,8 +499,8 @@
 
 <style>
   .app {
-    height: 100vh; display: grid; grid-template-columns: 270px minmax(0, 1fr) 360px; grid-template-rows: auto minmax(0, 1fr);
-    grid-template-areas: 'bar bar bar' 'left center right'; background: var(--c-bg); color: var(--c-text);
+    height: 100vh; display: grid; grid-template-columns: 270px minmax(0, 1fr) 360px; grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: 'bar bar bar' 'remote remote remote' 'left center right'; background: var(--c-bg); color: var(--c-text);
   }
   .bar {
     grid-area: bar; display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap;
@@ -492,6 +532,10 @@
   .seg.full button { flex: 1; }
   .status { font-size: 13px; color: var(--c-success); }
   .hiddenc { font-size: 12px; color: var(--c-warn); }
+  .remote {
+    grid-area: remote; display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; padding: var(--s-2) var(--s-3);
+    background: var(--c-warn-bg); color: var(--c-warn); font-size: var(--fs-sm); border-bottom: 1px solid var(--c-border);
+  }
   .dialog h3 { font-size: var(--fs-md); margin: 0; }
   .btn {
     font-size: 13px; padding: 3px var(--s-2); border: 1px solid var(--c-border); border-radius: var(--radius-sm);
