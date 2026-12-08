@@ -160,6 +160,7 @@ thì vẫn là trang cũ có mục lục bên trái.
 | `cardsOpen` | `first` | Card không ghi `open`: `first` (card đầu mỗi tab mở), `all`, `none` |
 | `toc` / `tocDepth` | `true` / `2` | Popover "Mục lục" của tab hiện tại |
 | `expandAll`, `theme`, `scrollTop` | `true` | Các nút trên nav |
+| `labels` | `false` | Nút trên nav hiện chữ cạnh icon; mặc định chỉ icon (chữ nằm ở tooltip / aria-label) |
 | `scrollTopAt` | `480` | Cuộn quá bao nhiêu px thì hiện nút lên đầu trang |
 
 Thứ tự ưu tiên: mặc định của kit < setting `layout` lưu trong store (`layout_settings`, `npm run page -- layout`) < `page.layout`.
