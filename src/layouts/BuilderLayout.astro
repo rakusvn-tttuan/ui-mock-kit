@@ -22,3 +22,16 @@ const { title } = Astro.props;
     <noscript><p style="padding: 24px">Page builder cần JavaScript.</p></noscript>
   </body>
 </html>
+
+<style is:global>
+  /* Thin scrollbars in the theme's colors (panels, canvas, dialogs, editors). */
+  * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--c-text-muted) 45%, transparent) transparent; }
+  /* Engines without scrollbar-color (older Safari). */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--c-text-muted) 45%, transparent) content-box;
+    border: 2px solid transparent; border-radius: 8px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background-color: var(--c-primary); }
+</style>
