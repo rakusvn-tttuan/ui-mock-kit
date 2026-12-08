@@ -2,6 +2,8 @@
 // Home: every built page as a gallery in tabs (Template / Task / Skill), with build info. Each card shows the
 // page's first screenshot, else a wireframe drawn from its spec (lib/thumb.ts), and links to the page builder.
 // The tab is in the URL hash (#template, #task, #skill) so it can be linked; without JS all panels show.
+// Tasks / templates can be grouped by their spec's "project" (setting kept in localStorage), and a card's project
+// can be changed in place through the HTTP API (URL + token of the page builder, localStorage "mk-builder-api").
 import TaskLayout from '../layouts/TaskLayout.astro';
 import { loadPages } from '../renderer/load.ts';
 import { loadSkills } from '../renderer/skills.ts';
@@ -10,7 +12,11 @@ import { firstImage, wireframe } from '../lib/thumb.ts';
 
 const base = import.meta.env.BASE_URL;
 const builder = `${base}builder/`;
-type Item = { id: string; href: string; title: string; summary?: string; badge: string; tone: string; img?: string; svg?: string; edit?: string };
+type Item = {
+  id: string; href: string; title: string; summary?: string; badge: string; tone: string; img?: string; svg?: string; edit?: string;
+  /** Pages / templates: the spec's project ('' = none) and the API resource that stores it. */
+  project?: string; store?: 'page' | 'template';
+};
 const pageItems = async (kind: 'tasks' | 'templates'): Promise<Item[]> =>
   (await loadPages(kind)).map((p) => {
     const src = kind === 'tasks' ? firstImage(p.page.body) : undefined;
@@ -24,6 +30,8 @@ const pageItems = async (kind: 'tasks' | 'templates'): Promise<Item[]> =>
       img: src ? `${base}tasks/${p.id}/${src}` : undefined,
       svg: src ? undefined : wireframe(p.page),
       edit: `${builder}#open=${kind === 'tasks' ? 'page' : 'template'}:${encodeURIComponent(p.id)}`,
+      project: p.page.project ?? '',
+      store: kind === 'tasks' ? 'page' : 'template',
     };
   });
 const skillItems: Item[] = (await loadSkills(base)).map((s) => {
@@ -41,8 +49,8 @@ const skillItems: Item[] = (await loadSkills(base)).map((s) => {
 });
 
 const tabs = [
-  { id: 'template', label: 'Template', unit: 'template', note: 'Spec khung để bắt đầu trang mới (MCP get_template)', create: true, items: await pageItems('templates') },
-  { id: 'task', label: 'Task', unit: 'task', note: 'Trang mock / tài liệu của từng task (page store: file / SQLite / Postgres)', create: true, items: await pageItems('tasks') },
+  { id: 'template', label: 'Template', unit: 'template', note: 'Spec khung để bắt đầu trang mới (MCP get_template)', create: true, group: true, items: await pageItems('templates') },
+  { id: 'task', label: 'Task', unit: 'task', note: 'Trang mock / tài liệu của từng task (page store: file / SQLite / Postgres)', create: true, group: true, items: await pageItems('tasks') },
   {
     id: 'skill',
     label: 'Skill',
@@ -52,6 +60,8 @@ const tabs = [
     items: skillItems,
   },
 ];
+/** Projects already used by a page or template: suggestions in the project dialog (the API adds the stored ones). */
+const knownProjects = [...new Set(tabs.flatMap((t) => t.items.map((i) => i.project ?? '')).filter(Boolean))].sort();
 /** Opened when the URL has no tab hash: the everyday list. */
 const defaultTab = 'task';
 
@@ -77,9 +87,11 @@ const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh
         <div class="panel-head">
           <p class="muted note">{t.note}</p>
           {t.more && <a class="more" href={t.more.href}>{t.more.label}</a>}
+          {t.group && <label class="grp"><input type="checkbox" data-group /> Gom nhóm theo dự án</label>}
         </div>
+        {t.group && <div class="groups" data-groups hidden />}
         {t.items.length === 0 && !t.create && <p class="muted">Chưa có {t.unit} nào.</p>}
-        <ul class="gallery">
+        <ul class="gallery" data-flat>
           {t.create && (
             <li class="card new">
               <a class="thumb" href={`${builder}#new`} aria-label="Trang mới trong page builder"><span>＋</span></a>
@@ -89,19 +101,26 @@ const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh
               </div>
             </li>
           )}
-          {t.items.map((p) => (
-            <li class="card">
+          {t.items.map((p, i) => (
+            <li class="card" data-idx={i} data-id={p.id} data-store={p.store} data-project={p.project}>
               <a class="thumb" href={p.href} tabindex="-1" aria-hidden="true">
                 {p.img ? <img src={p.img} alt="" loading="lazy" decoding="async" /> : p.svg ? <Fragment set:html={p.svg} /> : <span class="ph">App tương tác</span>}
               </a>
               <div class="body">
-                <div class="meta"><span class="id">{p.id}</span><span class:list={['kind', p.tone]}>{p.badge}</span></div>
+                <div class="meta">
+                  <span class="id">{p.id}</span>
+                  <span class="tags">
+                    {p.store && <span class="proj" data-proj hidden={!p.project}>{p.project}</span>}
+                    <span class:list={['kind', p.tone]}>{p.badge}</span>
+                  </span>
+                </div>
                 <a class="title" href={p.href}>{p.title}</a>
                 {p.summary && <p class="muted sum" set:html={inline(p.summary)} />}
               </div>
               <div class="foot">
                 <a href={p.href}>Mở</a>
                 {p.edit && <a href={p.edit}>Sửa trong builder</a>}
+                {p.store && <button type="button" class="linkish" data-set-project title="Đổi dự án (khoá project trong spec) qua API">Dự án…</button>}
               </div>
             </li>
           ))}
@@ -109,6 +128,21 @@ const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh
       </section>
     ))}
   </div>
+  <dialog class="projd" data-project-dialog>
+    <form method="dialog">
+      <h2>Dự án của <code data-what></code></h2>
+      <label>Mã dự án <span class="muted">(chữ thường, số, -; để trống = không thuộc dự án)</span>
+        <input name="project" list="mk-projects" pattern="[a-z][a-z0-9\-]{0,31}" autocomplete="off" placeholder="vd cq" />
+      </label>
+      <datalist id="mk-projects">{knownProjects.map((p) => <option value={p} />)}</datalist>
+      <p class="muted hint">Lưu qua HTTP API với URL / token của Page builder (⚙). Dùng component / theme của dự án thì spec phải hợp lệ với dự án mới.</p>
+      <p class="err" data-error hidden></p>
+      <div class="row">
+        <button value="cancel" formnovalidate>Huỷ</button>
+        <button class="primary" value="save" data-save>Lưu</button>
+      </div>
+    </form>
+  </dialog>
   <script is:inline>
     (() => {
       const root = document.querySelector('[data-tabs]');
@@ -142,6 +176,126 @@ const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh
       addEventListener('hashchange', () => show(location.hash.slice(1)));
       show(location.hash.slice(1));
     })();
+
+    (() => {
+      // ── group cards by project (both tabs share the setting) ──
+      const KEY = 'mk-home-group';
+      const toggles = [...document.querySelectorAll('[data-group]')];
+      const panels = [...document.querySelectorAll('[data-groups]')].map((g) => g.closest('[role=tabpanel]'));
+      const regroup = () => {
+        const on = localStorage.getItem(KEY) === '1';
+        toggles.forEach((t) => (t.checked = on));
+        for (const panel of panels) {
+          const flat = panel.querySelector('[data-flat]');
+          const groups = panel.querySelector('[data-groups]');
+          const cards = [...panel.querySelectorAll('.card[data-idx]')].sort((a, b) => a.dataset.idx - b.dataset.idx);
+          groups.replaceChildren();
+          groups.hidden = !on;
+          if (!on) { flat.append(...cards); continue; }
+          const by = new Map();
+          for (const c of cards) { const p = c.dataset.project || ''; by.set(p, [...(by.get(p) ?? []), c]); }
+          const keys = [...by.keys()].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b)));
+          for (const k of keys) {
+            const sec = document.createElement('section');
+            sec.className = 'group';
+            const h = document.createElement('h3');
+            h.className = k ? 'gh' : 'gh none';
+            h.textContent = k || 'Chưa có dự án';
+            const n = document.createElement('span');
+            n.className = 'gn';
+            n.textContent = String(by.get(k).length);
+            h.append(' ', n);
+            const ul = document.createElement('ul');
+            ul.className = 'gallery';
+            ul.append(...by.get(k));
+            sec.append(h, ul);
+            groups.append(sec);
+          }
+        }
+      };
+      toggles.forEach((t) => t.addEventListener('change', () => { localStorage.setItem(KEY, t.checked ? '1' : '0'); regroup(); }));
+      regroup();
+
+      // ── change a card's project through the HTTP API ──
+      const dlg = document.querySelector('[data-project-dialog]');
+      const input = dlg.querySelector('input[name=project]');
+      const err = dlg.querySelector('[data-error]');
+      const save = dlg.querySelector('[data-save]');
+      const list = dlg.querySelector('datalist');
+      let card = null;
+      const api = () => {
+        let cfg = {};
+        try { cfg = JSON.parse(localStorage.getItem('mk-builder-api') ?? '{}'); } catch {}
+        return { base: (cfg.base || (location.port === '4321' ? 'http://127.0.0.1:8790' : location.origin)).replace(/\/+$/, ''), token: cfg.token || '' };
+      };
+      const call = async (method, path, body) => {
+        const { base, token } = api();
+        let r;
+        try {
+          r = await fetch(base + path, { method, headers: { ...(token ? { authorization: 'Bearer ' + token } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+        } catch { throw new Error('Không gọi được API ' + base + ' (chưa chạy, hoặc origin này chưa có trong MOCKKIT_API_CORS).'); }
+        const data = await r.json().catch(() => ({}));
+        if (r.status === 401) throw new Error('API cần token: mở Page builder → ⚙ để nhập token rồi thử lại.');
+        if (!r.ok) throw new Error((data.error || 'HTTP ' + r.status) + (data.errors?.length ? ':\n' + data.errors.join('\n') : ''));
+        return { data, version: r.headers.get('x-mockkit-version') };
+      };
+      let loaded = false;
+      const loadProjects = () => {
+        if (loaded) return;
+        loaded = true;
+        call('GET', '/api/projects').then(({ data }) => {
+          const have = new Set([...list.options].map((o) => o.value));
+          for (const p of data) if (p.project && p.project !== '_' && !have.has(p.project)) list.append(new Option(p.project, p.project));
+        }).catch(() => {});
+      };
+      async function setProject(c, project) {
+        const id = encodeURIComponent(c.dataset.id);
+        if (c.dataset.store === 'page') {
+          const { data } = await call('GET', '/api/pages/' + id);
+          const had = typeof data.spec.project === 'string';
+          if ((data.spec.project ?? '') === project) return null;
+          const ops = project ? [{ op: had ? 'replace' : 'add', path: '/project', value: project }] : [{ op: 'remove', path: '/project' }];
+          return (await call('PATCH', '/api/pages/' + id, { ops, version: data.version, note: 'trang chủ: đổi dự án' })).data.page.version;
+        }
+        const { data: spec, version } = await call('GET', '/api/templates/' + id);
+        if ((spec.project ?? '') === project) return null;
+        const next = { ...spec };
+        if (project) next.project = project; else delete next.project;
+        return (await call('PUT', '/api/templates/' + id, { spec: next, version: version ? Number(version) : undefined, note: 'trang chủ: đổi dự án' })).data.item.version;
+      }
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest?.('[data-set-project]');
+        if (!btn) return;
+        card = btn.closest('.card');
+        dlg.querySelector('[data-what]').textContent = (card.dataset.store === 'page' ? 'task ' : 'template ') + card.dataset.id;
+        input.value = card.dataset.project || '';
+        err.hidden = true;
+        loadProjects();
+        dlg.showModal();
+        input.select();
+      });
+      save.addEventListener('click', async (e) => {
+        e.preventDefault();
+        if (!input.reportValidity() || !card) return;
+        const project = input.value.trim();
+        save.disabled = true;
+        err.hidden = true;
+        try {
+          const v = await setProject(card, project);
+          card.dataset.project = project;
+          const chip = card.querySelector('[data-proj]');
+          chip.textContent = project;
+          chip.hidden = !project;
+          if (project && ![...list.options].some((o) => o.value === project)) list.append(new Option(project, project));
+          regroup();
+          dlg.close();
+          if (v) card.title = 'Đã lưu bản v' + v + ' — trang chủ (tĩnh) hiện đúng sau lần build kế tiếp';
+        } catch (x) {
+          err.textContent = x.message;
+          err.hidden = false;
+        } finally { save.disabled = false; }
+      });
+    })();
   </script>
 </TaskLayout>
 
@@ -161,6 +315,15 @@ const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh
   .panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s-3); margin-bottom: var(--s-3); }
   .note { font-size: var(--fs-sm); }
   .more { font-size: var(--fs-sm); text-decoration: none; font-weight: 600; }
+  .grp { display: inline-flex; gap: 6px; align-items: center; font-size: var(--fs-sm); color: var(--c-text-muted); cursor: pointer; margin-left: auto; }
+  /* Groups are built by the script: their inner elements carry no scoped class. */
+  .groups { display: grid; gap: var(--s-5); margin-bottom: var(--s-4); }
+  .groups[hidden] { display: none; }
+  .groups :global(.group) { display: grid; gap: var(--s-3); }
+  .groups :global(.gh) { display: flex; gap: var(--s-2); align-items: baseline; font: 700 var(--fs-md) var(--font-mono); padding-bottom: var(--s-1); border-bottom: 1px solid var(--c-border); }
+  .groups :global(.gh.none) { color: var(--c-text-muted); font-family: var(--font); }
+  .groups :global(.gn) { font: 600 var(--fs-sm) var(--font-mono); color: var(--c-text-muted); }
+  .groups :global(.gallery) { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
   .actions { display: inline-flex; gap: var(--s-3); align-items: center; }
   .cta { padding: 4px 12px; border-radius: var(--radius-sm); background: var(--c-primary); color: var(--c-primary-text); text-decoration: none; font-weight: 600; }
   .gallery { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
@@ -183,6 +346,22 @@ const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh
   .sum { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .foot { display: flex; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-top: 1px solid var(--c-border); font-size: 13px; }
   .foot a { text-decoration: none; font-weight: 600; }
+  .tags { display: inline-flex; gap: var(--s-1); align-items: center; flex: none; }
+  .proj { font: 600 12px var(--font-mono); padding: 1px 8px; border-radius: 999px; background: var(--c-warn-bg); color: var(--c-warn); }
+  .proj[hidden] { display: none; }
+  .linkish { margin-left: auto; font: inherit; font-weight: 600; background: none; border: 0; padding: 0; color: var(--c-primary); cursor: pointer; }
+  .projd { width: min(460px, 92vw); padding: var(--s-4); border: 1px solid var(--c-border); border-radius: var(--radius); background: var(--c-surface); color: var(--c-text); box-shadow: var(--shadow); }
+  .projd::backdrop { background: rgb(0 0 0 / 0.35); }
+  .projd form { display: grid; gap: var(--s-3); }
+  .projd h2 { font-size: var(--fs-lg); }
+  .projd label { display: grid; gap: 4px; font-size: var(--fs-sm); }
+  .projd input { font: inherit; padding: 4px var(--s-2); border: 1px solid var(--c-border); border-radius: var(--radius-sm); background: var(--c-surface); color: var(--c-text); }
+  .projd .hint { font-size: 13px; }
+  .projd .err { white-space: pre-wrap; padding: var(--s-2); border-radius: var(--radius-sm); background: var(--c-danger-bg); color: var(--c-danger); font-size: var(--fs-sm); }
+  .projd .err[hidden] { display: none; }
+  .projd .row { display: flex; gap: var(--s-2); justify-content: flex-end; }
+  .projd button { font: inherit; font-size: 13px; padding: 3px var(--s-3); border: 1px solid var(--c-border); border-radius: var(--radius-sm); background: var(--c-surface); color: var(--c-text); cursor: pointer; }
+  .projd .primary { background: var(--c-primary); color: var(--c-primary-text); border-color: var(--c-primary); }
   .kind { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--c-neutral-bg); color: var(--c-neutral); flex: none; }
   .kind.app { background: var(--c-info-bg); color: var(--c-info); }
   .kind.skill { background: var(--c-success-bg); color: var(--c-success); }

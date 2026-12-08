@@ -29,6 +29,14 @@
   const { samples, templates, mocks } = $state.snapshot(props) as typeof props;
   const b = new Builder(blockInfo(), samples);
   let left = $state<'blocks' | 'outline'>('blocks');
+  // Side panels can be collapsed to give the canvas the whole width; remembered per browser.
+  const PANELS = 'mk-builder-panels';
+  const panels = $state<{ left: boolean; right: boolean }>({ left: true, right: true });
+  onMount(() => { try { Object.assign(panels, JSON.parse(localStorage.getItem(PANELS) ?? '{}')); } catch { /* keep both open */ } });
+  function toggle(side: 'left' | 'right') {
+    panels[side] = !panels[side];
+    localStorage.setItem(PANELS, JSON.stringify(panels));
+  }
   let api = $state<ApiConfig>(loadApi());
   let dialog = $state<'open' | 'save' | 'api' | 'builds' | null>(null);
   let openTab = $state<'template' | 'page' | 'lesson' | 'html' | 'json'>('template');
@@ -295,6 +303,7 @@
     const typing = (e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]');
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); saveTo(b.target); return; }
+    if (mod && e.key.toLowerCase() === 'b') { e.preventDefault(); toggle(e.shiftKey ? 'right' : 'left'); return; }
     if (typing) return;
     if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) b.redo(); else b.undo(); }
     else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); b.redo(); }
@@ -306,8 +315,10 @@
 
 <svelte:window {onkeydown} />
 
-<div class="app">
+<div class="app" class:noleft={!panels.left} class:noright={!panels.right}>
   <header class="bar">
+    <button class="side" class:on={panels.left} onclick={() => toggle('left')} aria-pressed={panels.left}
+      title={`${panels.left ? 'Ẩn' : 'Hiện'} thanh Block / Cấu trúc (Ctrl+B)`}>◧</button>
     <strong class="brand">mock-kit · Page builder</strong>
     <span class="target" class:dirty={b.dirty} title="Phiên bản đang mở trong builder">{targetLabel(b.target)}{b.dirty ? ' • chưa lưu' : ''}</span>
     <span class="grow"></span>
@@ -335,6 +346,8 @@
     <button onclick={saveAs}>Lưu thành…</button>
     <button class="primary" onclick={() => saveTo(b.target)} disabled={busy} title="Ctrl+S">Lưu</button>
     <button onclick={() => (dialog = 'api')} title="Cấu hình API">⚙</button>
+    <button class="side" class:on={panels.right} onclick={() => toggle('right')} aria-pressed={panels.right}
+      title={`${panels.right ? 'Ẩn' : 'Hiện'} thanh thuộc tính (Ctrl+Shift+B)`}>◨</button>
   </header>
 
   {#if remote}
@@ -346,7 +359,7 @@
     </div>
   {/if}
 
-  <aside class="left">
+  <aside class="left" hidden={!panels.left}>
     <div class="seg full">
       <button class:on={left === 'blocks'} onclick={() => (left = 'blocks')}>Block</button>
       <button class:on={left === 'outline'} onclick={() => (left = 'outline')}>Cấu trúc</button>
@@ -372,7 +385,7 @@
     {/if}
   </main>
 
-  <aside class="right"><div class="scroll"><Inspector {b} /></div></aside>
+  <aside class="right" hidden={!panels.right}><div class="scroll"><Inspector {b} /></div></aside>
 </div>
 
 {#if toast}<div class="toast" role="status">{toast}</div>{/if}
@@ -517,7 +530,8 @@
 
 <style>
   .app {
-    height: 100vh; display: grid; grid-template-columns: 270px minmax(0, 1fr) 360px; grid-template-rows: auto auto minmax(0, 1fr);
+    --lw: 270px; --rw: 360px;
+    height: 100vh; display: grid; grid-template-columns: var(--lw) minmax(0, 1fr) var(--rw); grid-template-rows: auto auto minmax(0, 1fr);
     grid-template-areas: 'bar bar bar' 'remote remote remote' 'left center right'; background: var(--c-bg); color: var(--c-text);
   }
   .bar {
@@ -529,6 +543,11 @@
   .target.dirty { color: var(--c-warn); }
   .grow { flex: 1; }
   .sep { width: 1px; height: 20px; background: var(--c-border); }
+  .app.noleft { --lw: 0px; }
+  .app.noright { --rw: 0px; }
+  aside[hidden] { display: none; }
+  .side { font-size: 15px; line-height: 1; padding: 3px 6px; color: var(--c-text-muted); }
+  .side.on { color: var(--c-primary); }
   .left { grid-area: left; border-right: 1px solid var(--c-border); background: var(--c-surface); display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
   .right { grid-area: right; border-left: 1px solid var(--c-border); background: var(--c-surface); min-height: 0; }
   .scroll { overflow: auto; height: 100%; }
@@ -585,5 +604,5 @@
   .failure { padding: var(--s-3); border-radius: var(--radius-sm); background: var(--c-danger-bg); color: var(--c-danger); font-size: var(--fs-sm); display: grid; gap: var(--s-2); }
   .failure ul { margin: 0; padding-left: var(--s-4); }
   .failure button { justify-self: start; }
-  @media (max-width: 1100px) { .app { grid-template-columns: 220px minmax(0, 1fr) 300px; } }
+  @media (max-width: 1100px) { .app { --lw: 220px; --rw: 300px; } }
 </style>

@@ -23,7 +23,7 @@
 //   PUT    /api/pages/:id/assets/:file  <bytes> upload a png/jpg/gif/webp/svg (≤ 16 MiB) → { file, size }
 //   POST   /api/deploy                          trigger the production build (Vercel deploy hook) → { job }
 //   GET    /api/templates[?project=p]           [names];  GET /api/templates/:name[?project=p] → starter spec
-//          (project template first, then shared; header x-mockkit-version when stored)
+//          (project template first, then shared; header x-mockkit-version when stored, for PUT)
 //   PUT    /api/templates/:name  {spec, version?}  save a shared template (project "_": store, validated; page builder)
 //          existing: version required (428 without, 409 if stale)
 //   GET    /api/projects                        [{ project, templates, components, theme, pages }]
@@ -167,6 +167,7 @@ export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
     const headers = new Headers(response.headers);
     headers.set('access-control-allow-origin', origin);
     headers.set('vary', 'origin');
+    headers.set('access-control-expose-headers', 'x-mockkit-version, x-mockkit-build');
     return new Response(response.body, { status: response.status, headers });
   };
 
@@ -301,7 +302,7 @@ export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
         const hit = await getTemplate(store, id, project);
         if (!hit) return error(404, `template "${id}" not found`);
         const r = json(hit.spec);
-        if (hit.version !== undefined && hit.source !== 'kit') r.headers.set('x-mockkit-version', String(hit.version));
+        if (hit.version !== undefined) r.headers.set('x-mockkit-version', String(hit.version));
         return r;
       }
       if (resource === 'templates' && method === 'PUT' && id && !action) {

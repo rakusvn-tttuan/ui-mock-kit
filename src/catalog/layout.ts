@@ -13,6 +13,7 @@ export const layoutSchema = z.object({
   tocDepth: z.number().int().min(1).max(3).optional(),
   expandAll: z.boolean().optional().describe('"Mở hết / Đóng hết" buttons'),
   theme: z.boolean().optional().describe('theme toggle: system → light → dark'),
+  labels: z.boolean().optional().describe('nav buttons show their text label next to the icon (default: icon only, label as tooltip)'),
   scrollTop: z.boolean().optional(),
   scrollTopAt: z.number().int().min(0).optional().describe('px scrolled before the scroll-to-top button shows'),
 }).strict();
@@ -22,7 +23,7 @@ export type Layout = Required<LayoutInput>;
 
 export const LAYOUT_DEFAULTS: Layout = {
   main: 'tabs', gridMinCol: 360, cardsOpen: 'first',
-  toc: true, tocDepth: 2, expandAll: true, theme: true, scrollTop: true, scrollTopAt: 480,
+  toc: true, tocDepth: 2, expandAll: true, theme: true, labels: false, scrollTop: true, scrollTopAt: 480,
 };
 
 /** Later layers win; undefined values never override. */
