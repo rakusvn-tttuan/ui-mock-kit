@@ -15,7 +15,7 @@ Stack: Astro (build tĩnh) · Svelte 5 (component) · nanostores (state) · Zod 
 Yêu cầu Node ≥ 22.18, để chạy trực tiếp file `.ts` mà không cần build.
 
 ```bash
-npm install
+pnpm install
 npm run dev      # http://localhost:4321
 npm run build    # dist/ — mở bằng bất kỳ static server nào
 npm run check    # kiểm tra ranh giới layer + validate tất cả tasks
@@ -302,7 +302,7 @@ PAGE_STORE=postgres DOCKER_DATABASE_URL=postgres://mockkit:mockkit@postgres:5432
 - **Agent và Claude Code dùng container**: MCP ở `http://127.0.0.1:8790/mcp`, hướng dẫn kèm địa chỉ thật ở
   `/api/setup`, plugin Claude Code cài bằng `curl -fsSL http://127.0.0.1:8790/api/setup.sh | sh` —
   chi tiết: [`docs/container.md`](docs/container.md). Agent khác: [`AGENTS.md`](AGENTS.md).
-- Mạng có proxy kiểm tra TLS: compose đưa CA trong `NODE_EXTRA_CA_CERTS` vào `npm ci` dưới dạng build secret
+- Mạng có proxy kiểm tra TLS: compose đưa CA trong `NODE_EXTRA_CA_CERTS` vào `pnpm install` dưới dạng build secret
   (`docker build --secret id=ca,src="$NODE_EXTRA_CA_CERTS" .` khi build tay).
 
 ## Spec

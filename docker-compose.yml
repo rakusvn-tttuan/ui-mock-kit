@@ -45,7 +45,7 @@ services:
       interval: 5s
       retries: 10
 
-# CA of a TLS-inspecting proxy, for npm ci during the build and outgoing TLS at runtime; without
+# CA of a TLS-inspecting proxy, for pnpm install during the build and outgoing TLS at runtime; without
 # NODE_EXTRA_CA_CERTS a non-certificate file is passed and ignored.
 secrets:
   ca:

@@ -27,7 +27,7 @@ npm run page -- <cmd>                # page store CLI: list|get|put|patch|rm|his
 MOCKKIT_API_TOKEN=… docker compose up --build -d   # API :8790 + site :8787 in one container (scripts/docker-start.ts)
 ```
 
-Vercel runs `npm run check && npm run db:migrate && npm run build` (`vercel.json`); `db:migrate` is a no-op without `DATABASE_URL`.
+Dependencies: pnpm (`pnpm-lock.yaml`; `npm run x` ≡ `pnpm run x`). Vercel runs `pnpm run check && pnpm run db:migrate && pnpm run build` (`vercel.json`); `db:migrate` is a no-op without `DATABASE_URL`.
 
 Page store (`db/`, driver from `.env`): `PAGE_STORE=file` (default, `tasks/*.json` + `skills/`) | `sqlite` (`SQLITE_FILE`, built-in
 `node:sqlite`) | `postgres` (`DATABASE_URL`). Task pages, **skills** (manifest, lesson pages, STORY.md, prebuilt app

@@ -1,8 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "npm ci",
-  "buildCommand": "npm run check && npm run db:migrate && npm run build",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm run check && pnpm run db:migrate && pnpm run build",
   "outputDirectory": "dist",
   "trailingSlash": true,
   "headers": [
