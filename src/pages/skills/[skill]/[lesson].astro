@@ -9,8 +9,10 @@ import Render from '../../../renderer/Render.svelte';
 import { inline } from '../../../lib/inline.ts';
 import { passCode } from '../../../lib/progress.ts';
 import { loadSkills, navOf, type Lesson, type Skill } from '../../../renderer/skills.ts';
+import { homeOnly } from '../../../renderer/load.ts';
 
 export async function getStaticPaths() {
+  if (homeOnly()) return []; // home-only build (MOCKKIT_HOME): the home page still lists the skills
   const skills = await loadSkills(import.meta.env.BASE_URL);
   const nav = navOf(skills);
   return skills.flatMap((skill) =>

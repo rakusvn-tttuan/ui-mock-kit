@@ -2,15 +2,15 @@
 // /builder/: visual page builder (drag and drop catalog blocks, edit their props, save pages / templates /
 // skill lessons through the HTTP API). A client-only app; block samples are harvested here, at build time,
 // from the repo's own specs (smallest valid real usage of each block).
-// Not built for single-page builds (MOCKKIT_ONLY), so out/<id>/ stays one page.
+// Not built for single-page / home-only builds (MOCKKIT_ONLY / MOCKKIT_HOME), so out/<id>/ stays one page.
 import BuilderLayout from '../layouts/BuilderLayout.astro';
 import Builder from '../builder/Builder.svelte';
 import { pickSamples } from '../builder/schema.ts';
 import type { Spec } from '../builder/model.ts';
-import { only } from '../renderer/load.ts';
+import { homeOnly, only } from '../renderer/load.ts';
 
 export function getStaticPaths() {
-  return only() ? [] : [{ params: { tool: 'builder' } }];
+  return only() || homeOnly() ? [] : [{ params: { tool: 'builder' } }];
 }
 
 const glob = (m: Record<string, unknown>) => Object.entries(m).map(([file, spec]) => [file.split('/').pop()!.replace(/\.json$/, ''), spec] as const);

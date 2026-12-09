@@ -43,6 +43,7 @@
 //   GET    /api/skills/:id/lessons/:slug        { skill, version, slug, spec }
 //   PUT    /api/skills/:id/lessons/:slug  {spec, version?}  replace one lesson page → { skill }
 //   POST   /api/build                           whole site → dist/
+//   POST   /api/build/home                      only the home page → out/_home/index.html (+ dist/index.html if built)
 //   GET    /api/settings/layout                 { stored, resolved }
 //   PUT    /api/settings/layout  {layout|null}  set / reset the default layout
 //   POST   /mcp                                 the MCP tools (mcp/tools.ts) over Streamable HTTP, stateless
@@ -59,7 +60,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { setupScript } from './plugin.ts';
 import { createMcpServer } from './tools.ts';
 import { saveLesson, saveSkill, type SkillSaveResult } from './skills.ts';
-import { buildAndRecord, buildPages, layoutSettings, patchPage, restoreBuild, revertPage, savePage, setDefaultLayout, type BuildResult, type SaveResult } from './pages.ts';
+import { buildAndRecord, buildHome, buildPages, layoutSettings, patchPage, restoreBuild, revertPage, savePage, setDefaultLayout, type BuildResult, type SaveResult } from './pages.ts';
 import { ROOT } from './repo.ts';
 import {
   exportProject, getComponentDef, getTemplate, importProject, listProjects, listTemplates, projectCatalog,
@@ -75,6 +76,8 @@ export type ApiOptions = {
   token?: string;
   /** Injected in tests; defaults to the real Astro build. */
   build?: (id?: string) => Promise<BuildResult>;
+  /** Injected in tests; defaults to the real home-page build. */
+  buildHome?: () => Promise<BuildResult>;
   /** HTML of the last single-page build (tests); defaults to out/<id>/tasks/<id>/index.html. */
   builtHtml?: (id: string) => Promise<string>;
   /** Local copy of page images for builds on this machine (public/tasks); a temp dir in tests. */
@@ -285,7 +288,8 @@ export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
         return json({ ok: true, job: answer.job ?? null }, 202);
       }
       if (resource === 'build' && method === 'POST') {
-        const r = await build();
+        if (id && id !== 'home') return error(404, 'not found: POST /api/build or /api/build/home');
+        const r = await (id ? options.buildHome ?? buildHome : build)();
         return r.ok ? json(r) : error(500, r.error);
       }
       if (resource === 'settings' && id === 'layout') {
