@@ -10,6 +10,7 @@
 //     import [ids…]                tasks/*.json → store (SQL drivers inline tasks/mock data)
 //     export [ids…] [--dir <dir>]  store → <dir>/<id>.json (default tasks/)
 //     build [id] [--note <text>]   id → out/<id>/tasks/<id>/index.html, stored as the page's next build; none → dist/
+//     build --home                 only the home page → out/_home/index.html (+ dist/index.html when built)
 //     builds <id>                  stored builds: #n  spec version  size  date  note
 //     build-get <id> <n> [--out f] HTML of build n (stdout or file); --spec → the spec it was built from
 //     build-restore <id> <n>       save the spec of build n as the page's next version
@@ -28,7 +29,7 @@ import { createWriteStream } from 'node:fs';
 import { once } from 'node:events';
 import { describeStore, dumpSql, openStore, ordered, type PageDoc } from '../db/index.ts';
 import { exportSkills, importSkills } from '../mcp/skills.ts';
-import { buildAndRecord, buildPages, layoutSettings, restoreBuild, patchPage, revertPage, savePage, setDefaultLayout, type SaveResult } from '../mcp/pages.ts';
+import { buildAndRecord, buildHome, buildPages, layoutSettings, restoreBuild, patchPage, revertPage, savePage, setDefaultLayout, type SaveResult } from '../mcp/pages.ts';
 import { ROOT, TASKS } from '../mcp/repo.ts';
 
 const [cmd = 'help', ...args] = process.argv.slice(2);
@@ -101,6 +102,14 @@ try {
       break;
     }
     case 'build': {
+      if (bool('--home')) { // only the home page
+        await store.close();
+        closed = true;
+        const r = await buildHome();
+        if (!r.ok) throw new Error(r.error);
+        console.log(`✓ ${r.files.join(', ')}`);
+        break;
+      }
       const note = flag('--note');
       if (args[0] && !(await store.get(args[0]))) throw new Error(`page "${args[0]}" not found`);
       await store.close(); // the build opens its own connection (single-connection servers such as PGlite)

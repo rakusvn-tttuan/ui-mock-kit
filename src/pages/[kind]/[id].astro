@@ -4,9 +4,10 @@
 import ArtifactLayout from '../../layouts/ArtifactLayout.astro';
 import TaskLayout from '../../layouts/TaskLayout.astro';
 import Render from '../../renderer/Render.svelte';
-import { kinds, loadPages, type Task } from '../../renderer/load.ts';
+import { homeOnly, kinds, loadPages, type Task } from '../../renderer/load.ts';
 
 export async function getStaticPaths() {
+  if (homeOnly()) return [];
   const all = await Promise.all(kinds.map(async (kind) => (await loadPages(kind)).map((task) => ({ params: { kind, id: task.id }, props: { task } }))));
   return all.flat();
 }

@@ -4,6 +4,10 @@
 // The tab is in the URL hash (#template, #task, #skill) so it can be linked; without JS all panels show.
 // Tasks / templates can be grouped by their spec's "project" (setting kept in localStorage), and a card's project
 // can be changed in place through the HTTP API (URL + token of the page builder, localStorage "mk-builder-api").
+// Toolbar per tab: fold / unfold every card and group (a folded card keeps its label row only), "Giãn nhãn" (full
+// id / title / summary instead of one line / three lines), "Chọn nhiều" (checkboxes, Shift-click for a range; then
+// change the project of all selected or copy their ids). "↻ Build trang chủ" rebuilds only this page (POST
+// /api/build/home → dist/index.html) and reloads. View settings live in localStorage "mk-home-view".
 import TaskLayout from '../layouts/TaskLayout.astro';
 import { loadPages } from '../renderer/load.ts';
 import { loadSkills } from '../renderer/skills.ts';
@@ -71,6 +75,7 @@ const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh
 ---
 <TaskLayout title="Mock previews" eyebrow={`Build ${build} · ${builtAt}`} summary={tabs.map((t) => `${t.items.length} ${t.unit}`).join(' · ')}>
   <span slot="actions" class="actions">
+    <button type="button" class="rebuild" data-build-home hidden title="Build lại riêng trang chủ (POST /api/build/home) rồi tải lại">↻ Build trang chủ</button>
     <a class="cta" href={builder}>✎ Page builder</a>
     <a href="/logout">Đăng xuất</a>
   </span>
@@ -87,7 +92,22 @@ const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh
         <div class="panel-head">
           <p class="muted note">{t.note}</p>
           {t.more && <a class="more" href={t.more.href}>{t.more.label}</a>}
-          {t.group && <label class="grp"><input type="checkbox" data-group /> Gom nhóm theo dự án</label>}
+        </div>
+        <div class="toolbar" data-toolbar hidden>
+          <button type="button" data-fold="close" title="Thu mọi thẻ (và nhóm) về một dòng nhãn">▸ Đóng hết</button>
+          <button type="button" data-fold="open" title="Mở lại mọi thẻ và nhóm">▾ Mở hết</button>
+          <label><input type="checkbox" data-wrap /> Giãn nhãn</label>
+          {t.group && <label><input type="checkbox" data-select /> Chọn nhiều</label>}
+          {t.group && <label><input type="checkbox" data-group /> Gom nhóm theo dự án</label>}
+          {t.group && (
+            <span class="bulk" data-bulk hidden>
+              <b data-count>0</b> đã chọn
+              <button type="button" data-sel="all">Chọn hết</button>
+              <button type="button" data-sel="none">Bỏ chọn</button>
+              <button type="button" data-sel="project">Dự án…</button>
+              <button type="button" data-sel="copy" title="Chép các id đã chọn (mỗi dòng một id)">Chép id</button>
+            </span>
+          )}
         </div>
         {t.group && <div class="groups" data-groups hidden />}
         {t.items.length === 0 && !t.create && <p class="muted">Chưa có {t.unit} nào.</p>}
@@ -108,6 +128,8 @@ const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh
               </a>
               <div class="body">
                 <div class="meta">
+                  <button type="button" class="fold" data-fold-card aria-expanded="true" title="Đóng / mở thẻ">▾</button>
+                  {p.store && <input type="checkbox" class="pick" data-pick aria-label={`Chọn ${p.id}`} />}
                   <span class="id">{p.id}</span>
                   <span class="tags">
                     {p.store && <span class="proj" data-proj hidden={!p.project}>{p.project}</span>}
@@ -178,6 +200,47 @@ const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh
     })();
 
     (() => {
+      // ── view settings (folded cards / groups, wrapped labels), kept in localStorage ──
+      const VIEW = 'mk-home-view';
+      const view = () => { try { return JSON.parse(localStorage.getItem(VIEW) ?? '{}'); } catch { return {}; } };
+      const setView = (fn) => { const v = view(); fn(v); localStorage.setItem(VIEW, JSON.stringify(v)); };
+      const keyOf = (c) => c.closest('[role=tabpanel]').dataset.tab + ':' + c.dataset.id;
+      const foldCard = (c, folded) => {
+        c.classList.toggle('folded', folded);
+        c.querySelector('[data-fold-card]').setAttribute('aria-expanded', String(!folded));
+      };
+      document.querySelectorAll('[data-toolbar]').forEach((t) => (t.hidden = false));
+      const allCards = [...document.querySelectorAll('.card[data-idx]')];
+      { const f = view().cards ?? {}; allCards.forEach((c) => foldCard(c, !!f[keyOf(c)])); }
+      const wraps = [...document.querySelectorAll('[data-wrap]')];
+      const applyWrap = () => { const on = !!view().wrap; wraps.forEach((w) => (w.checked = on)); document.querySelector('[data-tabs]').classList.toggle('wrap', on); };
+      wraps.forEach((w) => w.addEventListener('change', () => { setView((v) => { v.wrap = w.checked || undefined; }); applyWrap(); }));
+      applyWrap();
+      document.addEventListener('click', (e) => {
+        const one = e.target.closest?.('[data-fold-card]');
+        if (one) {
+          const c = one.closest('.card');
+          const folded = !c.classList.contains('folded');
+          foldCard(c, folded);
+          setView((v) => { v.cards = { ...v.cards, [keyOf(c)]: folded || undefined }; });
+          return;
+        }
+        const all = e.target.closest?.('[data-fold]');
+        if (!all) return;
+        const panel = all.closest('[role=tabpanel]');
+        const folded = all.dataset.fold === 'close';
+        const cards = [...panel.querySelectorAll('.card[data-idx]')];
+        cards.forEach((c) => foldCard(c, folded));
+        const groups = [...panel.querySelectorAll('details.group')];
+        groups.forEach((g) => (g.open = !folded));
+        setView((v) => {
+          v.cards = { ...v.cards };
+          v.groups = { ...v.groups };
+          for (const c of cards) v.cards[keyOf(c)] = folded || undefined;
+          for (const g of groups) v.groups[g.dataset.key] = folded || undefined;
+        });
+      });
+
       // ── group cards by project (both tabs share the setting) ──
       const KEY = 'mk-home-group';
       const toggles = [...document.querySelectorAll('[data-group]')];
@@ -196,9 +259,12 @@ const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh
           for (const c of cards) { const p = c.dataset.project || ''; by.set(p, [...(by.get(p) ?? []), c]); }
           const keys = [...by.keys()].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b)));
           for (const k of keys) {
-            const sec = document.createElement('section');
+            const sec = document.createElement('details');
             sec.className = 'group';
-            const h = document.createElement('h3');
+            sec.dataset.key = panel.dataset.tab + ':' + k;
+            sec.open = !view().groups?.[sec.dataset.key];
+            sec.addEventListener('toggle', () => setView((v) => { v.groups = { ...v.groups, [sec.dataset.key]: !sec.open || undefined }; }));
+            const h = document.createElement('summary');
             h.className = k ? 'gh' : 'gh none';
             h.textContent = k || 'Chưa có dự án';
             const n = document.createElement('span');
@@ -222,7 +288,8 @@ const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh
       const err = dlg.querySelector('[data-error]');
       const save = dlg.querySelector('[data-save]');
       const list = dlg.querySelector('datalist');
-      let card = null;
+      /** Cards the dialog changes: the clicked one, or every selected one. */
+      let targets = [];
       const api = () => {
         let cfg = {};
         try { cfg = JSON.parse(localStorage.getItem('mk-builder-api') ?? '{}'); } catch {}
@@ -263,37 +330,108 @@ const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh
         if (project) next.project = project; else delete next.project;
         return (await call('PUT', '/api/templates/' + id, { spec: next, version: version ? Number(version) : undefined, note: 'trang chủ: đổi dự án' })).data.item.version;
       }
-      document.addEventListener('click', (e) => {
-        const btn = e.target.closest?.('[data-set-project]');
-        if (!btn) return;
-        card = btn.closest('.card');
-        dlg.querySelector('[data-what]').textContent = (card.dataset.store === 'page' ? 'task ' : 'template ') + card.dataset.id;
-        input.value = card.dataset.project || '';
+      const openDialog = (cards) => {
+        if (!cards.length) return;
+        targets = cards;
+        const one = cards[0];
+        dlg.querySelector('[data-what]').textContent = cards.length > 1
+          ? cards.length + ' ' + (one.dataset.store === 'page' ? 'task' : 'template') + ' đã chọn'
+          : (one.dataset.store === 'page' ? 'task ' : 'template ') + one.dataset.id;
+        const same = new Set(cards.map((c) => c.dataset.project || ''));
+        input.value = same.size === 1 ? [...same][0] : '';
         err.hidden = true;
         loadProjects();
         dlg.showModal();
         input.select();
+      };
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest?.('[data-set-project]');
+        if (btn) openDialog([btn.closest('.card')]);
+      });
+
+      // ── multi-select (Task / Template tabs) ──
+      let last = null;
+      const picked = (panel) => [...panel.querySelectorAll('.card[data-idx]')].filter((c) => c.querySelector('[data-pick]')?.checked);
+      const refresh = (panel) => {
+        const n = picked(panel).length;
+        panel.querySelector('[data-count]').textContent = String(n);
+        panel.querySelectorAll('.card[data-idx]').forEach((c) => c.classList.toggle('picked', !!c.querySelector('[data-pick]')?.checked));
+      };
+      document.querySelectorAll('[data-select]').forEach((t) => t.addEventListener('change', () => {
+        const panel = t.closest('[role=tabpanel]');
+        panel.classList.toggle('selecting', t.checked);
+        panel.querySelector('[data-bulk]').hidden = !t.checked;
+        if (!t.checked) panel.querySelectorAll('[data-pick]').forEach((p) => (p.checked = false));
+        last = null;
+        refresh(panel);
+      }));
+      document.addEventListener('click', (e) => {
+        const box = e.target.closest?.('[data-pick]');
+        if (!box) return;
+        const panel = box.closest('[role=tabpanel]');
+        // Shift-click: the same state for every visible card between the last clicked one and this one.
+        const order = [...panel.querySelectorAll('.card[data-idx]')];
+        if (e.shiftKey && last && order.includes(last)) {
+          const [a, b] = [order.indexOf(last), order.indexOf(box.closest('.card'))].sort((x, y) => x - y);
+          order.slice(a, b + 1).forEach((c) => (c.querySelector('[data-pick]').checked = box.checked));
+        }
+        last = box.closest('.card');
+        refresh(panel);
+      });
+      document.addEventListener('click', async (e) => {
+        const b = e.target.closest?.('[data-sel]');
+        if (!b) return;
+        const panel = b.closest('[role=tabpanel]');
+        const what = b.dataset.sel;
+        if (what === 'all' || what === 'none') {
+          panel.querySelectorAll('[data-pick]').forEach((p) => (p.checked = what === 'all'));
+          refresh(panel);
+        } else if (what === 'project') openDialog(picked(panel));
+        else if (what === 'copy') {
+          const ids = picked(panel).map((c) => c.dataset.id).join('\n');
+          if (!ids) return;
+          try { await navigator.clipboard.writeText(ids); b.textContent = 'Đã chép ✓'; } catch { prompt('Các id đã chọn:', ids); }
+          setTimeout(() => (b.textContent = 'Chép id'), 1500);
+        }
       });
       save.addEventListener('click', async (e) => {
         e.preventDefault();
-        if (!input.reportValidity() || !card) return;
+        if (!input.reportValidity() || !targets.length) return;
         const project = input.value.trim();
         save.disabled = true;
         err.hidden = true;
+        const failed = [];
+        for (const card of targets) {
+          try {
+            const v = await setProject(card, project);
+            card.dataset.project = project;
+            const chip = card.querySelector('[data-proj]');
+            chip.textContent = project;
+            chip.hidden = !project;
+            if (v) card.title = 'Đã lưu bản v' + v + ' — trang chủ (tĩnh) hiện đúng sau khi build lại trang chủ';
+          } catch (x) { failed.push((targets.length > 1 ? card.dataset.id + ': ' : '') + x.message); }
+        }
+        if (project && ![...list.options].some((o) => o.value === project)) list.append(new Option(project, project));
+        regroup();
+        save.disabled = false;
+        if (failed.length) { err.textContent = failed.join('\n'); err.hidden = false; targets = targets.filter((c) => (c.dataset.project || '') !== project); }
+        else dlg.close();
+      });
+
+      // ── rebuild only the home page through the API, then reload ──
+      const rebuild = document.querySelector('[data-build-home]');
+      rebuild.hidden = false;
+      rebuild.addEventListener('click', async () => {
+        rebuild.disabled = true;
+        rebuild.textContent = '↻ Đang build…';
         try {
-          const v = await setProject(card, project);
-          card.dataset.project = project;
-          const chip = card.querySelector('[data-proj]');
-          chip.textContent = project;
-          chip.hidden = !project;
-          if (project && ![...list.options].some((o) => o.value === project)) list.append(new Option(project, project));
-          regroup();
-          dlg.close();
-          if (v) card.title = 'Đã lưu bản v' + v + ' — trang chủ (tĩnh) hiện đúng sau lần build kế tiếp';
+          await call('POST', '/api/build/home');
+          location.reload();
         } catch (x) {
-          err.textContent = x.message;
-          err.hidden = false;
-        } finally { save.disabled = false; }
+          alert('Build trang chủ lỗi:\n' + x.message);
+          rebuild.textContent = '↻ Build trang chủ';
+          rebuild.disabled = false;
+        }
       });
     })();
   </script>
@@ -315,13 +453,24 @@ const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh
   .panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s-3); margin-bottom: var(--s-3); }
   .note { font-size: var(--fs-sm); }
   .more { font-size: var(--fs-sm); text-decoration: none; font-weight: 600; }
-  .grp { display: inline-flex; gap: 6px; align-items: center; font-size: var(--fs-sm); color: var(--c-text-muted); cursor: pointer; margin-left: auto; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); align-items: center; margin-bottom: var(--s-3); font-size: var(--fs-sm); color: var(--c-text-muted); }
+  .toolbar[hidden], .bulk[hidden] { display: none; }
+  .toolbar label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .toolbar button, .rebuild { font: inherit; font-size: 13px; padding: 2px var(--s-2); border: 1px solid var(--c-border); border-radius: var(--radius-sm); background: var(--c-surface); color: var(--c-text); cursor: pointer; }
+  .toolbar button:hover, .rebuild:hover { border-color: var(--c-primary); color: var(--c-primary); }
+  .rebuild[hidden] { display: none; }
+  .rebuild:disabled { opacity: 0.6; cursor: progress; }
+  .bulk { display: inline-flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin-left: auto; padding: 2px var(--s-2); border-radius: var(--radius-sm); background: var(--c-info-bg); color: var(--c-info); }
+  .bulk b { font-family: var(--font-mono); }
   /* Groups are built by the script: their inner elements carry no scoped class. */
   .groups { display: grid; gap: var(--s-5); margin-bottom: var(--s-4); }
   .groups[hidden] { display: none; }
   .groups :global(.group) { display: grid; gap: var(--s-3); }
-  .groups :global(.gh) { display: flex; gap: var(--s-2); align-items: baseline; font: 700 var(--fs-md) var(--font-mono); padding-bottom: var(--s-1); border-bottom: 1px solid var(--c-border); }
+  .groups :global(.gh) { cursor: pointer; list-style: none; display: flex; gap: var(--s-2); align-items: baseline; font: 700 var(--fs-md) var(--font-mono); padding-bottom: var(--s-1); border-bottom: 1px solid var(--c-border); }
   .groups :global(.gh.none) { color: var(--c-text-muted); font-family: var(--font); }
+  .groups :global(.gh)::-webkit-details-marker { display: none; }
+  .groups :global(.gh)::before { content: '▾'; width: 1em; color: var(--c-text-muted); }
+  .groups :global(details:not([open]) > .gh)::before { content: '▸'; }
   .groups :global(.gn) { font: 600 var(--fs-sm) var(--font-mono); color: var(--c-text-muted); }
   .groups :global(.gallery) { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
   .actions { display: inline-flex; gap: var(--s-3); align-items: center; }
@@ -339,12 +488,27 @@ const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh
   .new .thumb { display: grid; place-items: center; font-size: 48px; color: var(--c-primary); text-decoration: none; background: var(--c-info-bg); }
   .new { border-style: dashed; }
   .body { display: grid; gap: var(--s-1); padding: var(--s-3) var(--s-3) var(--s-2); align-content: start; min-width: 0; }
-  .meta { display: flex; justify-content: space-between; gap: var(--s-2); align-items: center; }
-  .id { font: 600 12px var(--font-mono); color: var(--c-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta { display: flex; gap: var(--s-2); align-items: center; }
+  .id { font: 600 12px var(--font-mono); color: var(--c-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+  .fold { flex: none; width: 18px; padding: 0; font: inherit; font-size: 12px; line-height: 1; background: none; border: 0; color: var(--c-text-muted); cursor: pointer; display: none; }
+  .js .fold { display: inline; }
+  .fold:hover { color: var(--c-primary); }
+  .pick { display: none; flex: none; margin: 0; }
+  .selecting .pick { display: inline-block; }
+  .card.picked { border-color: var(--c-primary); box-shadow: 0 0 0 1px var(--c-primary); }
+  /* Folded card: only its label rows (id, chips, title) and the links. */
+  .card.folded { grid-template-rows: auto auto; }
+  .card.folded .thumb, .card.folded .sum { display: none; }
+  .card.folded .fold { transform: rotate(-90deg); }
+  /* Giãn nhãn: full id / title / summary. */
+  .wrap .id { white-space: normal; overflow-wrap: anywhere; }
+  .wrap .sum { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; }
+  .wrap .meta { align-items: flex-start; }
+  .wrap .tags { flex-wrap: wrap; justify-content: flex-end; }
   .title { font-weight: 600; color: var(--c-text); text-decoration: none; line-height: 1.35; }
   .title:hover { color: var(--c-primary); }
   .sum { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .foot { display: flex; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-top: 1px solid var(--c-border); font-size: 13px; }
+  .foot { display: flex; gap: var(--s-3); align-items: center; padding: var(--s-2) var(--s-3); border-top: 1px solid var(--c-border); font-size: 13px; }
   .foot a { text-decoration: none; font-weight: 600; }
   .tags { display: inline-flex; gap: var(--s-1); align-items: center; flex: none; }
   .proj { font: 600 12px var(--font-mono); padding: 1px 8px; border-radius: 999px; background: var(--c-warn-bg); color: var(--c-warn); }

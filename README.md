@@ -235,6 +235,7 @@ thì server chỉ nghe localhost).
 | PUT / DELETE | `/api/skills/:id` | `{ skill, version? }` | tạo / thay cả skill (validate như `npm run check`) |
 | GET / PUT | `/api/skills/:id/lessons/:slug` | `{ spec, version? }` | đọc / thay một bài (409 lệch version) |
 | POST | `/api/build` | | build cả site vào `dist/` |
+| POST | `/api/build/home` | | build riêng trang chủ → `out/_home/index.html`, thay vào `dist/index.html` nếu site đã build |
 | POST | `/api/deploy` | | gọi deploy hook Vercel (`MOCKKIT_DEPLOY_HOOK`) → `{ job }` (202; 501 nếu chưa cấu hình) |
 | GET / PUT | `/api/settings/layout` | `{ layout | null }` | layout mặc định |
 | POST | `/mcp` | JSON-RPC | các tool MCP qua Streamable HTTP (stateless) — Claude Code / agent ở máy khác |

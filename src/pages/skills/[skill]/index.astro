@@ -3,9 +3,11 @@
 // card shows open / locked / passed (classes set by the layout from the progress kept in the browser).
 import SkillLayout from '../../../layouts/SkillLayout.astro';
 import { loadSkills, navOf, type Skill } from '../../../renderer/skills.ts';
+import { homeOnly } from '../../../renderer/load.ts';
 import { inline } from '../../../lib/inline.ts';
 
 export async function getStaticPaths() {
+  if (homeOnly()) return []; // home-only build (MOCKKIT_HOME): the home page still lists the skills
   const skills = await loadSkills(import.meta.env.BASE_URL);
   return skills.map((skill) => ({ params: { skill: skill.id }, props: { skill, nav: navOf(skills) } }));
 }
