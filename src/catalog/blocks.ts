@@ -349,6 +349,23 @@ export const blocks = {
       filters: z.array(z.object({ field: z.string(), label: z.string() })).optional(),
     }),
   },
+  DataChart: {
+    doc: 'Live chart of a source rows (filtered, like DataTable): bar = horizontal ranking (top `limit`, default 10), '
+      + 'column = columns over x, stack = stacked columns (parts of a whole per x), line = lines over x. Zero baseline, '
+      + 'hover / focus shows the values; pair it with a DataTable of the same source (the table view)',
+    props: z.object({
+      source: z.string(),
+      kind: z.enum(['bar', 'column', 'stack', 'line']),
+      x: z.string().describe('field naming each bar / x position (day, name…)'),
+      series: z.array(z.object({ field: z.string(), label: z.string() })).min(1).max(6).describe('numeric fields; colors in fixed order'),
+      title: z.string().optional().describe('say what the reader should see'),
+      caption: z.string().optional(),
+      order: z.enum(['data', 'x', 'value']).optional().describe('default: bar → value (high first), others → x ascending'),
+      limit: z.number().int().min(1).max(60).optional().describe('bar: top N; over x: last N'),
+      unit: z.enum(['number', 'pct']).optional().describe('pct: values are percentages (0–100)'),
+      target: z.object({ value: z.number(), label: z.string() }).optional().describe('reference line (threshold, target)'),
+    }),
+  },
   DataTable: {
     doc: 'Table of a source rows (filtered); click a row to select it',
     props: z.object({ source: z.string(), title: z.string().optional(), cols: z.array(col).min(1) }),
