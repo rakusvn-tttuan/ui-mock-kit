@@ -185,3 +185,11 @@ test('UiMock: rows are a union on kind, unknown kinds and bad props are path-bas
   assert.ok(!bad.ok && bad.errors.some((e) => e.startsWith('body[0].rows[1]')), JSON.stringify(bad));
   assert.match(signature('UiMock'), /rows:\(\{kind:text, .* \| \{kind:divider, label\?\}\)\[\]/);
 });
+
+test('catalog: DataChart needs a declared source and a known kind', () => {
+  const page = (body: unknown[]) => ({ title: 't', data: { daily: [] }, body });
+  assert.ok(validatePage(page([{ c: 'DataChart', source: 'daily', kind: 'line', x: 'day', series: [{ field: 'n', label: 'N' }], unit: 'pct', target: { value: 80, label: 'ngưỡng' } }])).ok);
+  const bad = validatePage(page([{ c: 'DataChart', source: 'nope', kind: 'pie', x: 'day', series: [{ field: 'n', label: 'N' }] }]));
+  assert.ok(!bad.ok);
+  assert.ok(bad.errors.some((e) => /kind/.test(e)));
+});

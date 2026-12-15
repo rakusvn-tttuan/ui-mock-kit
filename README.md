@@ -322,7 +322,14 @@ PAGE_STORE=postgres DOCKER_DATABASE_URL=postgres://mockkit:mockkit@postgres:5432
 }
 ```
 
-Các block có cùng `source` sẽ dùng chung state: lọc, chọn dòng, thêm mới. Ví dụ: FilterBar lọc thì DataTable và StatCards cập nhật theo, click một dòng thì DetailPanel hiện chi tiết, submit Form thì bảng có thêm dòng mới. Trang nào có `data` thì có thêm thanh **ready / loading / empty / error** để reviewer xem trước mọi trạng thái của UI.
+Các block có cùng `source` sẽ dùng chung state: lọc, chọn dòng, thêm mới. Ví dụ: FilterBar lọc thì DataTable, DataChart và StatCards cập nhật theo, click một dòng thì DetailPanel hiện chi tiết, submit Form thì bảng có thêm dòng mới. Trang nào có `data` thì có thêm thanh **ready / loading / empty / error** để reviewer xem trước mọi trạng thái của UI.
+
+`DataChart` vẽ biểu đồ sống từ một source: `bar` (xếp hạng ngang, mặc định top 10), `column` (cột theo x), `stack` (cột chồng: các phần của một tổng theo x), `line` (đường theo x). Trục giá trị luôn từ 0 và chỉ một trục; `unit: "pct"` cho giá trị phần trăm; `target` vẽ đường tham chiếu đứt nét có tên và số. Rê chuột / tab tới một cột hiện giá trị. Màu series theo thứ tự cố định (tối đa 6, đã kiểm mù màu cho nền sáng và tối); vài màu nền sáng dưới 3:1 nên đặt kèm một DataTable cùng source làm bảng số.
+
+```json
+{ "c": "DataChart", "source": "daily", "kind": "stack", "x": "day", "title": "Tiền token đi vào đâu mỗi ngày",
+  "series": [{ "field": "w_output", "label": "Output" }, { "field": "w_cache_read", "label": "Đọc cache" }] }
+```
 
 ### Trang tài liệu (báo cáo bug, review…)
 
@@ -398,7 +405,7 @@ src/
   ui/        primitive stateless (Button, Card, Field, Badge, Value, Text, ToneText)
   stores/    nanostores: source (rows/filter/selection), page state
   blocks/    container: Grid, Section, Ticket, Part, Card · nội dung: Prose, Callout, Cards, Table, Code, List, Gallery, Questions, Facts, Checklist
-             · data: StatCards, FilterBar, DataTable, DetailPanel, Form
+             · data: StatCards, FilterBar, DataTable, DataChart, DetailPanel, Form
   renderer/  spec → component (BlockNode), StateBar, loader lúc build (trang + skill từ page store)
   builder/   page builder kéo thả (/builder/): model cây block + undo, schema → form, canvas, inspector
   layouts/ pages/   header (eyebrow, meta), mục lục bên trái
