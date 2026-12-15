@@ -4,14 +4,15 @@
 #   docker compose up --build            (see docker-compose.yml)
 FROM node:24-slim AS deps
 WORKDIR /app
-COPY package.json package-lock.json ./
+RUN npm install -g pnpm@12.21.0 --no-audit --no-fund
+COPY package.json pnpm-lock.yaml ./
 # Networks with TLS inspection: pass the proxy's CA as a build secret (compose does it from NODE_EXTRA_CA_CERTS):
 #   docker build --secret id=ca,src="$NODE_EXTRA_CA_CERTS" -t mock-kit .
-RUN --mount=type=secret,id=ca     if grep -qs 'BEGIN CERTIFICATE' /run/secrets/ca; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi;     npm ci --no-audit --no-fund
+RUN --mount=type=secret,id=ca     if grep -qs 'BEGIN CERTIFICATE' /run/secrets/ca; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi;     pnpm install --frozen-lockfile
 
 FROM deps AS build
 COPY . .
-RUN npm run check && npm test && npm run build
+RUN pnpm run check && pnpm test && pnpm run build
 
 # The runtime keeps source + node_modules: the API rebuilds pages with Astro inside the container.
 FROM node:24-slim

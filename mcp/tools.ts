@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { blocks, blockNames, catalogText, hiddenBlocks, LAYOUT_DEFAULTS, type BlockName, type Node } from '../src/catalog/index.ts';
 import { describeStore, type PageStore } from '../db/index.ts';
 import { outline } from './html.ts';
-import { ASSETS_DIR, buildAndRecord, buildPages, layoutSettings, patchPage, restoreBuild, revertPage, savePage, setDefaultLayout, type SaveResult } from './pages.ts';
+import { ASSETS_DIR, buildAndRecord, buildHome, buildPages, layoutSettings, patchPage, restoreBuild, revertPage, savePage, setDefaultLayout, type SaveResult } from './pages.ts';
 import { ROOT, importAssets } from './repo.ts';
 import { saveLesson } from './skills.ts';
 import {
@@ -248,9 +248,14 @@ server.registerTool('import_assets', {
 }));
 
 server.registerTool('build', {
-  description: 'Render pages to static HTML. With id: only that page → out/<id>/tasks/<id>/index.html (fast, dist/ untouched). Without: the whole site → dist/.',
-  inputSchema: { id: id.optional() },
-}, async ({ id: taskId }) => {
+  description: 'Render pages to static HTML. With id: only that page → out/<id>/tasks/<id>/index.html (fast, dist/ untouched). home: true → only the home page (gallery of tasks / templates / skills) → out/_home/index.html, swapped into dist/index.html when the site was built there. Neither: the whole site → dist/.',
+  inputSchema: { id: id.optional(), home: z.boolean().optional().describe('build only the home page (index.html)') },
+}, async ({ id: taskId, home }) => {
+  if (home) {
+    if (taskId) return fail('give either id or home, not both');
+    const r = await buildHome();
+    return r.ok ? ok(`Built the home page: ${r.files.join(', ')}.`) : fail(r.error);
+  }
   if (!taskId) {
     const r = await buildPages();
     return r.ok ? ok(`Built the site into dist/ (${(await store.list()).length} task page(s)).`) : fail(r.error);

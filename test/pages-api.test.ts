@@ -13,6 +13,7 @@ await store.migrate();
 const builds: (string | undefined)[] = [];
 const assetsDir = await mkdtemp(join(tmpdir(), 'mk-assets-'));
 const api = createPagesApi(store, { token: 'secret', assetsDir, build: async (id) => { builds.push(id); return { ok: true, files: [id ? `out/${id}/tasks/${id}/index.html` : 'dist/'], standalone: true }; },
+  buildHome: async () => { builds.push('home'); return { ok: true, files: ['out/_home/index.html'] }; },
   builtHtml: async (id) => `<html>${id} #${builds.length}</html>` });
 
 const call = (method: string, path: string, body?: unknown, token = 'secret') => api(new Request(`http://x${path}`, {
@@ -75,7 +76,9 @@ test('build one page (404 if unknown) or the whole site', async () => {
   assert.equal((await call('POST', '/api/pages/NOPE/build')).status, 404);
   assert.deepEqual((await (await call('POST', '/api/pages/B-1/build')).json()).files, ['out/B-1/tasks/B-1/index.html']);
   assert.equal((await call('POST', '/api/build')).status, 200);
-  assert.deepEqual(builds, ['B-1', undefined]);
+  assert.deepEqual((await (await call('POST', '/api/build/home')).json()).files, ['out/_home/index.html']);
+  assert.equal((await call('POST', '/api/build/nope')).status, 404);
+  assert.deepEqual(builds, ['B-1', undefined, 'home']);
 });
 
 test('templates: list and read a starter spec', async () => {

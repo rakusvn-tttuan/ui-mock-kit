@@ -15,7 +15,7 @@ Stack: Astro (build tĩnh) · Svelte 5 (component) · nanostores (state) · Zod 
 Yêu cầu Node ≥ 22.18, để chạy trực tiếp file `.ts` mà không cần build.
 
 ```bash
-npm install
+pnpm install
 npm run dev      # http://localhost:4321
 npm run build    # dist/ — mở bằng bất kỳ static server nào
 npm run check    # kiểm tra ranh giới layer + validate tất cả tasks
@@ -161,6 +161,7 @@ thì vẫn là trang cũ có mục lục bên trái.
 | `dense` | `false` | Card không ghi `dense` dùng padding gọn (`Card.dense` riêng từng card thắng) |
 | `toc` / `tocDepth` | `true` / `2` | Popover "Mục lục" của tab hiện tại |
 | `expandAll`, `theme`, `scrollTop` | `true` | Các nút trên nav |
+| `labels` | `false` | Nút trên nav hiện chữ cạnh icon; mặc định chỉ icon (chữ nằm ở tooltip / aria-label) |
 | `scrollTopAt` | `480` | Cuộn quá bao nhiêu px thì hiện nút lên đầu trang |
 
 Thứ tự ưu tiên: mặc định của kit < setting `layout` lưu trong store (`layout_settings`, `npm run page -- layout`) < `page.layout`.
@@ -236,6 +237,7 @@ thì server chỉ nghe localhost).
 | PUT / DELETE | `/api/skills/:id` | `{ skill, version? }` | tạo / thay cả skill (validate như `npm run check`) |
 | GET / PUT | `/api/skills/:id/lessons/:slug` | `{ spec, version? }` | đọc / thay một bài (409 lệch version) |
 | POST | `/api/build` | | build cả site vào `dist/` |
+| POST | `/api/build/home` | | build riêng trang chủ → `out/_home/index.html`, thay vào `dist/index.html` nếu site đã build |
 | POST | `/api/deploy` | | gọi deploy hook Vercel (`MOCKKIT_DEPLOY_HOOK`) → `{ job }` (202; 501 nếu chưa cấu hình) |
 | GET / PUT | `/api/settings/layout` | `{ layout | null }` | layout mặc định |
 | POST | `/mcp` | JSON-RPC | các tool MCP qua Streamable HTTP (stateless) — Claude Code / agent ở máy khác |
@@ -304,7 +306,7 @@ PAGE_STORE=postgres DOCKER_DATABASE_URL=postgres://mockkit:mockkit@postgres:5432
 - **Agent và Claude Code dùng container**: MCP ở `http://127.0.0.1:8790/mcp`, hướng dẫn kèm địa chỉ thật ở
   `/api/setup`, plugin Claude Code cài bằng `curl -fsSL http://127.0.0.1:8790/api/setup.sh | sh` —
   chi tiết: [`docs/container.md`](docs/container.md). Agent khác: [`AGENTS.md`](AGENTS.md).
-- Mạng có proxy kiểm tra TLS: compose đưa CA trong `NODE_EXTRA_CA_CERTS` vào `npm ci` dưới dạng build secret
+- Mạng có proxy kiểm tra TLS: compose đưa CA trong `NODE_EXTRA_CA_CERTS` vào `pnpm install` dưới dạng build secret
   (`docker build --secret id=ca,src="$NODE_EXTRA_CA_CERTS" .` khi build tay).
 
 ## Spec

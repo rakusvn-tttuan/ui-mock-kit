@@ -124,6 +124,24 @@ const DIST = join(ROOT, 'dist');
 const NEXT = join(ROOT, '.dist-next');
 const OLD = join(ROOT, '.dist-old');
 
+/** Builds run one at a time (one queue for site, page and home builds). */
+function queue(job: () => Promise<BuildResult>): Promise<BuildResult> {
+  const run = running.then(job);
+  running = run.catch(() => {});
+  return run;
+}
+
+/** `astro build` into outDir with extra env; undefined = ok, else the tail of its output. */
+async function astroBuild(outDir: string, env: Record<string, string>): Promise<string | undefined> {
+  try {
+    await promisify(execFile)(process.execPath, [astroBin, 'build', '--silent', '--outDir', outDir], { cwd: ROOT, env: { ...process.env, ...env }, maxBuffer: 1 << 24 });
+    return undefined;
+  } catch (e) {
+    const err = e as { stderr?: string; stdout?: string; message: string };
+    return (err.stderr || err.stdout || err.message).split('\n').slice(-15).join('\n');
+  }
+}
+
 /**
  * No id: the whole site → dist/, built beside it (.dist-next) and swapped in when done, so a site served from
  * dist/ (container) never answers 404 while it rebuilds. With an id: only that task page → out/<id>/tasks/<id>/index.html
@@ -132,16 +150,10 @@ const OLD = join(ROOT, '.dist-old');
  * Builds run one at a time.
  */
 export function buildPages(id?: string): Promise<BuildResult> {
-  const run = running.then(async (): Promise<BuildResult> => {
-    const args = [astroBin, 'build', '--silent', '--outDir', id ? join('out', id) : NEXT];
-    const env = { ...process.env, ...(id ? { MOCKKIT_ONLY: id } : {}) };
+  return queue(async (): Promise<BuildResult> => {
     if (!id) await rm(NEXT, { recursive: true, force: true });
-    try {
-      await promisify(execFile)(process.execPath, args, { cwd: ROOT, env, maxBuffer: 1 << 24 });
-    } catch (e) {
-      const err = e as { stderr?: string; stdout?: string; message: string };
-      return { ok: false, error: (err.stderr || err.stdout || err.message).split('\n').slice(-15).join('\n') };
-    }
+    const error = await astroBuild(id ? join('out', id) : NEXT, id ? { MOCKKIT_ONLY: id } : {});
+    if (error) return { ok: false, error };
     if (!id) {
       await rm(OLD, { recursive: true, force: true });
       // overlayfs (container image layer) cannot rename a directory of the image: EXDEV. Then delete it instead;
@@ -159,8 +171,36 @@ export function buildPages(id?: string): Promise<BuildResult> {
     const html = await readFile(file, 'utf8');
     return { ok: true, files: [relative(ROOT, file).replaceAll('\\', '/')], standalone: !html.includes('/_astro/') };
   });
-  running = run.catch(() => {});
-  return run;
+}
+
+const HOME = join(ROOT, 'out', '_home');
+
+/**
+ * Only the home page (the gallery of tasks / templates / skills): rendered from the current store into
+ * out/_home/index.html (MOCKKIT_HOME, no task / lesson page is rendered), then swapped into dist/index.html when a
+ * site was built there, so the served home page shows new / renamed pages and project changes without a full build.
+ */
+export function buildHome(): Promise<BuildResult> {
+  return queue(async (): Promise<BuildResult> => {
+    await rm(HOME, { recursive: true, force: true });
+    const error = await astroBuild(HOME, { MOCKKIT_HOME: '1' });
+    if (error) return { ok: false, error };
+    const file = join(HOME, 'index.html');
+    if (!existsSync(file)) return { ok: false, error: 'the home page was not built' };
+    const html = await readFile(file, 'utf8');
+    const files = [relative(ROOT, file).replaceAll('\\', '/')];
+    if (existsSync(join(DIST, 'index.html'))) {
+      const tmp = join(DIST, '.index.html.next');
+      await writeFile(tmp, html);
+      await rename(tmp, join(DIST, 'index.html'));
+      files.push('dist/index.html');
+    }
+    // Keep only the page: the build also copied public/ (every task image) beside it.
+    await rm(HOME, { recursive: true, force: true });
+    await mkdir(HOME, { recursive: true });
+    await writeFile(file, html);
+    return { ok: true, files, standalone: !html.includes('/_astro/') };
+  });
 }
 
 export type RecordedBuild = BuildResult & { build?: BuildMeta; hidden?: number };

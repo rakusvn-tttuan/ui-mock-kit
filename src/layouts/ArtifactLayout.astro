@@ -14,7 +14,7 @@ import Enhance from './Enhance.astro';
 /** Resolved settings (see src/catalog/layout.ts); plain object so the layout needs no catalog import. */
 type Layout = {
   main: 'tabs' | 'grid' | 'single'; gridMinCol: number; toc: boolean; tocDepth: number;
-  expandAll: boolean; theme: boolean; scrollTop: boolean; scrollTopAt: number;
+  expandAll: boolean; theme: boolean; labels?: boolean; scrollTop: boolean; scrollTopAt: number;
 };
 interface Props {
   title: string;
@@ -65,9 +65,9 @@ const themeScript = `(function(){try{var t=localStorage.getItem(${JSON.stringify
         <div class="al-bar">
           <div class="al-tabs">{tabs.map((t) => <a href={`#${t.id}`}>{t.label}</a>)}</div>
           {hasTools && (
-            <div class="al-tools" hidden>
+            <div class:list={["al-tools", { "al-icons": !layout.labels }]} hidden>
               {layout.toc && (
-                <button type="button" class="al-btn" id="al-toc-btn" aria-expanded="false" aria-controls="al-toc" title="Mục lục">
+                <button type="button" class="al-btn" id="al-toc-btn" aria-expanded="false" aria-controls="al-toc" title="Mục lục" aria-label="Mục lục">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" /></svg><span class="al-l">Mục lục</span>
                 </button>
               )}

@@ -29,17 +29,14 @@
   const { samples, templates, mocks } = $state.snapshot(props) as typeof props;
   const b = new Builder(blockInfo(), samples);
   let left = $state<'blocks' | 'outline'>('blocks');
-  // Panel view (kept per browser): dense = tighter spacing inside the side panels; showLeft / showRight = panel open.
-  const VIEW = 'mk-builder:view';
-  type View = { dense: boolean; showLeft: boolean; showRight: boolean };
-  const loadView = (): View => {
-    const base: View = { dense: false, showLeft: true, showRight: true };
-    try { return { ...base, ...JSON.parse(localStorage.getItem(VIEW) ?? '{}') }; } catch { return base; }
-  };
-  let view = $state<View>(typeof localStorage === 'undefined' ? { dense: false, showLeft: true, showRight: true } : loadView());
-  function setView(patch: Partial<View>) {
-    view = { ...view, ...patch };
-    try { localStorage.setItem(VIEW, JSON.stringify(view)); } catch { /* private mode */ }
+  // Side panels can be collapsed to give the canvas the whole width, and made dense (tighter spacing inside
+  // them, the canvas keeps its own); remembered per browser.
+  const PANELS = 'mk-builder-panels';
+  const panels = $state<{ left: boolean; right: boolean; dense: boolean }>({ left: true, right: true, dense: false });
+  onMount(() => { try { Object.assign(panels, JSON.parse(localStorage.getItem(PANELS) ?? '{}')); } catch { /* keep both open */ } });
+  function toggle(side: 'left' | 'right' | 'dense') {
+    panels[side] = !panels[side];
+    localStorage.setItem(PANELS, JSON.stringify(panels));
   }
   let api = $state<ApiConfig>(loadApi());
   let dialog = $state<'open' | 'save' | 'api' | 'builds' | null>(null);
@@ -307,22 +304,22 @@
     const typing = (e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]');
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); saveTo(b.target); return; }
+    if (mod && e.key.toLowerCase() === 'b') { e.preventDefault(); toggle(e.shiftKey ? 'right' : 'left'); return; }
     if (typing) return;
     if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) b.redo(); else b.undo(); }
     else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); b.redo(); }
     else if (mod && e.key.toLowerCase() === 'd' && b.selected) { e.preventDefault(); b.duplicateAt(b.selected); }
     else if ((e.key === 'Delete' || e.key === 'Backspace') && b.selected) { e.preventDefault(); b.removeAt(b.selected); }
-    else if (mod && e.key === '[') { e.preventDefault(); setView({ showLeft: !view.showLeft }); }
-    else if (mod && e.key === ']') { e.preventDefault(); setView({ showRight: !view.showRight }); }
     else if (e.key === 'Escape') { if (dialog) dialog = null; else b.select(null); }
   }
 </script>
 
 <svelte:window {onkeydown} />
 
-<div class="app" class:dense={view.dense} class:no-left={!view.showLeft} class:no-right={!view.showRight}>
+<div class="app" class:noleft={!panels.left} class:noright={!panels.right} class:dense={panels.dense}>
   <header class="bar">
-    <button class="panel-btn" class:on={view.showLeft} onclick={() => setView({ showLeft: !view.showLeft })} aria-pressed={view.showLeft} title="Ẩn / hiện panel Block · Cấu trúc (Ctrl+[)" aria-label="Panel trái">◧</button>
+    <button class="side" class:on={panels.left} onclick={() => toggle('left')} aria-pressed={panels.left}
+      title={`${panels.left ? 'Ẩn' : 'Hiện'} thanh Block / Cấu trúc (Ctrl+B)`}>◧</button>
     <strong class="brand">mock-kit · Page builder</strong>
     <span class="target" class:dirty={b.dirty} title="Phiên bản đang mở trong builder">{targetLabel(b.target)}{b.dirty ? ' • chưa lưu' : ''}</span>
     <span class="grow"></span>
@@ -350,9 +347,10 @@
     <button onclick={saveAs}>Lưu thành…</button>
     <button class="primary" onclick={() => saveTo(b.target)} disabled={busy} title="Ctrl+S">Lưu</button>
     <button onclick={() => (dialog = 'api')} title="Cấu hình API">⚙</button>
-    <span class="sep"></span>
-    <button class="panel-btn" class:on={view.dense} onclick={() => setView({ dense: !view.dense })} aria-pressed={view.dense} title="Dense: giảm padding trong các panel">Gọn</button>
-    <button class="panel-btn" class:on={view.showRight} onclick={() => setView({ showRight: !view.showRight })} aria-pressed={view.showRight} title="Ẩn / hiện panel thuộc tính (Ctrl+])" aria-label="Panel phải">◨</button>
+    <button class="side dense-btn" class:on={panels.dense} onclick={() => toggle('dense')} aria-pressed={panels.dense}
+      title="Dense: giảm padding trong các panel">Gọn</button>
+    <button class="side" class:on={panels.right} onclick={() => toggle('right')} aria-pressed={panels.right}
+      title={`${panels.right ? 'Ẩn' : 'Hiện'} thanh thuộc tính (Ctrl+Shift+B)`}>◨</button>
   </header>
 
   {#if remote}
@@ -364,7 +362,7 @@
     </div>
   {/if}
 
-  <aside class="left">
+  <aside class="left" hidden={!panels.left}>
     <div class="seg full">
       <button class:on={left === 'blocks'} onclick={() => (left = 'blocks')}>Block</button>
       <button class:on={left === 'outline'} onclick={() => (left = 'outline')}>Cấu trúc</button>
@@ -390,7 +388,7 @@
     {/if}
   </main>
 
-  <aside class="right"><div class="scroll"><Inspector {b} /></div></aside>
+  <aside class="right" hidden={!panels.right}><div class="scroll"><Inspector {b} /></div></aside>
 </div>
 
 {#if toast}<div class="toast" role="status">{toast}</div>{/if}
@@ -548,6 +546,16 @@
   .target.dirty { color: var(--c-warn); }
   .grow { flex: 1; }
   .sep { width: 1px; height: 20px; background: var(--c-border); }
+  .app.noleft { --lw: 0px; }
+  .app.noright { --rw: 0px; }
+  aside[hidden] { display: none; }
+  .side { font-size: 15px; line-height: 1; padding: 3px 6px; color: var(--c-text-muted); }
+  .side.on { color: var(--c-primary); }
+  .dense-btn { font-size: 13px; }
+  .dense-btn.on { background: var(--c-surface-2); border-color: var(--c-primary); }
+  /* dense: the side panels' spacing tokens shrink (same steps as the compact theme density) */
+  .dense > .left, .dense > .right { --s-1: 3px; --s-2: 5px; --s-3: 8px; --s-4: 12px; --s-5: 16px; --s-6: 24px; }
+  .dense > .bar { padding-block: var(--s-1); }
   .left { grid-area: left; border-right: 1px solid var(--c-border); background: var(--c-surface); display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
   .right { grid-area: right; border-left: 1px solid var(--c-border); background: var(--c-surface); min-height: 0; }
   .scroll { overflow: auto; height: 100%; }
@@ -605,12 +613,4 @@
   .failure ul { margin: 0; padding-left: var(--s-4); }
   .failure button { justify-self: start; }
   @media (max-width: 1100px) { .app { --lw: 220px; --rw: 300px; } }
-  /* collapsed panels: the column goes to 0 and the canvas takes the room */
-  .app.no-left { --lw: 0px; }
-  .app.no-right { --rw: 0px; }
-  .no-left > .left, .no-right > .right { display: none; }
-  /* dense: the side panels' spacing tokens shrink (same steps as the compact theme density); the canvas keeps its own */
-  .dense > .left, .dense > .right { --s-1: 3px; --s-2: 5px; --s-3: 8px; --s-4: 12px; --s-5: 16px; --s-6: 24px; }
-  .dense > .bar { padding-block: var(--s-1); }
-  .panel-btn.on { background: var(--c-surface-2); border-color: var(--c-primary); color: var(--c-primary); }
 </style>

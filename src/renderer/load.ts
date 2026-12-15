@@ -47,6 +47,10 @@ export const embedJson = (value: unknown) =>
 /** `MOCKKIT_ONLY=<id>` builds just that task page (scripts/page.ts build <id>). */
 export const only = (): string | undefined => process.env.MOCKKIT_ONLY || undefined;
 
+/** `MOCKKIT_HOME=1` builds just the home page (index.html): the task / template / skill / builder routes render
+ *  nothing, while the home page still reads every spec for its cards (mcp/pages.ts buildHome). */
+export const homeOnly = (): boolean => process.env.MOCKKIT_HOME === '1';
+
 type Loaded = { entries: [string, unknown, number?][]; defaults?: LayoutInput; contexts: Map<string, ProjectContext> };
 
 /** Components + theme of every project the specs declare (`"project"`), from the page store. */
