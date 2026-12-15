@@ -23,8 +23,8 @@ export const blocks = {
     props: z.object({ cols: z.number().int().min(1).max(4).optional(), children }),
   },
   Section: {
-    doc: 'Titled section (h2); id makes it linkable; info = ⓘ popup with long guidance',
-    props: z.object({ id: z.string().optional(), toc, title: z.string(), info, children }),
+    doc: 'Titled section (h2); id makes it linkable; info = ⓘ popup with long guidance; open = collapsible (true open, false closed; not on a tab Section)',
+    props: z.object({ id: z.string().optional(), toc, title: z.string(), info, open: z.boolean().optional(), children }),
   },
   Ticket: {
     doc: 'Issue card with severity stripe; anchor = ref lowercased (BUG-01 → #bug-01)',
@@ -40,9 +40,9 @@ export const blocks = {
     props: z.object({ id: z.string().optional(), label: z.string(), children }),
   },
   Card: {
-    doc: 'Collapsible card (h3 title + optional sub line), open unless open=false; works without JS; id makes it linkable; info = ⓘ popup with long guidance',
+    doc: 'Collapsible card (h3 title + optional sub line), open unless open=false; works without JS; id makes it linkable; info = ⓘ popup with long guidance; dense = less padding (default: layout.dense)',
     props: z.object({
-      id: z.string().optional(), title: z.string(), sub: z.string().optional(), open: z.boolean().optional(), info, children,
+      id: z.string().optional(), title: z.string(), sub: z.string().optional(), open: z.boolean().optional(), dense: z.boolean().optional(), info, children,
     }),
   },
 

@@ -11,7 +11,7 @@ type JsonSchema = {
 
 export const PAGE_SIGNATURE = [
   'Page{title, summary?, eyebrow?, meta?:{label, value}[], toc?, data?:{<name>: "file.json" (tasks/mock) | row[]}, persist?:string[], layout?:Layout, body:Block[]}',
-  '  Layout = {main?:tabs|grid|single, cardsOpen?:first|all|none, toc?:boolean, theme?:boolean} → artifact frame (sticky nav, Mục lục,',
+  '  Layout = {main?:tabs|grid|single, cardsOpen?:first|all|none, dense?:boolean, toc?:boolean, theme?:boolean} → artifact frame (sticky nav, Mục lục,',
   '    expand/collapse all, theme toggle); tabs = one top-level Section with id per tab. Images: src = file name uploaded for the page.',
   '  persist = data sources whose rows added via Form are saved to Postgres (falls back to memory without DATABASE_URL).',
   '  Any block may add hidden:true → kept in the spec, left out of the built / published page (drafts, internal notes).',
