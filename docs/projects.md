@@ -78,6 +78,9 @@ HTTP tương ứng: `/api/projects`, `/api/projects/:p[/catalog|/bundle|/theme|/
   - `{"$if": "x", "eq"?: v, "then": X, "else"?: Y}`, `{"$map": "x", "cases": {…}, "default"?: …}`.
   - `{"$join": [...], "sep": "\n"}` → ghép thành một chuỗi (vd. code Mermaid sinh từ `steps`).
 - Component được dùng component khác của cùng dự án (tối đa 8 tầng).
+- Component gắn dữ liệu (DataTable, StatCards, FilterBar, DetailPanel, Form): `example` đứng một mình, không có `data`,
+  nên khi kiểm tra example mọi `source` đều được coi là đã khai báo; trang / template dùng component vẫn phải khai
+  báo nguồn trong `data`.
 - Lỗi chỉ về instance: `body[2].q: …`; lỗi bên trong phần mở rộng: `body[2]<cq.FlowCard>[0].children[1]…`.
 
 ## Theme và skin

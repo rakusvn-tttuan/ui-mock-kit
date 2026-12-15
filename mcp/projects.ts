@@ -112,7 +112,8 @@ export function checkComponent(def: unknown, project: string, others: Components
   if (errors.length) return { ok: false, errors };
   const components = { ...others, [parsed.data.name]: parsed.data };
   const page = { title: 'example', project, body: [{ ...parsed.data.example, c: parsed.data.name }] };
-  const r = validatePage(page, { components, theme });
+  // The example stands alone (no page data), so data-bound blocks (DataTable, StatCards…) may name any source.
+  const r = validatePage(page, { components, theme, anySource: true });
   if (!r.ok) return { ok: false, errors: r.errors.map((e) => e.replace(/^body\[0\]/, 'example')) };
   return { ok: true, def: parsed.data, expanded: r.page.body };
 }
