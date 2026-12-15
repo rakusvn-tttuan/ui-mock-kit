@@ -9,6 +9,7 @@ export const layoutSchema = z.object({
   main: z.enum(['tabs', 'grid', 'single']).optional().describe('tabs = one top-level Section per tab; grid = top-level blocks in a responsive grid'),
   gridMinCol: z.number().int().min(200).max(800).optional().describe('grid: min column width (px)'),
   cardsOpen: z.enum(['first', 'all', 'none']).optional().describe('Cards without explicit open: first of each tab, all, none'),
+  dense: z.boolean().optional().describe('Cards without explicit dense get tighter padding'),
   toc: z.boolean().optional().describe('"Mục lục" popover in the nav'),
   tocDepth: z.number().int().min(1).max(3).optional(),
   expandAll: z.boolean().optional().describe('"Mở hết / Đóng hết" buttons'),
@@ -22,7 +23,7 @@ export type LayoutInput = z.infer<typeof layoutSchema>;
 export type Layout = Required<LayoutInput>;
 
 export const LAYOUT_DEFAULTS: Layout = {
-  main: 'tabs', gridMinCol: 360, cardsOpen: 'first',
+  main: 'tabs', gridMinCol: 360, cardsOpen: 'first', dense: false,
   toc: true, tocDepth: 2, expandAll: true, theme: true, labels: false, scrollTop: true, scrollTopAt: 480,
 };
 
@@ -33,12 +34,15 @@ export function resolveLayout(...layers: (LayoutInput | undefined | null)[]): La
   return out as Layout;
 }
 
-/** Errors (path-style) a layout imposes on the body: in tabs mode every top-level Section is a tab and needs an id. */
+/** Errors (path-style) a layout imposes on the body: in tabs mode every top-level Section is a tab, needs an id and cannot collapse. */
 export function layoutErrors(layout: LayoutInput, body: Node[]): string[] {
   if ((layout.main ?? LAYOUT_DEFAULTS.main) !== 'tabs') return [];
   const sections = body.map((n, i) => [n, i] as const).filter(([n]) => n.c === 'Section');
   if (sections.length === 0) return ['layout.main: tabs needs top-level Section blocks (one per tab) — or use "single"'];
-  return sections.flatMap(([n, i]) => (typeof n.id === 'string' && n.id ? [] : [`body[${i}].id: a tab Section needs an id`]));
+  return sections.flatMap(([n, i]) => [
+    ...(typeof n.id === 'string' && n.id ? [] : [`body[${i}].id: a tab Section needs an id`]),
+    ...(n.open === undefined ? [] : [`body[${i}].open: a tab Section cannot collapse — drop open, or use main: single | grid`]),
+  ]);
 }
 
 /** Top-level Sections in tabs mode: the tab bar entries. */
@@ -48,7 +52,7 @@ export function tabsOf(layout: Layout, body: Node[]): { id: string; label: strin
     .map((n) => ({ id: n.id as string, label: String(n.toc ?? n.title) }));
 }
 
-/** Returns a copy of the body where Cards without an explicit `open` follow layout.cardsOpen. */
+/** Returns a copy of the body where Cards without an explicit `open` follow layout.cardsOpen (and `dense`, layout.dense). */
 export function applyCardDefaults(body: Node[], layout: Layout): Node[] {
   const mode = layout.cardsOpen;
   // "first" = first Card of each tab (top-level Section), or of the page when not tabbed.
@@ -60,6 +64,7 @@ export function applyCardDefaults(body: Node[], layout: Layout): Node[] {
       scope.first = true;
       out = { ...n, open };
     } else if (n.c === 'Card') scope.first = true;
+    if (n.c === 'Card' && layout.dense && n.dense === undefined) out = { ...out, dense: true };
     return Array.isArray(out.children) ? { ...out, children: walk(out.children, scope) } : out;
   });
   return walk(body, { first: false });

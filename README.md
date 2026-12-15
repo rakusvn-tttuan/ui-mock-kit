@@ -158,12 +158,14 @@ thì vẫn là trang cũ có mục lục bên trái.
 | `main` | `tabs` | `tabs`: mỗi Section cấp cao nhất (bắt buộc có `id`) là một tab; `grid`: block xếp lưới; `single`: một cột |
 | `gridMinCol` | `360` | Độ rộng tối thiểu một cột lưới (px) |
 | `cardsOpen` | `first` | Card không ghi `open`: `first` (card đầu mỗi tab mở), `all`, `none` |
+| `dense` | `false` | Card không ghi `dense` dùng padding gọn (`Card.dense` riêng từng card thắng) |
 | `toc` / `tocDepth` | `true` / `2` | Popover "Mục lục" của tab hiện tại |
 | `expandAll`, `theme`, `scrollTop` | `true` | Các nút trên nav |
 | `labels` | `false` | Nút trên nav hiện chữ cạnh icon; mặc định chỉ icon (chữ nằm ở tooltip / aria-label) |
 | `scrollTopAt` | `480` | Cuộn quá bao nhiêu px thì hiện nút lên đầu trang |
 
 Thứ tự ưu tiên: mặc định của kit < setting `layout` lưu trong store (`layout_settings`, `npm run page -- layout`) < `page.layout`.
+Section có `open` (`true` mở / `false` đóng) thành khối gập được (theo nút Mở hết / Đóng hết); Section là tab thì không gập được.
 Link `#id` mở đúng tab và mở các Card cha. Không có JS thì mọi tab hiện lần lượt, nav thành mục lục thường.
 Spec khung: [`templates/artifact-report.json`](templates/artifact-report.json); [`templates/hanbai-investigation.json`](templates/hanbai-investigation.json) cũng đã dùng khung này.
 

@@ -57,17 +57,28 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .al-main details > summary:has(> h3) > * { grid-column: 2; min-width: 0; }
 .al-main details > summary:has(> h3) > h3 { font-size: 17px; }
 .al-main details > summary:has(> h3):hover > h3 { color: var(--c-primary); }
-.al-main details details > summary:has(> h3) { background: var(--c-surface-2); }
+.al-main details:has(> summary > h3) details > summary:has(> h3) { background: var(--c-surface-2); }
+/* dense Card (Card.dense / layout.dense) */
+.al-main details.dense > summary:has(> h3) { padding: 7px 12px; column-gap: 8px; row-gap: 1px; }
+.al-main details.dense > summary:has(> h3)::before { margin-top: 6px; }
+.al-main details.dense[open] > summary:has(> h3)::before { margin-top: 4px; }
+.al-main details.dense > summary:has(> h3) > h3 { font-size: 15px; }
 .al-main details :is(ul, ol) { max-width: none; }
+/* collapsible Section (Section.open): the same chevron as a Card, sized for the h2 */
+.al-main details.mk-sec > summary { align-items: center; gap: 12px; }
+.al-main details.mk-sec > summary::before { content: ""; flex: none; width: 9px; height: 9px; margin-left: 2px; border-right: 2px solid var(--c-text-muted); border-bottom: 2px solid var(--c-text-muted); transform: rotate(-45deg); transition: transform 0.15s; }
+.al-main details.mk-sec[open] > summary::before { transform: rotate(45deg); }
 .al-main[data-layout="grid"] > .body,
 .al-main[data-layout="grid"] > astro-island > .body,
-.al-main[data-layout="grid"] > .body > section > .body,
-.al-main[data-layout="grid"] > astro-island > .body > section > .body {
+.al-main[data-layout="grid"] > .body > :is(section, details.mk-sec) > .body,
+.al-main[data-layout="grid"] > .body > .with-info > details.mk-sec > .body,
+.al-main[data-layout="grid"] > astro-island > .body > :is(section, details.mk-sec) > .body,
+.al-main[data-layout="grid"] > astro-island > .body > .with-info > details.mk-sec > .body {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--al-col, 360px)), 1fr));
   align-items: start;
 }
-.al-main[data-layout="grid"] > .body > section,
-.al-main[data-layout="grid"] > astro-island > .body > section { grid-column: 1 / -1; }
+.al-main[data-layout="grid"] > .body > :is(section, details.mk-sec, .with-info:has(> details.mk-sec)),
+.al-main[data-layout="grid"] > astro-island > .body > :is(section, details.mk-sec, .with-info:has(> details.mk-sec)) { grid-column: 1 / -1; }
 
 /* scroll to top */
 .al-top { position: fixed; right: max(18px, env(safe-area-inset-right, 0px)); bottom: max(18px, env(safe-area-inset-bottom, 0px)); width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text-muted); box-shadow: 0 4px 14px rgb(0 0 0 / 0.16); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity 0.15s, transform 0.15s; z-index: 6; }
@@ -76,5 +87,5 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .al-top[hidden] { display: none; }
 
 @media (max-width: 520px) { .al-head dl { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .al-top { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .al-top, .al-main details.mk-sec > summary::before { transition: none; } }
 @media print { .al-nav, .al-top { display: none; } .al-tab[hidden] { display: block !important; } }

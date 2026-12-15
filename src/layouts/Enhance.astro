@@ -33,7 +33,9 @@ const { copy = true, mermaid = true } = Astro.props;
         const svg = tmp.querySelector('svg');
         const vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
         if (vb.length === 4 && vb.every(Number.isFinite)) { svg.setAttribute('width', Math.ceil(vb[2])); svg.setAttribute('height', Math.ceil(vb[3])); }
-        svg.removeAttribute('style');
+        // Mermaid's own style (max-width) goes. The SVG itself is transparent: give it the light theme's white, or a
+        // sequence diagram (lines and labels drawn straight on the background) vanishes on the dark zoom backdrop.
+        svg.setAttribute('style', 'background-color: white');
         svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
         const btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'mmd-img'; btn.setAttribute('data-zoom', '');

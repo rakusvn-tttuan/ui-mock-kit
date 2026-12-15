@@ -29,11 +29,12 @@
   const { samples, templates, mocks } = $state.snapshot(props) as typeof props;
   const b = new Builder(blockInfo(), samples);
   let left = $state<'blocks' | 'outline'>('blocks');
-  // Side panels can be collapsed to give the canvas the whole width; remembered per browser.
+  // Side panels can be collapsed to give the canvas the whole width, and made dense (tighter spacing inside
+  // them, the canvas keeps its own); remembered per browser.
   const PANELS = 'mk-builder-panels';
-  const panels = $state<{ left: boolean; right: boolean }>({ left: true, right: true });
+  const panels = $state<{ left: boolean; right: boolean; dense: boolean }>({ left: true, right: true, dense: false });
   onMount(() => { try { Object.assign(panels, JSON.parse(localStorage.getItem(PANELS) ?? '{}')); } catch { /* keep both open */ } });
-  function toggle(side: 'left' | 'right') {
+  function toggle(side: 'left' | 'right' | 'dense') {
     panels[side] = !panels[side];
     localStorage.setItem(PANELS, JSON.stringify(panels));
   }
@@ -315,7 +316,7 @@
 
 <svelte:window {onkeydown} />
 
-<div class="app" class:noleft={!panels.left} class:noright={!panels.right}>
+<div class="app" class:noleft={!panels.left} class:noright={!panels.right} class:dense={panels.dense}>
   <header class="bar">
     <button class="side" class:on={panels.left} onclick={() => toggle('left')} aria-pressed={panels.left}
       title={`${panels.left ? 'Ẩn' : 'Hiện'} thanh Block / Cấu trúc (Ctrl+B)`}>◧</button>
@@ -346,6 +347,8 @@
     <button onclick={saveAs}>Lưu thành…</button>
     <button class="primary" onclick={() => saveTo(b.target)} disabled={busy} title="Ctrl+S">Lưu</button>
     <button onclick={() => (dialog = 'api')} title="Cấu hình API">⚙</button>
+    <button class="side dense-btn" class:on={panels.dense} onclick={() => toggle('dense')} aria-pressed={panels.dense}
+      title="Dense: giảm padding trong các panel">Gọn</button>
     <button class="side" class:on={panels.right} onclick={() => toggle('right')} aria-pressed={panels.right}
       title={`${panels.right ? 'Ẩn' : 'Hiện'} thanh thuộc tính (Ctrl+Shift+B)`}>◨</button>
   </header>
@@ -548,6 +551,11 @@
   aside[hidden] { display: none; }
   .side { font-size: 15px; line-height: 1; padding: 3px 6px; color: var(--c-text-muted); }
   .side.on { color: var(--c-primary); }
+  .dense-btn { font-size: 13px; }
+  .dense-btn.on { background: var(--c-surface-2); border-color: var(--c-primary); }
+  /* dense: the side panels' spacing tokens shrink (same steps as the compact theme density) */
+  .dense > .left, .dense > .right { --s-1: 3px; --s-2: 5px; --s-3: 8px; --s-4: 12px; --s-5: 16px; --s-6: 24px; }
+  .dense > .bar { padding-block: var(--s-1); }
   .left { grid-area: left; border-right: 1px solid var(--c-border); background: var(--c-surface); display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
   .right { grid-area: right; border-left: 1px solid var(--c-border); background: var(--c-surface); min-height: 0; }
   .scroll { overflow: auto; height: 100%; }

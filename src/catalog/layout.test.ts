@@ -44,3 +44,19 @@ test('applyCardDefaults: first card of each tab opens, explicit open wins', () =
   assert.deepEqual(open(applyCardDefaults(body, resolveLayout({ cardsOpen: 'none' }))), { a1: false, a2: false, a3: true, b1: false, b2: false, b2x: false });
   assert.equal((body[0].children as Node[])[0].open, undefined, 'input not mutated');
 });
+
+test('applyCardDefaults: layout.dense makes Cards dense unless they say otherwise', () => {
+  const body = [section('a', [card('a1'), card('a2', { dense: false, children: [card('a2x')] })])] as Node[];
+  const dense = (nodes: Node[]): Record<string, unknown> => Object.fromEntries(nodes.flatMap((n) => [
+    ...(n.c === 'Card' ? [[n.id, n.dense]] : []), ...Object.entries(dense((n.children ?? []) as Node[])),
+  ]));
+  assert.deepEqual(dense(applyCardDefaults(body, resolveLayout())), { a1: undefined, a2: false, a2x: undefined });
+  assert.deepEqual(dense(applyCardDefaults(body, resolveLayout({ dense: true }))), { a1: true, a2: false, a2x: true });
+});
+
+test('validatePage: a tab Section cannot collapse; a nested or single-layout one can', () => {
+  const tab = validatePage({ title: 't', layout: {}, body: [section('a', [card('c1')]), { ...section('b', [card('c2')]), open: false }] });
+  assert.deepEqual(tab.ok ? [] : tab.errors, ['body[1].open: a tab Section cannot collapse — drop open, or use main: single | grid']);
+  assert.equal(validatePage({ title: 't', layout: {}, body: [section('a', [{ ...section('n', [card('c1')]), open: true }])] }).ok, true);
+  assert.equal(validatePage({ title: 't', layout: { main: 'single' }, body: [{ ...section('a', [card('c1')]), open: false }] }).ok, true);
+});

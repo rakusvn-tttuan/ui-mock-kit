@@ -1,14 +1,15 @@
 <script lang="ts">
   // <details> opens and closes without JS, so the card also works on static document pages.
   // info: ⓘ beside the summary (outside it, so opening the popover does not fold the card).
+  // dense: tighter padding (layout.dense sets it on every Card that does not say otherwise).
   import InfoTip from '../ui/InfoTip.svelte';
   import type { ContainerProps } from './types.ts';
 
-  let { id, title, sub, open = true, info, children }: ContainerProps<'Card'> = $props();
+  let { id, title, sub, open = true, dense = false, info, children }: ContainerProps<'Card'> = $props();
 </script>
 
 {#snippet card()}
-  <details {id} {open}>
+  <details {id} {open} class:dense>
     <summary class:has-info={!!info}>
       <h3>{title}</h3>
       {#if sub}<span class="sub">{sub}</span>{/if}
@@ -18,7 +19,7 @@
 {/snippet}
 
 {#if info}
-  <div class="with-info">{@render card()}<span class="tip"><InfoTip text={info} label={title} /></span></div>
+  <div class="with-info" class:dense>{@render card()}<span class="tip"><InfoTip text={info} label={title} /></span></div>
 {:else}
   {@render card()}
 {/if}
@@ -48,6 +49,11 @@
   summary.has-info { padding-right: calc(var(--s-5) + 2.2em); }
   .sub { font-size: var(--fs-sm); color: var(--c-text-muted); }
   .body { padding: var(--s-4) var(--s-5) var(--s-5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
-  @media (max-width: 520px) { summary, .body { padding-inline: var(--s-4); } }
+  .dense > summary { padding: var(--s-2) var(--s-3); }
+  .dense > summary.has-info { padding-right: calc(var(--s-3) + 2.2em); }
+  .dense h3 { font-size: var(--fs-md); }
+  .dense > .body { padding: var(--s-3); gap: var(--s-3); }
+  .with-info.dense > .tip { top: var(--s-2); right: var(--s-2); }
+  @media (max-width: 520px) { summary, .body { padding-inline: var(--s-4); } .dense > summary, .dense > .body { padding-inline: var(--s-3); } }
   @media (prefers-reduced-motion: reduce) { summary::before { transition: none; } }
 </style>
