@@ -10,7 +10,8 @@ import { componentInfo, type BlockInfo, type Sample } from './schema.ts';
 export type Target =
   | { kind: 'none' }
   | { kind: 'page'; id: string; version?: number }
-  | { kind: 'template'; id: string; version?: number }
+  /** project: kept in that project's store (PUT /api/projects/<p>/templates/<id>); absent = shared ("_") */
+  | { kind: 'template'; id: string; project?: string; version?: number }
   | { kind: 'lesson'; skill: string; slug: string; version?: number };
 
 export type Drag = { kind: 'new'; name: string } | { kind: 'move'; path: Path };
@@ -20,7 +21,7 @@ const DRAFT = 'mk-builder-draft';
 
 export function targetLabel(t: Target): string {
   if (t.kind === 'page') return `Trang ${t.id}${t.version ? ` · v${t.version}` : t.version === 0 ? ' · mới' : ''}`;
-  if (t.kind === 'template') return `Template ${t.id}`;
+  if (t.kind === 'template') return `Template ${t.project ? `${t.project}/` : ''}${t.id}${t.version ? ` · v${t.version}` : ''}`;
   if (t.kind === 'lesson') return `Bài ${t.skill}/${t.slug}`;
   return 'Bản nháp (chưa lưu)';
 }

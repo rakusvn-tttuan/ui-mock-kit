@@ -64,6 +64,35 @@
   let pages = $state<PageMeta[] | null>(null);
   let skills = $state<SkillMeta[] | null>(null);
   let skill = $state<{ id: string; version: number; manifest: SkillManifest; lessons: Record<string, Spec> } | null>(null);
+  /** Templates kept in the store ("_" = shared, else per project), next to the kit's templates/*.json (props). */
+  type StoredTemplate = { project: string; name: string; version: number; title?: string };
+  let stored = $state<StoredTemplate[] | null>(null);
+  let storedNote = $state('');
+  async function loadStored(): Promise<StoredTemplate[]> {
+    if (stored) return stored;
+    try { stored = await call<StoredTemplate[]>(api, 'GET', '/api/templates?store=1'); storedNote = ''; } catch (e) { stored = []; storedNote = `Không tải được template trong store: ${(e as Error).message}`; }
+    return stored;
+  }
+  const storedGroups = $derived(Object.entries((stored ?? []).reduce<Record<string, StoredTemplate[]>>((g, t) => { (g[t.project] ??= []).push(t); return g; }, {})));
+  const kitTemplates = $derived(Object.entries(templates).filter(([name]) => !(stored ?? []).some((t) => t.project === '_' && t.name === name)));
+  /** Open a stored template: to edit it (saved back where it lives) or as the start of a new page. */
+  async function openStored(t: { project: string; name: string; version?: number }, asNew: boolean) {
+    const r = await run(async () => t.project === '_'
+      ? { spec: await call<Spec>(api, 'GET', `/api/templates/${t.name}`), version: t.version }
+      : await call<{ spec: Spec; version?: number }>(api, 'GET', `/api/projects/${t.project}/templates/${t.name}`));
+    if (!r) return;
+    // a project template may omit "project": add it so the builder loads that project's components
+    const spec = t.project === '_' || typeof r.spec.project === 'string' ? r.spec : { ...r.spec, project: t.project };
+    open(spec, asNew ? { kind: 'none' } : { kind: 'template', id: t.name, ...(t.project === '_' ? {} : { project: t.project }), version: r.version });
+  }
+  /** Site / deep-link id of a template: "<project>.<name>" (project store), a shared store name, or a kit file. */
+  async function openTemplateRef(ref: string) {
+    const m = ref.match(/^([a-z][a-z0-9-]{0,31})\.(.+)$/);
+    if (m) return openStored({ project: m[1], name: m[2] }, false);
+    const shared = (await loadStored()).find((t) => t.project === '_' && t.name === ref);
+    if (shared) return openStored(shared, false);
+    if (templates[ref]) open(templates[ref], { kind: 'template', id: ref });
+  }
   let pasted = $state('');
   const slugOf = (id: string) => id.replace(/[^A-Za-z0-9_-]/g, '-');
 
@@ -71,6 +100,7 @@
     openTab = tab;
     failure = null;
     if (tab === 'page' && !pages) pages = (await run(() => call<PageMeta[]>(api, 'GET', '/api/pages'))) ?? null;
+    if (tab === 'template') await loadStored();
     if (tab === 'lesson' && !skills) skills = (await run(() => call<SkillMeta[]>(api, 'GET', '/api/skills'))) ?? null;
   }
   function confirmDiscard() { return !b.dirty || confirm('Trang đang sửa chưa lưu. Bỏ thay đổi và mở trang khác?'); }
@@ -111,7 +141,7 @@
     const raw = doc.getElementById('mk-spec')?.textContent;
     if (!raw) { failure = { message: 'File này không có spec nhúng (build bằng mock-kit bản cũ?): dùng tab JSON hoặc trang gốc.', errors: [] }; return; }
     const embedded = JSON.parse(raw) as { kind: string; id: string; version?: number; spec: Spec };
-    if (embedded.kind === 'templates') return open(embedded.spec, { kind: 'template', id: embedded.id });
+    if (embedded.kind === 'templates') return openTemplateRef(embedded.id);
     // The embedded spec has no hidden blocks: prefer the stored version it was built from (full spec).
     const id = embedded.id;
     const current = await call<{ version: number; spec: Spec }>(api, 'GET', `/api/pages/${id}`).catch(() => null);
@@ -216,7 +246,7 @@
       const [, kind, ref] = m;
       const name = decodeURIComponent(ref);
       if (kind === 'page') void openPage(name);
-      else if (kind === 'template' && templates[name]) open(templates[name], { kind: 'template', id: name });
+      else if (kind === 'template') void openTemplateRef(name);
       else if (kind === 'lesson') {
         const [sk, slug] = name.split('/');
         void pickSkill(sk).then(() => { const spec = skill?.lessons[slug]; if (spec) open(spec, { kind: 'lesson', skill: sk, slug, version: skill!.version }); });
@@ -230,6 +260,7 @@
   let saveId = $state('');
   let saveSkill = $state('');
   let saveSlug = $state('');
+  let saveProject = $state('');
 
   let pending: Target | null = null;
   /** force = overwrite the version the server reported in the conflict (the user saw it and chose to). */
@@ -247,9 +278,11 @@
         return { kind: 'page', id: target.id, version: res.page.version };
       }
       if (target.kind === 'template') {
-        // Shared template in the store (project "_"), version-checked like pages.
-        const res = await call<{ item: { version: number } }>(api, 'PUT', `/api/templates/${target.id}`, { spec, version: force ? forced : target.version, note: 'page builder' });
-        return { kind: 'template', id: target.id, version: res.item.version };
+        // In the store, version-checked like pages: the project's templates, or the shared ones (project "_").
+        const path = target.project ? `/api/projects/${target.project}/templates/${target.id}` : `/api/templates/${target.id}`;
+        const res = await call<{ item: { version: number } }>(api, 'PUT', path, { spec, version: force ? forced : target.version, note: 'page builder' });
+        stored = null; // the Open dialog lists it again with its new version
+        return { kind: 'template', id: target.id, ...(target.project ? { project: target.project } : {}), version: res.item.version };
       }
       const res = await call<{ skill: { version: number } }>(api, 'PUT', `/api/skills/${target.skill}/lessons/${target.slug}`, { spec, version: force ? forced : target.version });
       return { ...target, version: res.skill.version };
@@ -265,13 +298,15 @@
     saveId = t.kind === 'page' || t.kind === 'template' ? t.id : '';
     saveSkill = t.kind === 'lesson' ? t.skill : '';
     saveSlug = t.kind === 'lesson' ? t.slug : '';
+    saveProject = t.kind === 'template' ? t.project ?? '' : typeof b.spec.project === 'string' ? b.spec.project : '';
     failure = null;
     dialog = 'save';
   }
   function submitSave() {
     // A page saved under a new id must not exist yet (version 0): the API answers 409 and the user may overwrite.
     const target: Target = saveKind === 'lesson' ? { kind: 'lesson', skill: saveSkill.trim(), slug: slugOf(saveSlug.trim()) }
-      : saveKind === 'page' ? { kind: 'page', id: saveId.trim(), version: 0 } : { kind: 'template', id: saveId.trim() };
+      : saveKind === 'page' ? { kind: 'page', id: saveId.trim(), version: 0 }
+      : { kind: 'template', id: saveId.trim(), ...(saveProject.trim() ? { project: saveProject.trim() } : {}) };
     const same = JSON.stringify({ ...b.target, version: undefined }) === JSON.stringify({ ...target, version: undefined });
     void saveTo(same ? b.target : target);
   }
@@ -408,7 +443,8 @@
         </div>
         {#if openTab === 'template'}
           <ul class="pick">
-            {#each Object.entries(templates) as [name, spec] (name)}
+            <li class="track">Kit (templates/*.json)</li>
+            {#each kitTemplates as [name, spec] (name)}
               <li>
                 <span><b>{name}</b> — {spec.title}</span>
                 <span>
@@ -417,6 +453,19 @@
                 </span>
               </li>
             {/each}
+            {#each storedGroups as [project, list] (project)}
+              <li class="track">{project === '_' ? 'Chung (store)' : `Dự án ${project}`}</li>
+              {#each list as t (t.name)}
+                <li>
+                  <span><b>{t.name}</b>{t.title ? ` — ${t.title}` : ''} <span class="muted">v{t.version}</span></span>
+                  <span>
+                    <button onclick={() => openStored(t, true)}>Dùng làm trang mới</button>
+                    <button onclick={() => openStored(t, false)}>Sửa template</button>
+                  </span>
+                </li>
+              {/each}
+            {/each}
+            {#if storedNote}<li class="muted">{storedNote}</li>{/if}
           </ul>
         {:else if openTab === 'page'}
           {#if pages}
@@ -466,7 +515,7 @@
         <label>Loại
           <select bind:value={saveKind}>
             <option value="page">Trang (tasks — page store)</option>
-            <option value="template">Template (templates/&lt;tên&gt;.json)</option>
+            <option value="template">Template (store: chung hoặc của một dự án)</option>
             <option value="lesson">Bài học của skill</option>
           </select>
         </label>
@@ -475,6 +524,9 @@
           <label>Bài (id trong manifest, vd 1.2) <input bind:value={saveSlug} placeholder="1-2" /></label>
         {:else}
           <label>{saveKind === 'page' ? 'Page id' : 'Tên template'} <input bind:value={saveId} placeholder={saveKind === 'page' ? 'TASK-123' : 'my-report'} /></label>
+          {#if saveKind === 'template'}
+            <label>Dự án <input bind:value={saveProject} placeholder="trống = template chung" /></label>
+          {/if}
         {/if}
         <div class="row">
           <button onclick={() => (dialog = null)}>Huỷ</button>

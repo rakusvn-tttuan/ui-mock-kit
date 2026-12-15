@@ -1,5 +1,6 @@
 // Build-time loader: task pages come from the page store (tasks/*.json, SQLite or Postgres — see db/index.ts),
-// templates from templates/*.json. Every spec is validated against the catalog and its mock data resolved.
+// templates from templates/*.json plus the ones kept in the store: shared ("_", same name replaces the kit file, as
+// get_template does) and per project (id "<project>.<name>"). Every spec is validated against the catalog and its mock data resolved.
 // An invalid spec fails the build with the same short errors the MCP server returns.
 import {
   applyCardDefaults, contextFromItems, publishedBody, resolveLayout, skinOf, tabsOf, themeCss, tocOf, usesInteractive, validatePage,
@@ -51,7 +52,12 @@ export const only = (): string | undefined => process.env.MOCKKIT_ONLY || undefi
  *  nothing, while the home page still reads every spec for its cards (mcp/pages.ts buildHome). */
 export const homeOnly = (): boolean => process.env.MOCKKIT_HOME === '1';
 
-type Loaded = { entries: [string, unknown, number?][]; defaults?: LayoutInput; contexts: Map<string, ProjectContext> };
+/** [id, spec, store version?, from the store?] — a stored template that no longer validates is skipped, not fatal. */
+type Entry = [string, unknown, number?, boolean?];
+type Loaded = { entries: Entry[]; defaults?: LayoutInput; contexts: Map<string, ProjectContext> };
+
+/** Id of a stored template on the site and in builder links: the name for shared ones, "<project>.<name>" otherwise. */
+export const templateId = (project: string, name: string) => (project === '_' ? name : `${project}.${name}`);
 
 /** Components + theme of every project the specs declare (`"project"`), from the page store. */
 async function contextsOf(store: Awaited<ReturnType<typeof openStore>>, specs: unknown[]): Promise<Map<string, ProjectContext>> {
@@ -69,23 +75,34 @@ async function contextsOf(store: Awaited<ReturnType<typeof openStore>>, specs: u
 }
 
 async function entriesOf(kind: Kind): Promise<Loaded> {
-  const files = (): [string, unknown, number?][] => Object.entries(specs[kind]).map(([file, spec]) => [file.split('/').pop()!.replace(/\.json$/, ''), spec]);
+  const files = (): Entry[] => Object.entries(specs[kind]).map(([file, spec]) => [file.split('/').pop()!.replace(/\.json$/, ''), spec]);
   // Templates are kit files; tasks live in the store. Project components / themes always come from the store.
   const config = storeConfig();
   const store = await openStore(config);
   try {
     if (kind !== 'tasks') {
-      const entries = files();
+      const byId = new Map(files().map((e) => [e[0], e] as const));
+      for (const m of await store.listItems({ kind: 'template' }).catch(() => [])) {
+        if (m.project === '_' && config.driver === 'file') continue; // the file driver keeps "_" in templates/: already there
+        const item = await store.getItem(m.project, 'template', m.name);
+        if (!item) continue;
+        const doc = item.doc as { project?: unknown };
+        // a project template may omit "project": it still renders with that project's components / theme
+        const spec = m.project === '_' || typeof doc.project === 'string' ? item.doc : { project: m.project, ...item.doc };
+        const id = templateId(m.project, m.name);
+        byId.set(id, [id, spec, item.version, true]);
+      }
+      const entries = [...byId.values()];
       return { entries, contexts: await contextsOf(store, entries.map((e) => e[1])) };
     }
     const defaults = (await store.settings()).layout as LayoutInput | undefined;
     // The file driver keeps using the glob, so the dev server reloads on edits.
-    let entries: [string, unknown, number?][];
+    let entries: Entry[];
     if (config.driver === 'file') entries = files();
     else {
       const list = (await store.list()).filter((m) => !only() || m.id === only());
       const pages = await Promise.all(list.map((m) => store.get(m.id)));
-      entries = pages.flatMap((p) => (p ? [[p.id, p.spec, p.version] as [string, unknown, number]] : []));
+      entries = pages.flatMap((p) => (p ? [[p.id, p.spec, p.version] as Entry] : []));
     }
     const wanted = entries.filter(([id]) => !only() || (kind === 'tasks' && id === only()));
     return { entries, defaults, contexts: await contextsOf(store, wanted.map((e) => e[1])) };
@@ -98,10 +115,14 @@ export async function loadPages(kind: Kind): Promise<Task[]> {
   const { entries, defaults, contexts } = await entriesOf(kind);
   return entries
     .filter(([id]) => !only() || (kind === 'tasks' && id === only()))
-    .map(([id, spec, version]) => {
+    .flatMap(([id, spec, version, stored]) => {
       const project = (spec as { project?: string }).project;
       const context = (project && contexts.get(project)) || {};
       const result = validatePage(spec, context);
+      if (!result.ok && stored && kind === 'templates') {
+        console.warn(`[mock-kit] stored template ${id} skipped (no longer valid):\n  ${result.errors.join('\n  ')}`);
+        return [];
+      }
       if (!result.ok) throw new Error(`${kind}/${id}.json invalid:\n  ${result.errors.join('\n  ')}`);
       const data = resolvePageData(`${kind}/${id}`, result.page.data);
       const isApp = Object.keys(data).length > 0;
