@@ -29,6 +29,18 @@
   const { samples, templates, mocks } = $state.snapshot(props) as typeof props;
   const b = new Builder(blockInfo(), samples);
   let left = $state<'blocks' | 'outline'>('blocks');
+  // Panel view (kept per browser): dense = tighter spacing inside the side panels; showLeft / showRight = panel open.
+  const VIEW = 'mk-builder:view';
+  type View = { dense: boolean; showLeft: boolean; showRight: boolean };
+  const loadView = (): View => {
+    const base: View = { dense: false, showLeft: true, showRight: true };
+    try { return { ...base, ...JSON.parse(localStorage.getItem(VIEW) ?? '{}') }; } catch { return base; }
+  };
+  let view = $state<View>(typeof localStorage === 'undefined' ? { dense: false, showLeft: true, showRight: true } : loadView());
+  function setView(patch: Partial<View>) {
+    view = { ...view, ...patch };
+    try { localStorage.setItem(VIEW, JSON.stringify(view)); } catch { /* private mode */ }
+  }
   let api = $state<ApiConfig>(loadApi());
   let dialog = $state<'open' | 'save' | 'api' | 'builds' | null>(null);
   let openTab = $state<'template' | 'page' | 'lesson' | 'html' | 'json'>('template');
@@ -300,14 +312,17 @@
     else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); b.redo(); }
     else if (mod && e.key.toLowerCase() === 'd' && b.selected) { e.preventDefault(); b.duplicateAt(b.selected); }
     else if ((e.key === 'Delete' || e.key === 'Backspace') && b.selected) { e.preventDefault(); b.removeAt(b.selected); }
+    else if (mod && e.key === '[') { e.preventDefault(); setView({ showLeft: !view.showLeft }); }
+    else if (mod && e.key === ']') { e.preventDefault(); setView({ showRight: !view.showRight }); }
     else if (e.key === 'Escape') { if (dialog) dialog = null; else b.select(null); }
   }
 </script>
 
 <svelte:window {onkeydown} />
 
-<div class="app">
+<div class="app" class:dense={view.dense} class:no-left={!view.showLeft} class:no-right={!view.showRight}>
   <header class="bar">
+    <button class="panel-btn" class:on={view.showLeft} onclick={() => setView({ showLeft: !view.showLeft })} aria-pressed={view.showLeft} title="Ẩn / hiện panel Block · Cấu trúc (Ctrl+[)" aria-label="Panel trái">◧</button>
     <strong class="brand">mock-kit · Page builder</strong>
     <span class="target" class:dirty={b.dirty} title="Phiên bản đang mở trong builder">{targetLabel(b.target)}{b.dirty ? ' • chưa lưu' : ''}</span>
     <span class="grow"></span>
@@ -335,6 +350,9 @@
     <button onclick={saveAs}>Lưu thành…</button>
     <button class="primary" onclick={() => saveTo(b.target)} disabled={busy} title="Ctrl+S">Lưu</button>
     <button onclick={() => (dialog = 'api')} title="Cấu hình API">⚙</button>
+    <span class="sep"></span>
+    <button class="panel-btn" class:on={view.dense} onclick={() => setView({ dense: !view.dense })} aria-pressed={view.dense} title="Dense: giảm padding trong các panel">Gọn</button>
+    <button class="panel-btn" class:on={view.showRight} onclick={() => setView({ showRight: !view.showRight })} aria-pressed={view.showRight} title="Ẩn / hiện panel thuộc tính (Ctrl+])" aria-label="Panel phải">◨</button>
   </header>
 
   {#if remote}
@@ -517,7 +535,8 @@
 
 <style>
   .app {
-    height: 100vh; display: grid; grid-template-columns: 270px minmax(0, 1fr) 360px; grid-template-rows: auto auto minmax(0, 1fr);
+    --lw: 270px; --rw: 360px;
+    height: 100vh; display: grid; grid-template-columns: var(--lw) minmax(0, 1fr) var(--rw); grid-template-rows: auto auto minmax(0, 1fr);
     grid-template-areas: 'bar bar bar' 'remote remote remote' 'left center right'; background: var(--c-bg); color: var(--c-text);
   }
   .bar {
@@ -585,5 +604,13 @@
   .failure { padding: var(--s-3); border-radius: var(--radius-sm); background: var(--c-danger-bg); color: var(--c-danger); font-size: var(--fs-sm); display: grid; gap: var(--s-2); }
   .failure ul { margin: 0; padding-left: var(--s-4); }
   .failure button { justify-self: start; }
-  @media (max-width: 1100px) { .app { grid-template-columns: 220px minmax(0, 1fr) 300px; } }
+  @media (max-width: 1100px) { .app { --lw: 220px; --rw: 300px; } }
+  /* collapsed panels: the column goes to 0 and the canvas takes the room */
+  .app.no-left { --lw: 0px; }
+  .app.no-right { --rw: 0px; }
+  .no-left > .left, .no-right > .right { display: none; }
+  /* dense: the side panels' spacing tokens shrink (same steps as the compact theme density); the canvas keeps its own */
+  .dense > .left, .dense > .right { --s-1: 3px; --s-2: 5px; --s-3: 8px; --s-4: 12px; --s-5: 16px; --s-6: 24px; }
+  .dense > .bar { padding-block: var(--s-1); }
+  .panel-btn.on { background: var(--c-surface-2); border-color: var(--c-primary); color: var(--c-primary); }
 </style>
