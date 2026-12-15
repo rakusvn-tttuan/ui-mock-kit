@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { createSqlStore } from '../db/index.ts';
 import { openSqlite } from '../db/sqlite.ts';
 import {
-  exportProject, getComponentDef, getTemplate, importProject, listProjects, listTemplates, projectCatalog, saveComponent, saveTemplate, saveTheme,
+  exportProject, getComponentDef, getTemplate, importProject, listProjects, listStoreTemplates, listTemplates, projectCatalog, saveComponent, saveTemplate, saveTheme,
 } from './projects.ts';
 import { patchPage, savePage } from './pages.ts';
 import { createPagesApi } from './http.ts';
@@ -123,6 +123,21 @@ test('pages use the project: components expanded on validation, spec stored as w
   const t = await saveTheme(store, 'cq', noGame, { expectVersion: 1 });
   assert.ok(!t.ok && /"game" is used by page CQ-1/.test(t.errors[0]), t.ok ? '' : t.errors.join('\n'));
   assert.deepEqual((await listProjects(store)).find((s) => s.project === 'cq'), { project: 'cq', templates: 4, components: 7, theme: true, pages: 1 });
+});
+
+test('listStoreTemplates: every stored template of every project, shared ones as "_", with title; HTTP ?store=1', async () => {
+  const s = createSqlStore(openSqlite(':memory:'));
+  await s.migrate();
+  assert.ok((await saveTemplate(s, '_', 'weekly', { title: 'Báo cáo tuần', body: [{ c: 'Prose', text: 'x' }] })).ok);
+  assert.ok((await saveTemplate(s, 'zz', 'board', { title: 'Bảng', summary: 'tóm tắt', project: 'zz', body: [{ c: 'Prose', text: 'y' }] })).ok);
+  assert.ok((await saveTemplate(s, 'aa', 'note', { title: 'Ghi chú', body: [{ c: 'Prose', text: 'z' }] })).ok);
+  const list = await listStoreTemplates(s);
+  assert.deepEqual(list.map((t) => [t.project, t.name, t.version, t.title]), [['_', 'weekly', 1, 'Báo cáo tuần'], ['aa', 'note', 1, 'Ghi chú'], ['zz', 'board', 1, 'Bảng']]);
+  assert.equal(list[2].summary, 'tóm tắt');
+  const api = createPagesApi(s, { token: 't' });
+  const r = await api(new Request('http://x/api/templates?store=1', { headers: { authorization: 'Bearer t' } }));
+  assert.deepEqual((await r.json()).map((t: { project: string; name: string }) => `${t.project}/${t.name}`), ['_/weekly', 'aa/note', 'zz/board']);
+  await s.close();
 });
 
 test('HTTP: /api/projects routes, catalog with project, template PUT note', async () => {

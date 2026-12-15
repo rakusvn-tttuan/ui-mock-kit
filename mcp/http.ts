@@ -23,6 +23,7 @@
 //   PUT    /api/pages/:id/assets/:file  <bytes> upload a png/jpg/gif/webp/svg (≤ 16 MiB) → { file, size }
 //   POST   /api/deploy                          trigger the production build (Vercel deploy hook) → { job }
 //   GET    /api/templates[?project=p]           [names];  GET /api/templates/:name[?project=p] → starter spec
+//   GET    /api/templates?store=1               [{ project, name, version, updatedAt, title?, summary? }] every stored template ("_" = shared)
 //          (project template first, then shared; header x-mockkit-version when stored, for PUT)
 //   PUT    /api/templates/:name  {spec, version?}  save a shared template (project "_": store, validated; page builder)
 //          existing: version required (428 without, 409 if stale)
@@ -63,7 +64,7 @@ import { saveLesson, saveSkill, type SkillSaveResult } from './skills.ts';
 import { buildAndRecord, buildHome, buildPages, layoutSettings, patchPage, restoreBuild, revertPage, savePage, setDefaultLayout, type BuildResult, type SaveResult } from './pages.ts';
 import { ROOT } from './repo.ts';
 import {
-  exportProject, getComponentDef, getTemplate, importProject, listProjects, listTemplates, projectCatalog,
+  exportProject, getComponentDef, getTemplate, importProject, listProjects, listStoreTemplates, listTemplates, projectCatalog,
   saveComponent, saveTemplate, saveTheme, THEME_NAME, type ItemResult,
 } from './projects.ts';
 
@@ -301,6 +302,7 @@ export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
       }
       if (resource === 'templates' && method === 'GET') {
         const project = query.get('project') ?? undefined;
+        if (!id && query.get('store') === '1') return json(await listStoreTemplates(store));
         if (!id) return json((await listTemplates(store, project)).map((t) => t.name));
         if (!ID.test(id)) return error(400, 'invalid template name');
         const hit = await getTemplate(store, id, project);

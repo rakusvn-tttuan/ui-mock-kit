@@ -53,7 +53,7 @@ const skillItems: Item[] = (await loadSkills(base)).map((s) => {
 });
 
 const tabs = [
-  { id: 'template', label: 'Template', unit: 'template', note: 'Spec khung để bắt đầu trang mới (MCP get_template)', create: true, group: true, items: await pageItems('templates') },
+  { id: 'template', label: 'Template', unit: 'template', note: 'Spec khung để bắt đầu trang mới: của kit, template chung và template theo dự án trong store (MCP get_template)', create: true, group: true, items: await pageItems('templates') },
   { id: 'task', label: 'Task', unit: 'task', note: 'Trang mock / tài liệu của từng task (page store: file / SQLite / Postgres)', create: true, group: true, items: await pageItems('tasks') },
   {
     id: 'skill',
@@ -324,6 +324,8 @@ const builtAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh
           const ops = project ? [{ op: had ? 'replace' : 'add', path: '/project', value: project }] : [{ op: 'remove', path: '/project' }];
           return (await call('PATCH', '/api/pages/' + id, { ops, version: data.version, note: 'trang chủ: đổi dự án' })).data.page.version;
         }
+        // "<project>.<name>" = kept in that project's store: its project is where it lives, not a field to edit here
+        if (c.dataset.id.includes('.')) throw new Error('Template ' + c.dataset.id + ' nằm trong dự án ' + c.dataset.id.split('.')[0] + ': chuyển dự án bằng import_project / save_template (MCP).');
         const { data: spec, version } = await call('GET', '/api/templates/' + id);
         if ((spec.project ?? '') === project) return null;
         const next = { ...spec };

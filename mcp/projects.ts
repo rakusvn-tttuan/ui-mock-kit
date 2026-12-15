@@ -86,6 +86,22 @@ export async function getTemplate(store: PageStore, name: string, project?: stri
   return text === null ? null : { name, source: 'kit', spec: JSON.parse(text) as PageDoc };
 }
 
+export type StoreTemplate = { project: string; name: string; version: number; updatedAt: string; title?: string; summary?: string };
+
+/** Every template kept in the store, of every project ("_" = shared), with its title — what the home gallery and the
+ *  page builder list next to the kit's templates/*.json. The file driver keeps "_" in templates/ (the kit): left out. */
+export async function listStoreTemplates(store: PageStore): Promise<StoreTemplate[]> {
+  const metas = (await store.listItems({ kind: 'template' })).filter((m) => !(store.driver === 'file' && m.project === SHARED_PROJECT));
+  const out = await Promise.all(metas.map(async (m) => {
+    const doc = (await store.getItem(m.project, 'template', m.name))?.doc as { title?: unknown; summary?: unknown } | undefined;
+    return {
+      project: m.project, name: m.name, version: m.version, updatedAt: m.updatedAt,
+      ...(typeof doc?.title === 'string' ? { title: doc.title } : {}), ...(typeof doc?.summary === 'string' ? { summary: doc.summary } : {}),
+    };
+  }));
+  return out.sort((a, b) => a.project.localeCompare(b.project) || a.name.localeCompare(b.name));
+}
+
 /** Template names visible to a project: its own, then shared / kit ones (deduplicated, first wins). */
 export async function listTemplates(store: PageStore, project?: string): Promise<{ name: string; source: TemplateHit['source']; version?: number }[]> {
   const out = new Map<string, { name: string; source: TemplateHit['source']; version?: number }>();

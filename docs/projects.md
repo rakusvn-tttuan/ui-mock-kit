@@ -107,6 +107,16 @@ Trang có `"project"`: builder tải bundle của dự án qua API, component hi
 chọn, sửa thuộc tính ở bảng bên phải, canvas vẽ phần đã mở rộng. Template chung lưu vào store (không ghi file trong
 container nữa); lần đầu ghi đè template đã có, builder hỏi xác nhận version.
 
+Template trong store hiện ở cả hai nơi, cạnh template của kit (`templates/*.json`):
+
+- **Trang chủ, tab Template**: template chung (`_`, trùng tên thì thay file của kit, như `get_template`) và template của
+  từng dự án với id `<dự án>.<tên>` (trang xem trước `/templates/hub.dashboard/`); bật "Gom nhóm theo dự án" để tách
+  nhóm. Container build lại trang chủ khi store đổi. Template trong store không còn hợp lệ (catalog / component đổi)
+  bị bỏ qua kèm cảnh báo khi build, không làm hỏng cả site. Đổi dự án ở trang chủ chỉ áp cho template chung.
+- **Builder, Mở → Template**: nhóm *Kit*, *Chung (store)*, *Dự án <p>* (lấy lúc mở qua `GET /api/templates?store=1`).
+  "Sửa template" lưu về đúng chỗ: `PUT /api/projects/<p>/templates/<tên>` hoặc `PUT /api/templates/<tên>` (chung), có
+  version. Hộp Lưu thành… có ô **Dự án** (trống = template chung). Link `/builder/#open=template:hub.dashboard` mở thẳng.
+
 ## Catalog gốc dùng được trong component
 
 - `info` trên `Section` / `Card`: nút ⓘ mở popup hướng dẫn dài (popover gốc của trình duyệt, chạy không cần JS).
