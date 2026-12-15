@@ -34,7 +34,8 @@ export type TocEntry = { href: string; tag: string; label: string; group: number
 export type Validation = { ok: true; page: PageSpec } | { ok: false; errors: string[] };
 
 /** What a page of a project may use besides the catalog: its components and theme (see mcp/projects.ts). */
-export type ProjectContext = { components?: Components; theme?: Theme };
+/** anySource: every source a block names counts as declared (a component example has no page, hence no data). */
+export type ProjectContext = { components?: Components; theme?: Theme; anySource?: boolean };
 
 /** A project's stored items (component definitions, theme) → its context; invalid items are skipped. */
 export function contextFromItems(items: { kind: string; doc: unknown }[]): ProjectContext {
@@ -55,7 +56,7 @@ export function contextFromItems(items: { kind: string; doc: unknown }[]): Proje
 /** Nested component instances deeper than this are a definition loop. */
 const MAX_DEPTH = 8;
 
-type Ctx = { sources: Set<string>; errors: string[]; components: Components; project?: string; skins?: Set<string> };
+type Ctx = { sources: Set<string>; errors: string[]; components: Components; project?: string; skins?: Set<string>; anySource?: boolean };
 
 /**
  * Validates a page; with a project context, component instances (`{c: "cq.Decision", …}`) are checked against
@@ -73,7 +74,7 @@ export function validatePage(input: unknown, context: ProjectContext = {}): Vali
   if (meta.data.skin && !skins?.has(meta.data.skin)) {
     errors.push(`skin: unknown skin "${meta.data.skin}"${skins ? ` (project "${project}" has: ${[...skins].join(', ')})` : project ? ` (project "${project}" has no theme)` : ' (set "project" to use a project theme)'}`);
   }
-  const ctx: Ctx = { sources, errors, components: context.components ?? {}, project, skins };
+  const ctx: Ctx = { sources, errors, components: context.components ?? {}, project, skins, anySource: context.anySource };
   const body = meta.data.body.flatMap((n, i) => validateNode(n, `body[${i}]`, ctx, 0));
   if (meta.data.layout && !errors.length) errors.push(...layoutErrors(meta.data.layout, body));
 
@@ -122,7 +123,7 @@ function validateNode(node: unknown, path: string, ctx: Ctx, depth: number): Nod
 
   errors.push(...(crossChecks[c as BlockName]?.(parsed.data) ?? []).map((e) => `${path}.${e}`));
   for (const ref of sourceRefs(parsed.data)) {
-    if (!sources.has(ref)) errors.push(`${path}: unknown source "${ref}" (declare it in data)`);
+    if (!ctx.anySource && !sources.has(ref)) errors.push(`${path}: unknown source "${ref}" (declare it in data)`);
   }
   if (Array.isArray(props.children)) {
     const children = props.children.flatMap((n, i) => validateNode(n, `${path}.children[${i}]`, ctx, depth));

@@ -81,6 +81,22 @@ test('save_component: prefix, example validated, version lock (428 / 409)', asyn
   assert.ok(r.ok && r.expanded!.length === 2);
 });
 
+test('data-bound component: its example may name any source; a page using it must still declare the source', async () => {
+  const def = {
+    name: 'dq.Browse', doc: 'table + detail of one source',
+    props: { source: { type: 'string' }, cols: { type: 'array', items: { type: 'object', props: { key: { type: 'string' }, label: { type: 'string' } } } } },
+    body: [{ c: 'FilterBar', source: '{{source}}' }, { c: 'DataTable', source: '{{source}}', cols: '{{cols}}' }],
+    example: { source: 'tasks', cols: [{ key: 'title', label: 'Title' }] },
+  };
+  const saved = await saveComponent(store, 'dq', def);
+  assert.ok(saved.ok, saved.ok ? '' : saved.errors.join('\n'));
+  const use = { c: 'dq.Browse', source: 'tasks', cols: [{ key: 'title', label: 'Title' }] };
+  const bad = await saveTemplate(store, 'dq', 'board', { title: 'b', project: 'dq', body: [use] });
+  assert.ok(!bad.ok && bad.errors.some((e) => e.includes('unknown source "tasks"')), JSON.stringify(bad));
+  const ok = await saveTemplate(store, 'dq', 'board', { title: 'b', project: 'dq', data: { tasks: [] }, body: [use] });
+  assert.ok(ok.ok, ok.ok ? '' : ok.errors.join('\n'));
+});
+
 test('templates: project first, then shared, then the kit; validated with the project context', async () => {
   assert.equal((await getTemplate(store, 'flow', 'cq'))!.source, 'project');
   assert.equal((await getTemplate(store, 'bug-report', 'cq'))!.source, 'kit');
