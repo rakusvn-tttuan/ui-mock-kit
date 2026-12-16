@@ -165,6 +165,18 @@ const crossChecks: Partial<Record<BlockName, (props: any) => string[]>> = {
   },
   DataChart: (p: PropsOf<'DataChart'>) => (p.kind === 'scatter' ? []
     : (['xLabel', 'size', 'label', 'color', 'median'] as const).filter((k) => p[k] !== undefined).map((k) => `${k}: only for kind "scatter"`)),
+  // Without a source every id must be in the block; with one, rows may bring the missing nodes.
+  Flow: (p: PropsOf<'Flow'>) => {
+    const nodes = p.nodes ?? [];
+    const ids = new Set(nodes.map((n) => n.id));
+    const dup = nodes.flatMap((n, i) => (nodes.findIndex((m) => m.id === n.id) < i ? [`nodes[${i}].id: duplicate "${n.id}"`] : []));
+    if (p.source) return dup;
+    return [
+      ...dup,
+      ...nodes.flatMap((n, i) => (n.parent && !ids.has(n.parent) ? [`nodes[${i}].parent: unknown node "${n.parent}"`] : [])),
+      ...(p.edges ?? []).flatMap((e, i) => [e.from, e.to].filter((id) => !ids.has(id)).map((id) => `edges[${i}]: unknown node "${id}"`)),
+    ];
+  },
   Matrix: (p: PropsOf<'Matrix'>) =>
     p.cells.flatMap(([r, c], i) => (p.rows.includes(r) && p.cols.includes(c) ? [] : [`cells[${i}]: "${r} → ${c}" not in rows/cols`])),
   Quiz: (p: PropsOf<'Quiz'>) =>

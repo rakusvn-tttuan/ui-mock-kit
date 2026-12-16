@@ -388,6 +388,37 @@ export const blocks = {
       wrap: z.boolean().optional().describe('resizable: long text wraps instead of being cut'),
     }),
   },
+  Flow: {
+    interactive: true,
+    doc: 'Animated node / edge diagram (agents connected to a hub, architecture): nodes laid out automatically in layers '
+      + '(layout lr | tb) unless they give x/y (top-left, relative to their group); parent = group node drawn around its '
+      + 'children; status colours (online pulses green, idle amber, offline grey, warn / error); animated edges move from → to, '
+      + 'an edge whose activity grows pulses once. source = rows {type: node | edge, ...same fields} merged over the static '
+      + 'nodes / edges by id; refresh = seconds between re-reads of that (persisted) source. Click a node for its fields; '
+      + 'pan, ctrl+wheel zoom, drag nodes (interactive, default true)',
+    props: z.object({
+      title: z.string().optional(),
+      height: z.number().int().min(160).max(2000).optional().describe('px, default 420'),
+      nodes: z.array(z.object({
+        id: z.string(), label: z.string(), sub: z.string().optional(),
+        kind: z.enum(['agent', 'hub', 'store', 'service', 'client', 'group']).optional(),
+        parent: z.string().optional().describe('id of the group node it is drawn inside'),
+        status: z.enum(['online', 'idle', 'offline', 'ok', 'warn', 'error']).optional(),
+        x: z.number().optional(), y: z.number().optional(),
+      })).optional(),
+      edges: z.array(z.object({
+        id: z.string().optional(), from: z.string(), to: z.string(), label: z.string().optional(),
+        animated: z.boolean().optional(), status: z.enum(['online', 'idle', 'offline', 'ok', 'warn', 'error']).optional(),
+        activity: z.number().optional().describe('counter; growth between two reads pulses the edge'),
+      })).optional(),
+      source: z.string().optional().describe('rows {type: node | edge, ...}; merged over nodes / edges by id'),
+      refresh: z.number().min(0).max(3600).optional().describe('seconds between re-reads of source (persisted); 0 / absent = never'),
+      layout: z.enum(['lr', 'tb']).optional().describe('automatic layout direction, default lr'),
+      legend: z.boolean().optional().describe('status legend, default true'),
+      interactive: z.boolean().optional().describe('pan / zoom / drag nodes, default true'),
+      caption: z.string().optional(),
+    }),
+  },
   DetailPanel: {
     doc: 'Shows fields of the selected row of a source',
     props: z.object({ source: z.string(), title: z.string().optional(), fields: z.array(col).min(1) }),

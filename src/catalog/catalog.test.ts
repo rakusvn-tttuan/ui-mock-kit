@@ -204,6 +204,22 @@ test('catalog: DataChart needs a declared source and a known kind', () => {
   assert.ok(bad.errors.some((e) => /kind/.test(e)));
 });
 
+test('catalog: Flow — static ids checked without a source, rows may bring nodes with one; interactive', () => {
+  const flow = (p: Record<string, unknown>, data: Record<string, unknown> = { live: [] }) => validatePage(page([{ c: 'Flow', ...p }], data));
+  const nodes = [{ id: 'g', label: 'Máy 1', kind: 'group' }, { id: 'a', label: 'A', kind: 'agent', parent: 'g', status: 'online' }, { id: 'hub', label: 'Hub', kind: 'hub' }];
+  const ok = flow({ title: 'Agents', height: 360, nodes, edges: [{ from: 'a', to: 'hub', animated: true, activity: 3 }], layout: 'tb', legend: false, interactive: false });
+  assert.ok(ok.ok && usesInteractive(ok.page.body), JSON.stringify(ok));
+  assert.ok(flow({}).ok, 'everything optional (the builder drops an empty Flow)');
+  const bad = flow({ nodes: [...nodes, { id: 'a', label: 'dup' }, { id: 'b', label: 'B', parent: 'zz' }], edges: [{ from: 'a', to: 'nope' }], layout: 'rl', refresh: -1 });
+  assert.ok(!bad.ok && bad.errors.some((e) => e.includes('layout')) && bad.errors.some((e) => e.includes('refresh')), JSON.stringify(bad));
+  const cross = flow({ nodes: [...nodes, { id: 'a', label: 'dup' }, { id: 'b', label: 'B', parent: 'zz' }], edges: [{ from: 'a', to: 'nope' }] });
+  assert.ok(!cross.ok, JSON.stringify(cross));
+  assert.deepEqual(cross.errors, ['body[0].nodes[3].id: duplicate "a"', 'body[0].nodes[4].parent: unknown node "zz"', 'body[0].edges[0]: unknown node "nope"']);
+  assert.ok(flow({ source: 'live', refresh: 10, nodes, edges: [{ from: 'a', to: 'agent:x' }] }).ok, 'with a source, edges may point at nodes from rows');
+  assert.ok(!flow({ source: 'nope' }).ok, 'the source must be declared');
+  assert.match(signature('Flow'), /^Flow\{title\?, height\?:number, nodes\?:\{id, label, sub\?, kind\?:agent\|hub\|store\|service\|client\|group, parent\?, status\?:online\|idle\|offline\|ok\|warn\|error, x\?:number, y\?:number\}\[\]/);
+});
+
 test('catalog: DataChart scatter props, refused on the other kinds; DataTable resizable / wrap', () => {
   const page = (body: unknown[]) => ({ title: 't', data: { usage: [] }, body });
   const sc = { c: 'DataChart', source: 'usage', kind: 'scatter', x: 'tokens', series: [{ field: 'eff', label: 'Hiệu quả' }] };

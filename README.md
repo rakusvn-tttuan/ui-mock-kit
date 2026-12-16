@@ -361,6 +361,30 @@ Sắp xếp chạy trên các dòng đã lọc (FilterBar), chọn dòng vẫn m
   "series": [{ "field": "eff", "label": "Hiệu quả (%)" }], "unit": "pct", "size": "sessions", "label": "agent", "color": "client", "median": true }
 ```
 
+`Flow` vẽ sơ đồ nút / cạnh có chuyển động (giống React Flow / Svelte Flow, viết bằng SVG thuần): trạng thái agent nối với hub theo thời gian thực, hoặc sơ đồ kiến trúc tĩnh.
+
+| Prop | Mặc định | Tác dụng |
+|---|---|---|
+| `nodes` | – | `{ id, label, sub?, kind?: agent\|hub\|store\|service\|client\|group, parent?, status?: online\|idle\|offline\|ok\|warn\|error, x?, y? }`. `parent` = id của nút nhóm, nút được vẽ bên trong và nhóm tự co giãn quanh các nút con. `x` / `y` = góc trên trái (px, tương đối với nhóm); không có thì tự xếp |
+| `edges` | – | `{ id?, from, to, label?, animated?, status?, activity? }`. `animated`: nét đứt chạy theo chiều from → to; `activity` là bộ đếm, tăng giữa hai lần đọc thì cạnh loé lên một lần (một chấm chạy dọc cạnh) |
+| `source` | – | source của trang, mỗi dòng `{ "type": "node" \| "edge", ...cùng các field }`, gộp lên trên `nodes` / `edges` tĩnh theo id (cạnh: `id` hoặc `from->to`); field khác của dòng hiện trong bảng chi tiết khi bấm nút |
+| `refresh` | – | số giây giữa hai lần đọc lại `source` (source phải nằm trong `persist`): trạng thái đổi mà không cần tải lại trang. Page state đọc `GET /api/rows?task=…&source=…` (memory-hub trả dòng sống), một timer cho mỗi source, dừng khi tab bị ẩn |
+| `layout` | `lr` | hướng tự xếp: `lr` trái → phải, `tb` trên → dưới (xếp theo tầng, giảm cạnh cắt nhau) |
+| `height` | `420` | chiều cao khung (px); sơ đồ tự vừa khung |
+| `legend` | `true` | chú giải: số nút theo trạng thái, cạnh "đang truyền" |
+| `interactive` | `true` | kéo nền để di chuyển, Ctrl/⌘ + cuộn (hoặc chụm hai ngón, hoặc nút + − ⤢) để phóng to, kéo nút để dời (↺ xếp lại); bấm / Enter trên nút luôn mở bảng chi tiết, ←↑→↓ dời nút đang focus |
+
+Màu theo token (sáng / tối): online / ok xanh (online có vòng sáng nhấp nháy), idle / warn vàng cam, offline xám (nét đứt, mờ), error đỏ. `prefers-reduced-motion` tắt mọi chuyển động. Trang có `Flow` luôn hydrate; SVG đã đầy đủ ngay trong HTML tĩnh.
+
+```json
+{ "data": { "live": [] }, "persist": ["live"],
+  "body": [{ "c": "Flow", "title": "Agent kết nối hub", "source": "live", "refresh": 10,
+    "nodes": [{ "id": "hub", "label": "memory-hub", "kind": "hub", "status": "ok" }, { "id": "db", "label": "SQLite", "kind": "store" }],
+    "edges": [{ "from": "hub", "to": "db", "animated": true }] }] }
+```
+
+Dòng của `live` (ví dụ): `{ "type": "node", "id": "a1", "label": "claude-main", "kind": "agent", "status": "online", "parent": "m1", "last_seen": "14:58" }`, `{ "type": "edge", "from": "a1", "to": "hub", "animated": true, "activity": 42 }`.
+
 ### Trang tài liệu (báo cáo bug, review…)
 
 Trang không có `data` sẽ được hiển thị như một tài liệu và build ra **HTML thuần, không có bundle JS** (không hydrate; tính năng phóng to ảnh dùng một đoạn script inline nhỏ trong layout). Ví dụ F00297: khoảng 79 KB HTML, 0 KB JS. Các block dành cho loại trang này:
@@ -435,7 +459,7 @@ src/
   ui/        primitive stateless (Button, Card, Field, Badge, Value, Text, ToneText)
   stores/    nanostores: source (rows/filter/selection), page state
   blocks/    container: Grid, Section, Ticket, Part, Card · nội dung: Prose, Callout, Cards, Table, Code, List, Gallery, Questions, Facts, Checklist
-             · data: StatCards, FilterBar, DataTable, DataChart, DetailPanel, Form
+             · data: StatCards, FilterBar, DataTable, DataChart, Flow, DetailPanel, Form
   renderer/  spec → component (BlockNode), StateBar, loader lúc build (trang + skill từ page store)
   builder/   page builder kéo thả (/builder/): model cây block + undo, schema → form, canvas, inspector
   layouts/ pages/   header (eyebrow, meta), mục lục bên trái
