@@ -24,6 +24,14 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .al-tabs button[role="tab"] { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--c-text-muted); font: inherit; font-weight: 600; padding: 11px 10px 9px; white-space: nowrap; cursor: pointer; flex: 0 0 auto; }
 .al-tabs button[role="tab"]:hover { color: var(--c-text); }
 .al-tabs button[role="tab"][aria-selected="true"] { color: var(--c-primary); border-bottom-color: var(--c-primary); }
+/* tab icon + colour (Section.icon / color): icon in the tab colour, active underline and a soft hover in it too */
+.al-tabs .mk-ico { width: 1.3em; height: 1.3em; margin-right: 7px; vertical-align: -0.25em; flex: 0 0 auto; }
+.al-tabs .al-tc .mk-ico { color: var(--tab-c); }
+.al-tabs button[role="tab"].al-tc:hover { color: var(--c-text); background: color-mix(in srgb, var(--tab-c) 9%, transparent); border-bottom-color: color-mix(in srgb, var(--tab-c) 45%, transparent); }
+.al-tabs button[role="tab"].al-tc[aria-selected="true"] { color: var(--c-text); border-bottom-color: var(--tab-c); }
+.al-tabs button[role="tab"] { display: inline-flex; align-items: center; border-radius: 4px 4px 0 0; }
+.al-toc .mk-icw { margin-right: 6px; }
+.al-toc .mk-ico { width: 1em; height: 1em; vertical-align: -0.15em; }
 .al-tabs button[role="tab"]:focus-visible { outline: 2px solid var(--c-primary); outline-offset: -3px; border-radius: 4px; }
 .al-tools { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; padding-left: var(--s-2); border-left: 1px solid var(--c-border); }
 .al-tools[hidden] { display: none; }

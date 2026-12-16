@@ -44,7 +44,9 @@ function sig(s: JsonSchema): string {
   if (s.type === 'object' && s.properties) {
     const fields = Object.entries(s.properties).map(([k, v]) => {
       const opt = s.required?.includes(k) ? '' : '?';
-      const type = v.type === 'string' && !v.enum && v.const === undefined ? '' : `:${sig(v)}`;
+      // a plain string prints bare, unless its description is a type-like alias (e.g. "blue|green|hex")
+      const alias = !!v.description && /^[\w|]+$/.test(v.description) && v.description.includes('|');
+      const type = v.type === 'string' && !v.enum && v.const === undefined && !alias ? '' : `:${sig(v)}`;
       return `${k}${opt}${type}`;
     });
     return `{${fields.join(', ')}}`;

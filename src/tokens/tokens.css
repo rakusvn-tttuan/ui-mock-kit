@@ -25,6 +25,11 @@
   --c-info: #1f5fa8;     --c-info-bg: #e7eff9;
   --c-neutral: #4f5d73;  --c-neutral-bg: #eceff4;
 
+  /* palette for Section / tab colours (Section.color): saturated, ≥ 3:1 on the surface in both themes */
+  --c-pal-blue: #2563eb; --c-pal-green: #16a34a; --c-pal-amber: #d97706; --c-pal-violet: #7c3aed;
+  --c-pal-teal: #0d9488; --c-pal-rose: #e11d48; --c-pal-slate: #64748b; --c-pal-orange: #ea580c;
+  --c-pal-indigo: #4f46e5; --c-pal-cyan: #0891b2; --c-pal-pink: #db2777; --c-pal-red: #dc2626;
+
   /* space (4px scale) */
   --s-1: 4px;
   --s-2: 8px;
@@ -66,6 +71,9 @@
     --c-success: #7fcf9f;  --c-success-bg: #1b3326;
     --c-info: #7fb2ee;     --c-info-bg: #1c2a3b;
     --c-neutral: #aab6c8;  --c-neutral-bg: #262e3a;
+    --c-pal-blue: #60a5fa; --c-pal-green: #4ade80; --c-pal-amber: #fbbf24; --c-pal-violet: #a78bfa;
+    --c-pal-teal: #2dd4bf; --c-pal-rose: #fb7185; --c-pal-slate: #94a3b8; --c-pal-orange: #fb923c;
+    --c-pal-indigo: #818cf8; --c-pal-cyan: #22d3ee; --c-pal-pink: #f472b6; --c-pal-red: #f87171;
   }
 }
 :root[data-theme="dark"] {
@@ -83,4 +91,7 @@
   --c-success: #7fcf9f;  --c-success-bg: #1b3326;
   --c-info: #7fb2ee;     --c-info-bg: #1c2a3b;
   --c-neutral: #aab6c8;  --c-neutral-bg: #262e3a;
+  --c-pal-blue: #60a5fa; --c-pal-green: #4ade80; --c-pal-amber: #fbbf24; --c-pal-violet: #a78bfa;
+  --c-pal-teal: #2dd4bf; --c-pal-rose: #fb7185; --c-pal-slate: #94a3b8; --c-pal-orange: #fb923c;
+  --c-pal-indigo: #818cf8; --c-pal-cyan: #22d3ee; --c-pal-pink: #f472b6; --c-pal-red: #f87171;
 }

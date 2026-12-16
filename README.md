@@ -170,6 +170,20 @@ thì vẫn là trang cũ có mục lục bên trái.
 Thứ tự ưu tiên: mặc định của kit < setting `layout` lưu trong store (`layout_settings`, `npm run page -- layout`) < `page.layout`.
 Section có `open` (`true` mở / `false` đóng) thành khối gập được (theo nút Mở hết / Đóng hết); Section là tab thì không gập được.
 Link `#id` mở đúng tab và mở các Card cha. Không có JS thì mọi tab hiện lần lượt, nav thành mục lục thường.
+
+Icon và màu cho tab / Section: `"icon"` = icon phẳng hai lớp (SVG inline, không tải gì thêm) đứng trước tên tab, trước
+tiêu đề Section ở mọi bố cục và trước mục của Section trong Mục lục; `"color"` = màu của icon, của gạch dưới tab đang mở
+và nền nhạt khi rê chuột lên tab. Tab không có `color` giữ nguyên kiểu cũ (icon theo màu chữ). Icon chỉ để trang trí
+(`aria-hidden`), tên tab vẫn là chữ.
+
+```json
+{ "c": "Section", "id": "memory", "title": "Bộ nhớ", "icon": "brain", "color": "violet", "children": [ … ] }
+```
+
+| Prop | Giá trị |
+|---|---|
+| `icon` | `brain` `robot` `tasks` `share` `chart` `book` `activity` `history` `home` `settings` `database` `users` `bell` `search` `code` `file` `calendar` `shield` `cloud` `bolt` `folder` `star` `flag` `link` `chat` `key` `globe` `layers` `list` `server` `eye` `tag`; tên đồng nghĩa: `memory` = brain, `agent` = robot, `checklist` = tasks, `analytics` = chart, `reference` = book, `log` = activity |
+| `color` | `blue` `green` `amber` `violet` `teal` `rose` `slate` `orange` `indigo` `cyan` `pink` `red` (token `--c-pal-<tên>`, có giá trị riêng cho nền sáng và tối) hoặc mã hex `#rgb` / `#rrggbb` (dùng nguyên cho cả hai nền) |
 Spec khung: [`templates/artifact-report.json`](templates/artifact-report.json); [`templates/hanbai-investigation.json`](templates/hanbai-investigation.json) cũng đã dùng khung này.
 
 ### ② Page store: file, SQLite hoặc Postgres (cấu hình qua `.env`)

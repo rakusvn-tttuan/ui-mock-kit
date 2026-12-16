@@ -11,6 +11,18 @@ const text = z.union([z.string(), z.array(z.string())]).describe('string|string[
 const children = z.array(z.unknown()).min(1).describe('Block[]');
 const toc = z.string().optional().describe('label in the side table of contents');
 const info = text.optional().describe('string|string[]');
+/** Icon names of src/lib/icons.ts (flat duotone SVG, kept in step by src/renderer/icons.test.ts); the last six are synonyms. */
+export const SECTION_ICONS = [
+  'brain', 'robot', 'tasks', 'share', 'chart', 'book', 'activity', 'history', 'home', 'settings', 'database', 'users', 'bell',
+  'search', 'code', 'file', 'calendar', 'shield', 'cloud', 'bolt', 'folder', 'star', 'flag', 'link', 'chat', 'key', 'globe',
+  'layers', 'list', 'server', 'eye', 'tag',
+  'memory', 'agent', 'checklist', 'analytics', 'reference', 'log',
+] as const;
+/** Colour names (tokens.css --c-pal-<name>, light + dark). */
+export const SECTION_COLORS = ['blue', 'green', 'amber', 'violet', 'teal', 'rose', 'slate', 'orange', 'indigo', 'cyan', 'pink', 'red'] as const;
+const sectionColor = z.string()
+  .regex(new RegExp(`^(${SECTION_COLORS.join('|')}|#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})$`), `${SECTION_COLORS.join(' | ')} or #rgb / #rrggbb`)
+  .describe(`${SECTION_COLORS.join('|')}|hex`);
 const cell = z.union([
   z.string(),
   z.object({ t: z.string(), tone: tone.optional(), badge: z.boolean().optional(), mono: z.boolean().optional(), span: z.number().int().min(2).optional() }),
@@ -23,8 +35,12 @@ export const blocks = {
     props: z.object({ cols: z.number().int().min(1).max(4).optional(), children }),
   },
   Section: {
-    doc: 'Titled section (h2); id makes it linkable; info = ⓘ popup with long guidance; open = collapsible (true open, false closed; not on a tab Section)',
-    props: z.object({ id: z.string().optional(), toc, title: z.string(), info, open: z.boolean().optional(), children }),
+    doc: 'Titled section (h2); id makes it linkable; info = ⓘ popup with long guidance; open = collapsible (true open, false closed; not on a tab Section); '
+      + 'icon = flat coloured icon before the title (tab button, heading, Mục lục); color = colour of the icon and of the active tab underline (palette name or hex)',
+    props: z.object({
+      id: z.string().optional(), toc, title: z.string(), info, open: z.boolean().optional(),
+      icon: z.enum(SECTION_ICONS).optional(), color: sectionColor.optional(), children,
+    }),
   },
   Ticket: {
     doc: 'Issue card with severity stripe; anchor = ref lowercased (BUG-01 → #bug-01)',

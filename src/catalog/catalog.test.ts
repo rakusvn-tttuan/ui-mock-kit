@@ -231,3 +231,13 @@ test('catalog: DataChart scatter props, refused on the other kinds; DataTable re
   assert.ok(dt.ok, JSON.stringify(dt));
   assert.ok(!validatePage(page([{ c: 'DataTable', source: 'usage', cols: [{ key: 'a', label: 'A' }], resizable: 'yes' }])).ok);
 });
+
+test('catalog: Section icon (known names) and color (palette name or hex)', () => {
+  const sec = (extra: Record<string, unknown>) => validatePage({ title: 't', body: [{ c: 'Section', title: 'S', children: [{ c: 'Prose', text: 'x' }], ...extra }] });
+  assert.ok(sec({ icon: 'brain', color: 'violet' }).ok);
+  assert.ok(sec({ icon: 'memory', color: '#0a8' }).ok);
+  assert.ok(sec({ color: '#00AA88' }).ok);
+  const bad = sec({ icon: 'unicorn', color: 'red; x' });
+  assert.ok(!bad.ok && bad.errors.some((e) => e.startsWith('body[0].icon')) && bad.errors.some((e) => e.startsWith('body[0].color')), JSON.stringify(bad));
+  assert.match(signature('Section'), /icon\?:brain\|robot\|tasks\|.*\|log, color\?:blue\|green\|amber\|.*\|red\|hex, children:Block\[\]\}/);
+});

@@ -74,6 +74,9 @@ test('every catalog block has schema info and a sample that validates on its own
   // the inspector form edits DataTable's view props (sort, sortBy, columns, hiddenCols, remember) from its schema
   const dt = info.find((b) => b.name === 'DataTable')?.schema.properties ?? {};
   assert.deepEqual(['sort', 'sortBy', 'columns', 'hiddenCols', 'remember'].map((k) => dt[k]?.type), ['boolean', 'array', 'boolean', 'array', 'string']);
+  // Section icon = select (enum), color = text field (palette name or hex)
+  const sec = info.find((b) => b.name === 'Section')?.schema.properties ?? {};
+  assert.ok(sec.icon?.enum?.includes('brain') && sec.color?.type === 'string');
   assert.ok(!('body' in (pageInfo().properties ?? {})));
   // Samples harvested from the repo's own specs (as the /builder page does), schema fallback for the rest.
   const root = join(import.meta.dirname, '..', '..');

@@ -70,3 +70,8 @@ test('layout.header / layout.width / layout.stateBar: defaults, accepted values,
   assert.equal(validatePage({ title: 't', layout: { main: 'single', header: false, width: 'wide' }, body: [card('c1')] }).ok, true);
   assert.equal(validatePage({ title: 't', layout: { main: 'single', width: 'huge' }, body: [card('c1')] }).ok, false);
 });
+
+test('tabsOf: icon and color of a tab Section reach the tab bar, only when set', () => {
+  const body = [{ ...section('mem', [card('x')]), icon: 'brain', color: 'violet' }, section('b', [card('y')])] as Node[];
+  assert.deepEqual(tabsOf(resolveLayout(), body), [{ id: 'mem', label: 'T mem', icon: 'brain', color: 'violet' }, { id: 'b', label: 'T b' }]);
+});
