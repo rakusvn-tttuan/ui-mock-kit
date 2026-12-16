@@ -203,3 +203,15 @@ test('catalog: DataChart needs a declared source and a known kind', () => {
   assert.ok(!bad.ok);
   assert.ok(bad.errors.some((e) => /kind/.test(e)));
 });
+
+test('catalog: DataChart scatter props, refused on the other kinds; DataTable resizable / wrap', () => {
+  const page = (body: unknown[]) => ({ title: 't', data: { usage: [] }, body });
+  const sc = { c: 'DataChart', source: 'usage', kind: 'scatter', x: 'tokens', series: [{ field: 'eff', label: 'Hiệu quả' }] };
+  assert.ok(validatePage(page([{ ...sc, xLabel: 'Token', size: 'sessions', label: 'agent', color: 'client', median: true, unit: 'pct' }])).ok);
+  const bad = validatePage(page([{ ...sc, kind: 'bar', size: 'sessions', median: true }]));
+  assert.ok(!bad.ok);
+  assert.deepEqual(bad.errors, ['body[0].size: only for kind "scatter"', 'body[0].median: only for kind "scatter"']);
+  const dt = validatePage(page([{ c: 'DataTable', source: 'usage', cols: [{ key: 'a', label: 'A' }], resizable: true, wrap: true, remember: 'u' }]));
+  assert.ok(dt.ok, JSON.stringify(dt));
+  assert.ok(!validatePage(page([{ c: 'DataTable', source: 'usage', cols: [{ key: 'a', label: 'A' }], resizable: 'yes' }])).ok);
+});

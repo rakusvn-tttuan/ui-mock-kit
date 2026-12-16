@@ -3,14 +3,18 @@
   // x, stack = stacked columns (parts of a whole per x), line = lines over x. Zero baseline, one value axis, thin marks
   // with a 4px rounded data end, 2px surface gap between stacked parts, hover / focus tooltip on every mark, legend
   // from two series. Colors: the validated categorical slots below, in fixed order (never cycled; max 6 series).
+  // scatter = one dot per row at (x, series[0]): own numeric axes (nice extent, 0 kept for counts), bubble area from
+  // `size`, colour slots from `color` (legend), names from `label`, dashed medians on both axes with `median`.
   import Card from '../ui/Card.svelte';
   import Text from '../ui/Text.svelte';
   import { useSource } from '../stores/page.ts';
   import { linearScale, shortNumber } from '../lib/chart.ts';
-  import { barPath, chartMax, chartPoints, fmtValue } from '../lib/datachart.ts';
+  import {
+    OTHER, barPath, chartMax, chartPoints, fmtValue, median as medianOf, radiusScale, scatterCategories, scatterExtent, scatterPoints,
+  } from '../lib/datachart.ts';
   import type { PropsOf } from '../catalog/index.ts';
 
-  let { source, kind, x, series, title, caption, order, limit, unit, target }: PropsOf<'DataChart'> = $props();
+  let { source, kind, x, series, title, caption, order, limit, unit, target, xLabel, size, label, color, median }: PropsOf<'DataChart'> = $props();
   const { visible } = useSource(source);
 
   // drawn at the real width (text stays 11–12px whatever the column); 640 until measured (static HTML)
@@ -18,7 +22,8 @@
   const W = $derived(Math.max(280, Math.round(width) || 640));
   const GAP = 2;
   const horizontal = $derived(kind === 'bar');
-  const points = $derived(chartPoints($visible, { kind, x, series, order, limit }));
+  const scatter = $derived(kind === 'scatter');
+  const points = $derived(scatter ? [] : chartPoints($visible, { kind, x, series, order, limit }));
   const max = $derived(chartMax(points, kind, target?.value));
   // middle ellipsis: keeps both the prefix and the distinguishing end (mcp__server__tool, long paths)
   const short = (s: string, n = 26) => (s.length > n ? `${s.slice(0, Math.ceil(n * 0.4))}…${s.slice(s.length - Math.floor(n * 0.6) + 1)}` : s);
@@ -78,11 +83,94 @@
     ? `top:${(center(hover) / H) * 100}%;left:${(pad.l / W) * 100}%`
     : `left:${Math.min(85, Math.max(15, (center(hover) / W) * 100))}%;top:${pad.t}px`);
   const describe = (i: number) => `${points[i].label}: ${series.map((s, j) => `${s.label} ${fmtValue(points[i].values[j], unit)}`).join(', ')}`;
-  const ariaSummary = $derived(`${title ?? 'Biểu đồ'}: ${points.length} mục${points.length ? `, lớn nhất ${[...points].sort((a, b) => b.total - a.total)[0].label}` : ''}`);
+  // ---- scatter ----
+  const SH = 340;
+  const sp = $derived(scatter ? scatterPoints($visible, { x, y: series[0].field, size, label, color }) : []);
+  const cats = $derived(scatterCategories(sp));
+  const catIndex = (c?: string) => { const k = cats.of(c); return k === OTHER ? 'other' : String(cats.cats.indexOf(k)); };
+  const spad = { l: 56, r: 24, t: 16, b: 48 };
+  const sxs = $derived(linearScale(...scatterExtent(sp.map((p) => p.x)), spad.l, W - spad.r));
+  const sys = $derived(linearScale(...scatterExtent([...sp.map((p) => p.y), ...(target ? [target.value] : [])]), SH - spad.b, spad.t));
+  const rad = $derived(radiusScale(sp.map((p) => p.size ?? 0)));
+  const r = (p: { size?: number }) => (size ? rad(p.size) : 5);
+  const mx = $derived(median && sp.length ? medianOf(sp.map((p) => p.x)) : Number.NaN);
+  const my = $derived(median && sp.length ? medianOf(sp.map((p) => p.y)) : Number.NaN);
+  // big bubbles first so small ones stay on top and clickable
+  const drawOrder = $derived(sp.map((_, i) => i).sort((a, b) => (sp[b].size ?? 0) - (sp[a].size ?? 0)));
+  const xName = $derived(xLabel ?? x);
+  const fmtX = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en') : String(Number(v.toPrecision(4))));
+  const describeS = (i: number) => {
+    const p = sp[i];
+    return [p.label, `${xName} ${fmtX(p.x)}`, `${series[0].label} ${fmtValue(p.y, unit)}`, size ? `${size} ${fmtX(p.size ?? 0)}` : '', color ? `${color} ${p.cat}` : '']
+      .filter(Boolean).join(', ');
+  };
+  let shover = $state<number | null>(null);
+  const stip = $derived(shover == null || !sp[shover] ? null : sp[shover]);
+  const stipStyle = $derived(stip ? `left:${Math.min(85, Math.max(15, (sxs.map(stip.x) / W) * 100))}%;top:${Math.max(0, sys.map(stip.y) - r(stip) - 8)}px` : '');
+
+  const ariaSummary = $derived(scatter ? `${title ?? 'Biểu đồ'}: ${sp.length} điểm` : `${title ?? 'Biểu đồ'}: ${points.length} mục${points.length ? `, lớn nhất ${[...points].sort((a, b) => b.total - a.total)[0].label}` : ''}`);
 </script>
 
 <Card {title}>
-  {#if points.length}
+  {#if scatter && sp.length}
+  <div class="dc">
+    <div class="chart" bind:clientWidth={width}>
+      <svg viewBox={`0 0 ${W} ${SH}`} role="img" aria-label={ariaSummary}>
+        {#each sxs.ticks as t (t)}
+          <line class="grid" x1={sxs.map(t)} x2={sxs.map(t)} y1={spad.t} y2={SH - spad.b} />
+          <text class="tick" x={sxs.map(t)} y={SH - spad.b + 16} text-anchor="middle">{shortNumber(t)}</text>
+        {/each}
+        {#each sys.ticks as t (t)}
+          <line class="grid" x1={spad.l} x2={W - spad.r} y1={sys.map(t)} y2={sys.map(t)} />
+          <text class="tick" x={spad.l - 8} y={sys.map(t) + 4} text-anchor="end">{unit === 'pct' ? `${t}%` : shortNumber(t)}</text>
+        {/each}
+        <line class="axis" x1={spad.l} x2={W - spad.r} y1={SH - spad.b} y2={SH - spad.b} />
+        <line class="axis" x1={spad.l} x2={spad.l} y1={spad.t} y2={SH - spad.b} />
+        <text class="atitle" x={(spad.l + W - spad.r) / 2} y={SH - 8} text-anchor="middle">{xName}</text>
+        <text class="atitle" transform={`translate(14,${(spad.t + SH - spad.b) / 2}) rotate(-90)`} text-anchor="middle">{series[0].label}</text>
+
+        {#if Number.isFinite(mx)}
+          <line class="ref" x1={sxs.map(mx)} x2={sxs.map(mx)} y1={spad.t} y2={SH - spad.b} />
+          <line class="ref" x1={spad.l} x2={W - spad.r} y1={sys.map(my)} y2={sys.map(my)} />
+          <text class="ref-label" x={sxs.map(mx) + 4} y={spad.t + 10}>trung vị {fmtX(mx)}</text>
+          <text class="ref-label" x={W - spad.r} y={sys.map(my) - 6} text-anchor="end">trung vị {fmtValue(my, unit)}</text>
+        {/if}
+        {#if target}
+          <line class="ref" x1={spad.l} x2={W - spad.r} y1={sys.map(target.value)} y2={sys.map(target.value)} />
+          <text class="ref-label" x={spad.l + 6} y={sys.map(target.value) - 6}>{target.label} {fmtValue(target.value, unit)}</text>
+        {/if}
+
+        {#each drawOrder as i (i)}
+          {@const p = sp[i]}
+          <circle class="pt s{color ? catIndex(p.cat) : '0'}" class:on={shover === i} cx={sxs.map(p.x)} cy={sys.map(p.y)} r={r(p)} />
+        {/each}
+        {#if label && sp.length <= 12}
+          {#each sp as p, i (i)}
+            <text class="plabel" x={sxs.map(p.x) + r(p) + 4} y={sys.map(p.y) + 4}>{short(p.label, 22)}</text>
+          {/each}
+        {/if}
+        {#each drawOrder as i (i)}
+          {@const p = sp[i]}
+          <circle class="hit" cx={sxs.map(p.x)} cy={sys.map(p.y)} r={Math.max(r(p), 9)} tabindex="0" role="button" aria-label={describeS(i)}
+            onmouseenter={() => (shover = i)} onmouseleave={() => (shover = null)} onfocus={() => (shover = i)} onblur={() => (shover = null)} />
+        {/each}
+      </svg>
+      {#if stip}
+        <div class="tip stip" style={stipStyle} role="status">
+          {#if stip.label}<b>{stip.label}</b>{/if}
+          <span>{xName}<em>{fmtX(stip.x)}</em></span>
+          <span>{series[0].label}<em>{fmtValue(stip.y, unit)}</em></span>
+          {#if size}<span>{size}<em>{fmtX(stip.size ?? 0)}</em></span>{/if}
+          {#if color}<span><i class="sw dot s{catIndex(stip.cat)}"></i>{stip.cat}</span>{/if}
+        </div>
+      {/if}
+    </div>
+    {#if color && cats.cats.length}
+      <div class="legend">{#each cats.cats as c, j (c)}<span><i class="sw dot s{c === OTHER ? 'other' : j}"></i>{c}</span>{/each}</div>
+    {/if}
+    {#if caption}<p class="caption"><Text text={caption} /></p>{/if}
+  </div>
+  {:else if !scatter && points.length}
   <div class="dc">
     <div class="chart" class:horizontal bind:clientWidth={width}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaSummary}>
@@ -185,7 +273,7 @@
   }
   :global(:root[data-theme="dark"]) .dc { --s0: #338ced; --s1: #e76624; --s2: #00a888; --s3: #d28e05; --s4: #e24d8b; --s5: #0aac23; }
   .s0 { --c: var(--s0); } .s1 { --c: var(--s1); } .s2 { --c: var(--s2); }
-  .s3 { --c: var(--s3); } .s4 { --c: var(--s4); } .s5 { --c: var(--s5); }
+  .s3 { --c: var(--s3); } .s4 { --c: var(--s4); } .s5 { --c: var(--s5); } .sother { --c: var(--c-neutral); }
 
   svg { width: 100%; height: auto; display: block; overflow: visible; }
   .grid { stroke: var(--c-border); stroke-width: 1; }
@@ -199,6 +287,12 @@
   .ref { stroke: var(--c-text-muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
   .ref-label { font: 11px var(--font); fill: var(--c-text-muted); }
   .band { fill: var(--c-surface-2); }
+  .pt { fill: var(--c); fill-opacity: 0.72; stroke: var(--c-surface); stroke-width: 1.5; }
+  .pt.on { fill-opacity: 1; stroke: var(--c-text); }
+  .plabel { font: 11px var(--font); fill: var(--c-text); paint-order: stroke; stroke: var(--c-surface); stroke-width: 3px; stroke-linejoin: round; }
+  .atitle { font: 11.5px var(--font); fill: var(--c-text-muted); }
+  .stip { transform: translate(-50%, -100%); }
+  .sw.dot { border-radius: 50%; }
   .hit { fill: transparent; cursor: default; outline: none; }
   .hit:focus-visible { stroke: var(--c-primary); stroke-width: 1.5; }
 

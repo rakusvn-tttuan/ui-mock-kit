@@ -34,3 +34,36 @@ test('barPath: rounded data end, square baseline; radius never exceeds the bar',
   assert.equal(fmtValue(1234567), '1,234,567');
 });
 
+
+test('scatter: points need numeric x and y; size, label and category are optional', async () => {
+  const { scatterPoints } = await import('./datachart.ts');
+  const pts = scatterPoints([
+    { a: 'p', t: 100, e: '70%', s: 4, c: 'claude' }, { a: 'q', t: 'n/a', e: 3 }, { a: 'r', t: 0, e: 0, s: -2 }, { a: 's', t: 5, e: '' },
+  ], { x: 't', y: 'e', size: 's', label: 'a', color: 'c' });
+  assert.deepEqual(pts, [
+    { x: 100, y: 70, label: 'p', row: 0, size: 4, cat: 'claude' },
+    { x: 0, y: 0, label: 'r', row: 2, size: 0, cat: '—' },
+  ]);
+  assert.deepEqual(scatterPoints([{ t: 1, e: 2 }], { x: 't', y: 'e' }), [{ x: 1, y: 2, label: '', row: 0 }]);
+});
+
+test('scatter: categories (top 5 + khác past 6), median, extent, bubble radius by area', async () => {
+  const { scatterCategories, median, scatterExtent, radiusScale, OTHER } = await import('./datachart.ts');
+  const pts = (cats: string[]) => cats.map((cat, row) => ({ x: 0, y: 0, label: '', row, cat }));
+  const few = scatterCategories(pts(['b', 'a', 'b']));
+  assert.deepEqual(few.cats, ['b', 'a']);
+  const many = scatterCategories(pts(['a', 'a', 'b', 'b', 'c', 'd', 'e', 'f', 'g']));
+  assert.deepEqual(many.cats, ['a', 'b', 'c', 'd', 'e', OTHER]);
+  assert.equal(many.of('g'), OTHER);
+  assert.equal(many.of('a'), 'a');
+  assert.equal(median([3, 1, 2]), 2);
+  assert.equal(median([4, 1, 3, 2]), 2.5);
+  assert.ok(Number.isNaN(median([])));
+  assert.deepEqual(scatterExtent([10, 90]), [0, 90]);
+  assert.deepEqual(scatterExtent([50, 90]), [50, 90]);
+  assert.deepEqual(scatterExtent([-5, 5]), [-5, 5]);
+  assert.deepEqual(scatterExtent([7, 7]), [3.5, 10.5]);
+  const r = radiusScale([0, 25, 100]);
+  assert.deepEqual([r(0), r(25), r(100)], [4, 11, 18]);
+  assert.equal(radiusScale([])(5), 7.5);
+});

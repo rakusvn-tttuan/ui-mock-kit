@@ -163,6 +163,8 @@ const crossChecks: Partial<Record<BlockName, (props: any) => string[]>> = {
     return (p.edges ?? []).flatMap((e, i) =>
       [e.from, e.to].filter((id) => !ids.has(id)).map((id) => `edges[${i}]: unknown node "${id}"`));
   },
+  DataChart: (p: PropsOf<'DataChart'>) => (p.kind === 'scatter' ? []
+    : (['xLabel', 'size', 'label', 'color', 'median'] as const).filter((k) => p[k] !== undefined).map((k) => `${k}: only for kind "scatter"`)),
   Matrix: (p: PropsOf<'Matrix'>) =>
     p.cells.flatMap(([r, c], i) => (p.rows.includes(r) && p.cols.includes(c) ? [] : [`cells[${i}]: "${r} → ${c}" not in rows/cols`])),
   Quiz: (p: PropsOf<'Quiz'>) =>

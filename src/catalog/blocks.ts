@@ -351,13 +351,19 @@ export const blocks = {
   },
   DataChart: {
     doc: 'Live chart of a source rows (filtered, like DataTable): bar = horizontal ranking (top `limit`, default 10), '
-      + 'column = columns over x, stack = stacked columns (parts of a whole per x), line = lines over x. Zero baseline, '
-      + 'hover / focus shows the values; pair it with a DataTable of the same source (the table view)',
+      + 'column = columns over x, stack = stacked columns (parts of a whole per x), line = lines over x, scatter = one dot per row '
+      + 'at (x, series[0]) — size = bubble area, color = category with legend, label = point name, median = dashed median lines '
+      + '(four quadrants). Zero baseline (not scatter), hover / focus shows the values; pair it with a DataTable of the same source (the table view)',
     props: z.object({
       source: z.string(),
-      kind: z.enum(['bar', 'column', 'stack', 'line']),
-      x: z.string().describe('field naming each bar / x position (day, name…)'),
-      series: z.array(z.object({ field: z.string(), label: z.string() })).min(1).max(6).describe('numeric fields; colors in fixed order'),
+      kind: z.enum(['bar', 'column', 'stack', 'line', 'scatter']),
+      x: z.string().describe('field naming each bar / x position (day, name…); scatter: numeric field of the x axis'),
+      series: z.array(z.object({ field: z.string(), label: z.string() })).min(1).max(6).describe('numeric fields; colors in fixed order; scatter: series[0] = y'),
+      xLabel: z.string().optional().describe('scatter: x axis title (default: the x field)'),
+      size: z.string().optional().describe('scatter: numeric field → bubble area'),
+      label: z.string().optional().describe('scatter: field naming each point (tooltip; drawn beside the point when ≤ 12 points)'),
+      color: z.string().optional().describe('scatter: field → categorical colour + legend (up to 6 values; more: the 5 most frequent + "khác")'),
+      median: z.boolean().optional().describe('scatter: dashed median lines on both axes'),
       title: z.string().optional().describe('say what the reader should see'),
       caption: z.string().optional(),
       order: z.enum(['data', 'x', 'value']).optional().describe('default: bar → value (high first), others → x ascending'),

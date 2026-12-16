@@ -347,11 +347,18 @@ Sắp xếp chạy trên các dòng đã lọc (FilterBar), chọn dòng vẫn m
   "cols": [{ "key": "id", "label": "Mã" }, { "key": "total", "label": "Tổng", "format": "money" }, { "key": "note", "label": "Ghi chú" }] }
 ```
 
-`DataChart` vẽ biểu đồ sống từ một source: `bar` (xếp hạng ngang, mặc định top 10), `column` (cột theo x), `stack` (cột chồng: các phần của một tổng theo x), `line` (đường theo x). Trục giá trị luôn từ 0 và chỉ một trục; `unit: "pct"` cho giá trị phần trăm; `target` vẽ đường tham chiếu đứt nét có tên và số. Rê chuột / tab tới một cột hiện giá trị. Màu series theo thứ tự cố định (tối đa 6, đã kiểm mù màu cho nền sáng và tối); vài màu nền sáng dưới 3:1 nên đặt kèm một DataTable cùng source làm bảng số.
+`DataChart` vẽ biểu đồ sống từ một source: `bar` (xếp hạng ngang, mặc định top 10), `column` (cột theo x), `stack` (cột chồng: các phần của một tổng theo x), `line` (đường theo x), `scatter` (mỗi dòng một chấm tại (`x`, `series[0]`), cả hai trục là số). Trục giá trị luôn từ 0 và chỉ một trục; `unit: "pct"` cho giá trị phần trăm; `target` vẽ đường tham chiếu đứt nét có tên và số. Rê chuột / tab tới một cột hiện giá trị. Màu series theo thứ tự cố định (tối đa 6, đã kiểm mù màu cho nền sáng và tối); vài màu nền sáng dưới 3:1 nên đặt kèm một DataTable cùng source làm bảng số.
 
 ```json
 { "c": "DataChart", "source": "daily", "kind": "stack", "x": "day", "title": "Tiền token đi vào đâu mỗi ngày",
   "series": [{ "field": "w_output", "label": "Output" }, { "field": "w_cache_read", "label": "Đọc cache" }] }
+```
+
+`scatter` có thêm vài prop (chỉ dùng được với kind này): `xLabel` (tên trục x, mặc định là tên field), `size` (field số → diện tích bong bóng), `label` (field tên điểm: hiện trong tooltip, vẽ cạnh chấm khi ≤ 12 điểm), `color` (field phân loại → màu + chú giải; quá 6 giá trị thì 5 giá trị nhiều nhất + "khác"), `median: true` (đường trung vị đứt nét trên cả hai trục, chia bốn góc). Trục x / y không bắt buộc từ 0 (giữ 0 khi số nhỏ nhất dưới ¼ số lớn nhất); `unit`, `target` áp cho trục y.
+
+```json
+{ "c": "DataChart", "source": "agents", "kind": "scatter", "title": "Dùng nhiều × hiệu quả", "x": "tokens", "xLabel": "Token / 30 ngày",
+  "series": [{ "field": "eff", "label": "Hiệu quả (%)" }], "unit": "pct", "size": "sessions", "label": "agent", "color": "client", "median": true }
 ```
 
 ### Trang tài liệu (báo cáo bug, review…)
