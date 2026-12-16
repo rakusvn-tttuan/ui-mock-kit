@@ -30,6 +30,26 @@ export function createPageState(data: Record<string, Row[]>, { task, persist = [
   };
   const persisted = (source: string) => !!task && storage.get() === 'db' && persist.includes(source);
 
+  type Poll = { wants: { seconds: number }[]; timer?: ReturnType<typeof setInterval>; busy: boolean; last: string };
+  const polls: Record<string, Poll> = {};
+  async function refreshSource(source: string): Promise<boolean> {
+    const p = (polls[source] ??= { wants: [], busy: false, last: '' });
+    if (!task || !persist.includes(source) || p.busy || view.get() !== 'ready') return false;
+    if (typeof document !== 'undefined' && document.hidden) return false;
+    p.busy = true;
+    try {
+      const rows = await api.list(task, source);
+      if (rows === null || view.get() !== 'ready') return false;
+      const key = JSON.stringify(rows);
+      if (key === p.last) return false;
+      p.last = key;
+      sources[source].all.set([...rows, ...data[source]]);
+      return true;
+    } finally {
+      p.busy = false;
+    }
+  }
+
   return {
     sources, view, notice, storage, notify,
 
@@ -50,7 +70,10 @@ export function createPageState(data: Record<string, Row[]>, { task, persist = [
       if (!task || persist.length === 0) return;
       const lists = await Promise.all(persist.map((name) => api.list(task, name)));
       if (lists.some((rows) => rows === null)) return storage.set('memory');
-      persist.forEach((name, i) => sources[name].all.set([...lists[i]!, ...data[name]]));
+      persist.forEach((name, i) => {
+        sources[name].all.set([...lists[i]!, ...data[name]]);
+        (polls[name] ??= { wants: [], busy: false, last: '' }).last = JSON.stringify(lists[i]);
+      });
       storage.set('db');
     },
 
@@ -63,6 +86,29 @@ export function createPageState(data: Record<string, Row[]>, { task, persist = [
       s.all.set(s.all.get().filter((r) => r !== row));
       notify('Không lưu được, vui lòng thử lại');
     },
+
+    /** Re-read a persisted source from the backend every `seconds` (live dashboards: Flow `refresh`). Several
+     *  callers of one source share a single timer at the shortest interval. Skipped while the tab is hidden, while a
+     *  read is still running, and while the reviewer previews another state; a failed read keeps the last rows; rows
+     *  equal to the last read are not set again (selections and derived views stay as they are). Returns `stop`. */
+    poll(source: string, seconds: number): () => void {
+      if (!task || !persist.includes(source) || !(seconds > 0) || !sources[source]) return () => {};
+      const p = (polls[source] ??= { wants: [], busy: false, last: '' });
+      const want = { seconds };
+      p.wants.push(want);
+      const restart = () => {
+        clearInterval(p.timer);
+        p.timer = undefined;
+        if (!p.wants.length) return;
+        const every = Math.min(...p.wants.map((w) => w.seconds));
+        p.timer = setInterval(() => void refreshSource(source), every * 1000);
+      };
+      restart();
+      return () => { p.wants = p.wants.filter((w) => w !== want); restart(); };
+    },
+
+    /** One poll step (exported for tests and for a manual "refresh now"). */
+    refresh: (source: string) => refreshSource(source),
 
     /** Delete every saved row of the persisted sources and go back to the spec's mock rows. */
     async resetSaved() {

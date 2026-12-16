@@ -51,3 +51,50 @@ test('save failure after connect → optimistic row rolled back', async () => {
   assert.deepEqual(names(page.sources.customers), ['Saved', 'Mock']);
   assert.match(page.notice.get()!, /Không lưu được/);
 });
+
+test('refresh: re-reads a persisted source, skips equal rows, keeps rows on failure, waits while previewing', async () => {
+  const { api, db } = fakeApi();
+  let down = false;
+  const page = createPageState(mock, { task: 'T', persist: ['customers'], api: { ...api, list: async (...a) => (down ? null : api.list(...a)) } });
+  await page.connect();
+  const before = page.sources.customers.all.get();
+  assert.equal(await page.refresh('customers'), false, 'same rows as connect → not set again');
+  assert.equal(page.sources.customers.all.get(), before);
+  db[0] = { name: 'Changed' };
+  assert.equal(await page.refresh('customers'), true);
+  assert.deepEqual(names(page.sources.customers), ['Changed', 'Mock']);
+  down = true; db[0] = { name: 'Lost' };
+  assert.equal(await page.refresh('customers'), false);
+  assert.deepEqual(names(page.sources.customers), ['Changed', 'Mock']);
+  down = false;
+  page.setView('empty');
+  assert.equal(await page.refresh('customers'), false);
+  assert.deepEqual(names(page.sources.customers), []);
+  page.setView('ready');
+  assert.equal(await page.refresh('customers'), true);
+  assert.deepEqual(names(page.sources.customers), ['Lost', 'Mock']);
+});
+
+test('poll: one timer per source at the shortest interval; not for sources that are not persisted', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  let reads = 0;
+  const { api } = fakeApi();
+  const page = createPageState({ ...mock, local: [] }, { task: 'T', persist: ['customers'], api: { ...api, list: async (...a) => (reads++, api.list(...a)) } });
+  const stopA = page.poll('customers', 10);
+  const stopB = page.poll('customers', 5);
+  t.mock.timers.tick(5000);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(reads, 1);
+  stopB();
+  t.mock.timers.tick(5000);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(reads, 1, 'back to 10 s after the 5 s caller stopped');
+  t.mock.timers.tick(5000);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(reads, 2);
+  stopA();
+  t.mock.timers.tick(60000);
+  assert.equal(reads, 2);
+  page.poll('local', 1)();
+  assert.equal(createPageState(mock, { persist: ['customers'], api }).poll('customers', 1) instanceof Function, true);
+});
