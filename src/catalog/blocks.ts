@@ -11,6 +11,7 @@ const text = z.union([z.string(), z.array(z.string())]).describe('string|string[
 const children = z.array(z.unknown()).min(1).describe('Block[]');
 const toc = z.string().optional().describe('label in the side table of contents');
 const info = text.optional().describe('string|string[]');
+const refresh = z.number().min(0).max(3600).optional().describe('seconds between re-reads of the (persisted) source; 0 / absent = never');
 /** Icon names of src/lib/icons.ts (flat duotone SVG, kept in step by src/renderer/icons.test.ts); the last six are synonyms. */
 export const SECTION_ICONS = [
   'brain', 'robot', 'tasks', 'share', 'chart', 'book', 'activity', 'history', 'home', 'settings', 'database', 'users', 'bell',
@@ -345,8 +346,9 @@ export const blocks = {
 
   // ── data-bound (source = key of page.data) ──────────────────────────────
   StatCards: {
-    doc: 'KPI cards; value is static, or computed live from a source (count | sum of field)',
+    doc: 'KPI cards; value is static, or computed live from a source (count | sum of field); refresh = re-read those sources every n seconds',
     props: z.object({
+      refresh: refresh.describe('seconds between re-reads of the persisted sources of the items; 0 / absent = never'),
       items: z.array(z.object({
         label: z.string(),
         value: z.union([z.string(), z.number()]).optional(),
@@ -386,12 +388,13 @@ export const blocks = {
       limit: z.number().int().min(1).max(60).optional().describe('bar: top N; over x: last N'),
       unit: z.enum(['number', 'pct']).optional().describe('pct: values are percentages (0–100)'),
       target: z.object({ value: z.number(), label: z.string() }).optional().describe('reference line (threshold, target)'),
+      refresh,
     }),
   },
   DataTable: {
     doc: 'Table of a source rows (filtered); click a row to select it. Opt-in: sort = click a header (asc → desc → off), '
       + 'shift+click or the sort bar adds keys (numbers, dates, text); columns = picker to show / hide columns; resizable = drag '
-      + 'column edges; remember = keep the view in the browser',
+      + 'column edges; pageSize = draw one page at a time (pager); refresh = re-read the source every n seconds; remember = keep the view in the browser',
     props: z.object({
       source: z.string(), title: z.string().optional(), cols: z.array(col).min(1),
       sort: z.boolean().optional().describe('sortable headers + sort bar (multi-column)'),
@@ -402,6 +405,8 @@ export const blocks = {
       remember: z.string().optional().describe('localStorage key: keeps sort + shown columns + widths across reloads'),
       resizable: z.boolean().optional().describe('drag a header edge to set a column width (double-click: automatic); long text is cut with a tooltip'),
       wrap: z.boolean().optional().describe('resizable: long text wraps instead of being cut'),
+      pageSize: z.number().int().min(5).max(1000).optional().describe('rows per page: only one page is drawn, pager below; filter / sort / search still cover every row'),
+      refresh,
     }),
   },
   Flow: {

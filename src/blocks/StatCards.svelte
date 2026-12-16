@@ -6,9 +6,16 @@
   import { aggregate } from '../stores/source.ts';
   import type { PropsOf } from '../catalog/index.ts';
 
-  let { items }: PropsOf<'StatCards'> = $props();
+  let { items, refresh }: PropsOf<'StatCards'> = $props();
 
-  const { sources } = usePage();
+  const page = usePage();
+  const { sources } = page;
+  // refresh: re-read every persisted source the items count from (timers are shared per source)
+  $effect(() => {
+    if (!refresh) return;
+    const stops = [...new Set(items.flatMap((it) => (it.source ? [it.source] : [])))].map((s) => page.poll(s, refresh));
+    return () => stops.forEach((stop) => stop());
+  });
   const names = Object.keys(sources);
   // Recompute every live value whenever any source's visible rows change (filters, new rows...).
   const values = computed(names.map((n) => sources[n].visible), (...lists) =>

@@ -151,3 +151,32 @@ export function decodeView(raw: string | null | undefined, cols: TableCol[]): Ta
 /** Words for one sort key ("Phiên giảm dần"), for labels and the live region. */
 export const describeSort = (sort: SortKey[], cols: TableCol[]): string =>
   sort.map((s) => `${cols.find((c) => c.key === s.key)?.label ?? s.key} ${s.dir === 'asc' ? 'tăng dần' : 'giảm dần'}`).join(', ');
+
+// ── paging (pageSize): only one page of the sorted, filtered rows is drawn ──
+/** Number of pages (at least 1, so an empty table still has page 1). */
+export const pageCount = (rows: number, size: number): number => Math.max(1, Math.ceil(rows / Math.max(1, size)));
+
+/** A page index (0-based) kept inside 0..pageCount-1. */
+export const clampPage = (page: number, rows: number, size: number): number =>
+  Math.min(Math.max(0, Math.floor(page) || 0), pageCount(rows, size) - 1);
+
+/** Rows of one page; the first / last row number (1-based) for the "1–50 / 2 873" label. */
+export function pageOf<R>(rows: R[], page: number, size: number): { rows: R[]; page: number; pages: number; from: number; to: number } {
+  const p = clampPage(page, rows.length, size);
+  const start = p * size;
+  const slice = rows.slice(start, start + size);
+  return { rows: slice, page: p, pages: pageCount(rows.length, size), from: slice.length ? start + 1 : 0, to: start + slice.length };
+}
+
+/** Stable keys for a keyed list of row objects: the same object keeps its key across renders (a poll that only
+ *  prepends rows then moves DOM instead of rewriting every cell); a repeated object gets "#n" so keys stay unique. */
+export function rowKeys(rows: object[], ids: WeakMap<object, number>, next: { n: number }): string[] {
+  const seen = new Map<number, number>();
+  return rows.map((r) => {
+    let id = ids.get(r);
+    if (id == null) { id = ++next.n; ids.set(r, id); }
+    const k = seen.get(id) ?? 0;
+    seen.set(id, k + 1);
+    return k ? `${id}#${k}` : String(id);
+  });
+}

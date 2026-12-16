@@ -36,13 +36,26 @@ test('unknown props are rejected (strict)', () => {
   assert.equal(r.ok, false);
 });
 
+test('refresh / pageSize / sourceParams are validated', () => {
+  const page = (extra: object, block: object) => ({ title: 't', data: { log: [{ a: 1 }] }, ...extra, body: [block] });
+  const table = { c: 'DataTable', source: 'log', cols: [{ key: 'a', label: 'A' }] };
+  assert.ok(validatePage(page({ persist: ['log'], sourceParams: { log: { days: 7, limit: 2000, all: true } } }, { ...table, pageSize: 50, refresh: 30 })).ok);
+  assert.ok(validatePage(page({}, { c: 'StatCards', refresh: 10, items: [{ label: 'n', source: 'log' }] })).ok);
+  assert.ok(validatePage(page({}, { c: 'DataChart', source: 'log', kind: 'bar', x: 'a', series: [{ field: 'a', label: 'A' }], refresh: 60 })).ok);
+  const errs = (r: ReturnType<typeof validatePage>) => (r.ok ? [] : r.errors).join('\n');
+  assert.match(errs(validatePage(page({}, { ...table, pageSize: 2 }))), /pageSize/);
+  assert.match(errs(validatePage(page({}, { ...table, refresh: 4000 }))), /refresh/);
+  assert.match(errs(validatePage(page({ sourceParams: { log: { days: 7 } } }, table))), /sourceParams\.log: only for persisted sources/);
+  assert.match(errs(validatePage(page({ persist: ['log'], sourceParams: { log: { task: 'x' } } }, table))), /sourceParams\.log\.task: reserved/);
+});
+
 test('compact signature', () => {
   assert.equal(
     signature('DataTable'),
     'DataTable{source, title?, cols:{key, label, format?:Format}[], sort?:boolean, sortBy?:{key, dir?:asc|desc}[], columns?:boolean, '
-      + 'hiddenCols?:string[], remember?, resizable?:boolean, wrap?:boolean} — Table of a source rows (filtered); click a row to select it. Opt-in: sort = click a header '
+      + 'hiddenCols?:string[], remember?, resizable?:boolean, wrap?:boolean, pageSize?:number, refresh?:number} — Table of a source rows (filtered); click a row to select it. Opt-in: sort = click a header '
       + '(asc → desc → off), shift+click or the sort bar adds keys (numbers, dates, text); columns = picker to show / hide columns; '
-      + 'resizable = drag column edges; remember = keep the view in the browser',
+      + 'resizable = drag column edges; pageSize = draw one page at a time (pager); refresh = re-read the source every n seconds; remember = keep the view in the browser',
   );
   assert.ok(signature('Table').includes('cols:(string|{label, mono?:boolean})[]'));
   assert.ok(catalogText().split('\n').length > 5);

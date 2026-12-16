@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  COL_MAX, COL_MIN, addSort, compareValues, decodeView, describeSort, encodeView, flipSort, freezeWidths, initialView, removeSort, resetWidth, setWidth, shownCols, sortRows, toggleCol, toggleSort,
+  COL_MAX, COL_MIN, addSort, clampPage, pageCount, pageOf, rowKeys, compareValues, decodeView, describeSort, encodeView, flipSort, freezeWidths, initialView, removeSort, resetWidth, setWidth, shownCols, sortRows, toggleCol, toggleSort,
   type SortKey,
 } from './datatable.ts';
 
@@ -103,4 +103,24 @@ test('column widths: set (clamped), reset one / all, freeze measured widths, sur
   assert.deepEqual(decodeView('{"v":1,"sort":[],"hidden":[],"widths":{"name":"wide","n":10}}', cols)?.widths, { n: COL_MIN });
   assert.deepEqual(decodeView('{"v":1,"sort":[],"hidden":[],"widths":[1,2]}', cols)?.widths, {});
   assert.deepEqual(initialView(cols, [], [], { name: 5000 }).widths, { name: COL_MAX });
+});
+
+test('paging: page count, clamping, slice and row numbers', () => {
+  assert.equal(pageCount(0, 50), 1);
+  assert.equal(pageCount(101, 50), 3);
+  assert.equal(clampPage(9, 101, 50), 2);
+  assert.equal(clampPage(-1, 101, 50), 0);
+  const rows = Array.from({ length: 101 }, (_, i) => i);
+  assert.deepEqual(pageOf(rows, 2, 50), { rows: [100], page: 2, pages: 3, from: 101, to: 101 });
+  assert.deepEqual(pageOf(rows, 7, 50).page, 2, 'out of range → last page');
+  assert.deepEqual(pageOf([], 0, 50), { rows: [], page: 0, pages: 1, from: 0, to: 0 });
+});
+
+test('rowKeys: the same object keeps its key across calls; repeats get a suffix', () => {
+  const ids = new WeakMap<object, number>(); const n = { n: 0 };
+  const a = { x: 1 }; const b = { x: 2 }; const c = { x: 3 };
+  const first = rowKeys([a, b], ids, n);
+  const second = rowKeys([c, a, b], ids, n);
+  assert.deepEqual(second.slice(1), first, 'prepending keeps the keys of the old rows');
+  assert.deepEqual(rowKeys([a, a], ids, n), [first[0], `${first[0]}#1`]);
 });

@@ -7,15 +7,18 @@
   // `size`, colour slots from `color` (legend), names from `label`, dashed medians on both axes with `median`.
   import Card from '../ui/Card.svelte';
   import Text from '../ui/Text.svelte';
-  import { useSource } from '../stores/page.ts';
+  import { usePage, useSource } from '../stores/page.ts';
   import { linearScale, shortNumber } from '../lib/chart.ts';
   import {
     OTHER, barPath, chartMax, chartPoints, fmtValue, median as medianOf, radiusScale, scatterCategories, scatterExtent, scatterPoints,
   } from '../lib/datachart.ts';
   import type { PropsOf } from '../catalog/index.ts';
 
-  let { source, kind, x, series, title, caption, order, limit, unit, target, xLabel, size, label, color, median }: PropsOf<'DataChart'> = $props();
+  let { source, kind, x, series, title, caption, order, limit, unit, target, xLabel, size, label, color, median, refresh }: PropsOf<'DataChart'> = $props();
   const { visible } = useSource(source);
+  // refresh: re-read the persisted source every n seconds (one timer per source, shared with tables / Flow on it)
+  const pageState = usePage();
+  $effect(() => { if (!refresh) return; return pageState.poll(source, refresh); });
 
   // drawn at the real width (text stays 11–12px whatever the column); 640 until measured (static HTML)
   let width = $state(0);

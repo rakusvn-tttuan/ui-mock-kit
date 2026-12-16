@@ -3,29 +3,49 @@
   // lib/datatable.ts: sort / sortBy = multi-column sort (header click, shift+click or the sort bar adds keys),
   // columns / hiddenCols = show / hide columns, resizable = drag a header's right edge to set a column width (double-click:
   // back to automatic; long text truncates with a tooltip, or wraps with wrap), remember = keep all of it in localStorage.
+  // pageSize = draw one page of the sorted, filtered rows (pager below); refresh = re-read a persisted source every n s.
+  // Rows are keyed by object identity, so a poll that only prepends rows moves the old <tr>s instead of redrawing them.
   // Without them the markup is the plain table it always was.
   import Card from '../ui/Card.svelte';
   import Value from '../ui/Value.svelte';
   import { format } from '../lib/format.ts';
-  import { useSource } from '../stores/page.ts';
+  import { usePage } from '../stores/page.ts';
   import {
-    COL_MAX, COL_MIN, addSort, decodeView, describeSort, encodeView, flipSort, freezeWidths, initialView, removeSort, resetWidth, setWidth,
+    COL_MAX, COL_MIN, addSort, decodeView, pageOf, rowKeys, describeSort, encodeView, flipSort, freezeWidths, initialView, removeSort, resetWidth, setWidth,
     shownCols, sortRows, toggleCol, toggleSort,
     type SortKey, type TableView,
   } from '../lib/datatable.ts';
   import type { PropsOf } from '../catalog/index.ts';
 
-  let { source, title, cols, sort = false, sortBy, columns = false, hiddenCols, remember, resizable = false, wrap = false }: PropsOf<'DataTable'> = $props();
+  let { source, title, cols, sort = false, sortBy, columns = false, hiddenCols, remember, resizable = false, wrap = false, pageSize, refresh }: PropsOf<'DataTable'> = $props();
 
-  const { visible, selected, select } = useSource(source);
+  const pageState = usePage();
+  const src = pageState.sources[source];
+  if (!src) throw new Error(`Unknown source "${source}"`);
+  const { visible, selected, select, query, filters } = src;
+  $effect(() => { if (!refresh) return; return pageState.poll(source, refresh); });
   const uid = $props.id();
 
   const sortable = $derived(sort || !!sortBy?.length);
-  const enhanced = $derived(sortable || columns || resizable || !!hiddenCols?.length);
+  const enhanced = $derived(sortable || columns || resizable || !!pageSize || !!hiddenCols?.length);
   const defaults = () => initialView(cols, sortBy, hiddenCols);
   let view = $state<TableView>(defaults());
   const shown = $derived(shownCols(cols, view.hidden));
   const rows = $derived(sortable ? sortRows($visible, view.sort, cols) : $visible);
+
+  // paging: pg is kept inside the page count by pageOf; a new search, filter or sort goes back to page 1 (new rows
+  // from a poll do not, so a reader on page 3 stays there)
+  let pg = $state(0);
+  $effect(() => { void $query; void $filters; void view.sort; pg = 0; });
+  const paged = $derived(pageSize ? pageOf(rows, pg, pageSize) : null);
+  const ids = new WeakMap<object, number>();
+  const seq = { n: 0 };
+  const items = $derived.by(() => {
+    const list = paged ? paged.rows : rows;
+    const keys = rowKeys(list, ids, seq);
+    return list.map((row, i) => ({ row, k: keys[i] }));
+  });
+  const n = (v: number) => v.toLocaleString('vi-VN');
   const label = (key: string) => cols.find((c) => c.key === key)?.label ?? key;
   const rank = (key: string) => view.sort.findIndex((s) => s.key === key);
   const dirWord = (s: SortKey) => (s.dir === 'asc' ? 'tăng dần' : 'giảm dần');
@@ -107,7 +127,7 @@
       <table>
         <thead><tr>{#each cols as c (c.key)}<th>{c.label}</th>{/each}</tr></thead>
         <tbody>
-          {#each $visible as row, i (i)}
+          {#each items as { row, k } (k)}
             <tr class:active={$selected === row} onclick={() => select(row)}>
               {#each cols as c (c.key)}<td><Value value={row[c.key]} as={c.format} /></td>{/each}
             </tr>
@@ -218,7 +238,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each rows as row, i (i)}
+          {#each items as { row, k } (k)}
             <tr class:active={$selected === row} onclick={() => select(row)}>
               {#each shown as c (c.key)}
                 {#if resizable}<td><div class="cell" title={tip(row[c.key], c.format)}><Value value={row[c.key]} as={c.format} /></div></td>
@@ -229,6 +249,17 @@
         </tbody>
       </table>
     </div>
+    {#if paged && paged.pages > 1}
+      <nav class="pager" aria-label="Phân trang {title ?? ''}">
+        <button type="button" onclick={() => (pg = 0)} disabled={paged.page === 0} aria-label="Trang đầu">«</button>
+        <button type="button" onclick={() => (pg = paged.page - 1)} disabled={paged.page === 0} aria-label="Trang trước">‹</button>
+        <span class="pinfo" aria-live="polite">Trang <b>{paged.page + 1}</b> / {n(paged.pages)} · dòng {n(paged.from)}–{n(paged.to)} / {n(rows.length)}</span>
+        <button type="button" onclick={() => (pg = paged.page + 1)} disabled={paged.page >= paged.pages - 1} aria-label="Trang sau">›</button>
+        <button type="button" onclick={() => (pg = paged.pages - 1)} disabled={paged.page >= paged.pages - 1} aria-label="Trang cuối">»</button>
+      </nav>
+    {:else if paged}
+      <p class="pager pinfo">{n(rows.length)} dòng</p>
+    {/if}
   {:else}
     <p class="muted">Không có dữ liệu</p>
   {/if}
@@ -258,6 +289,11 @@
   select { font: inherit; color: var(--c-text); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius-sm); padding: 0 var(--s-1); line-height: 1.8; }
   .plain { color: var(--c-primary); text-decoration: underline; text-underline-offset: 2px; }
   .picker { position: relative; margin-left: auto; }
+  .pager { display: flex; align-items: center; justify-content: flex-end; gap: var(--s-1); margin-top: var(--s-2); font-size: var(--fs-sm); }
+  .pager button { min-width: 2em; line-height: 1.8; border: 1px solid var(--c-border); border-radius: var(--radius-sm); background: var(--c-surface); }
+  .pager button:not(:disabled):hover { background: var(--c-surface-2); }
+  .pinfo { color: var(--c-text-muted); padding: 0 var(--s-2); font-variant-numeric: tabular-nums; }
+  .pinfo b { color: var(--c-text); font-weight: 600; }
   .pick { border: 1px solid var(--c-border); border-radius: var(--radius-sm); padding: 0 var(--s-2); line-height: 1.8; background: var(--c-surface); }
   .pick[aria-expanded='true'] { background: var(--c-surface-2); }
   .count { color: var(--c-text-muted); }

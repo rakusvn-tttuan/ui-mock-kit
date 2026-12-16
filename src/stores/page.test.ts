@@ -98,3 +98,36 @@ test('poll: one timer per source at the shortest interval; not for sources that 
   page.poll('local', 1)();
   assert.equal(createPageState(mock, { persist: ['customers'], api }).poll('customers', 1) instanceof Function, true);
 });
+
+test('reuseRows / sourceParams: unchanged rows keep their object across a poll; params go to every read', async () => {
+  const { reuseRows } = await import('./page.ts');
+  const { rowsUrl } = await import('./persist.ts');
+  const a = { id: 1 }; const b = { id: 2 }; const dupA = { id: 1 };
+  const next = reuseRows([a, b, dupA], [{ id: 3 }, { id: 1 }, { id: 2 }, { id: 1 }, { id: 1 }]);
+  assert.equal(next[1], a); assert.equal(next[2], b); assert.equal(next[3], dupA);
+  assert.notEqual(next[4], a, 'each old object used once');
+  assert.deepEqual(next[0], { id: 3 });
+
+  assert.equal(rowsUrl('T', 'activity', { days: 7, limit: 2000, all: true, source: 'x' }), '/api/rows?task=T&source=activity&days=7&limit=2000&all=true');
+  const calls: unknown[] = [];
+  const { api } = fakeApi();
+  const page = createPageState(mock, { task: 'T', persist: ['customers'], params: { customers: { days: 7 } }, api: { ...api, list: async (t, s, p) => (calls.push(p), api.list(t, s)) } });
+  await page.connect();
+  await page.refresh('customers');
+  assert.deepEqual(calls, [{ days: 7 }, { days: 7 }]);
+});
+
+test('refresh: a poll that prepends rows keeps the old row objects (keyed lists move, selection stays)', async () => {
+  const db: Row[] = [{ id: 2 }, { id: 1 }];
+  const api: RowsApi = { list: async () => structuredClone(db), add: async () => null, clear: async () => null };
+  const page = createPageState({ log: [{ id: 0 }] }, { task: 'T', persist: ['log'], api });
+  await page.connect();
+  const [two, one, zero] = page.sources.log.all.get();
+  page.sources.log.select(one);
+  db.unshift({ id: 3 });
+  assert.equal(await page.refresh('log'), true);
+  const now = page.sources.log.all.get();
+  assert.deepEqual(now.map((r) => r.id), [3, 2, 1, 0]);
+  assert.equal(now[1], two); assert.equal(now[2], one); assert.equal(now[3], zero);
+  assert.equal(page.sources.log.selected.get(), now[2]);
+});

@@ -10,10 +10,11 @@ type JsonSchema = {
 };
 
 export const PAGE_SIGNATURE = [
-  'Page{title, summary?, eyebrow?, meta?:{label, value}[], toc?, data?:{<name>: "file.json" (tasks/mock) | row[]}, persist?:string[], layout?:Layout, body:Block[]}',
+  'Page{title, summary?, eyebrow?, meta?:{label, value}[], toc?, data?:{<name>: "file.json" (tasks/mock) | row[]}, persist?:string[], sourceParams?:{<source>: {<param>: string|number|boolean}}, layout?:Layout, body:Block[]}',
   '  Layout = {main?:tabs|grid|single, cardsOpen?:first|all|none, dense?:boolean, toc?:boolean, theme?:boolean, header?:boolean, width?:normal|wide|full, stateBar?:boolean} → artifact frame (sticky nav, Mục lục,',
   '    expand/collapse all, theme toggle); tabs = one top-level Section with id per tab. Images: src = file name uploaded for the page.',
   '  persist = data sources whose rows added via Form are saved to Postgres (falls back to memory without DATABASE_URL).',
+  '  sourceParams = extra query params sent with every read of a persisted source (GET /api/rows?task&source&<param>=…); refresh (seconds) on Flow / DataTable / DataChart / StatCards re-reads it.',
   '  Any block may add hidden:true → kept in the spec, left out of the built / published page (drafts, internal notes).',
   '  Block = {c:<Name>, ...props}. Text supports `code`, **bold**, [label](#anchor | ?q | /path | ./rel | page:<id>#anchor | https://…), [[badge|tone]], \\n.',
   '  toc (page or block) → side table of contents; groups split when block type changes.',

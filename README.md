@@ -352,8 +352,23 @@ Các block có cùng `source` sẽ dùng chung state: lọc, chọn dòng, thêm
 | `remember` | – | khoá localStorage (`mock-kit:table:<remember>`): giữ thứ tự sắp xếp, cột đang hiện và độ rộng cột qua lần tải lại |
 | `resizable` | `false` | kéo mép phải tiêu đề cột để đổi độ rộng (chuột, cảm ứng; hoặc focus tay nắm rồi ←/→, Shift = bước lớn, Delete = về mặc định); bấm đúp tay nắm: cột đó về độ rộng tự động; "Độ rộng mặc định" trong nút **Cột** (hoặc cạnh thanh sắp xếp khi không có nút Cột) bỏ hết. Chữ dài bị cắt `…` và hiện đủ khi rê chuột (tối đa 28em khi chưa đặt độ rộng, nên một cột "Tên" dài không còn đẩy bảng tràn ngang) |
 | `wrap` | `false` | cùng `resizable`: chữ dài xuống dòng thay vì bị cắt |
+| `pageSize` | – | số dòng mỗi trang (5..1000): chỉ vẽ một trang, thanh phân trang « ‹ Trang x / n · dòng a–b / N › » ở dưới. Lọc, tìm, sắp xếp vẫn chạy trên mọi dòng; đổi bộ lọc / từ khoá / sắp xếp thì về trang 1, dòng mới từ `refresh` thì giữ trang đang xem. Dùng cho log vài nghìn dòng: mỗi lần poll chỉ vẽ lại một trang |
+| `refresh` | – | số giây (0..3600) giữa hai lần đọc lại `source` từ host (source phải nằm trong `persist`), như `Flow` |
 
 Sắp xếp chạy trên các dòng đã lọc (FilterBar), chọn dòng vẫn mở DetailPanel như cũ.
+
+**Dữ liệu sống (`refresh`).** `DataTable`, `DataChart`, `StatCards` (prop ở cấp block, áp cho mọi source mà các thẻ đếm) và `Flow` có `refresh`: số giây giữa hai lần đọc lại một source trong `persist` qua `GET /api/rows`. Các block cùng source dùng chung một timer (chu kỳ ngắn nhất) và cùng một danh sách dòng, nên bảng, biểu đồ và thẻ KPI luôn khớp nhau. Lần đọc bị bỏ qua khi tab đang ẩn, khi lần trước chưa xong, khi reviewer đang xem trạng thái khác; lỗi thì giữ dòng cũ; dòng y hệt lần trước thì không đặt lại. Dòng không đổi giữ nguyên object cũ (so JSON), nên poll chỉ thêm dòng mới lên đầu thì bảng chỉ chèn `<tr>` mới (hàng được key theo object), dòng đang chọn vẫn được chọn.
+
+**Tham số đọc (`sourceParams`).** Cấp trang: `"sourceParams": { "activity": { "days": 7, "limit": 2000 } }` gửi thêm query vào mỗi lần đọc source đó: `GET /api/rows?task=…&source=activity&days=7&limit=2000` (string / number / boolean; chỉ cho source trong `persist`; không ghi đè `task` / `source`). Host tự quyết định hiểu tham số nào.
+
+```json
+{ "data": { "activity": [] }, "persist": ["activity"], "sourceParams": { "activity": { "days": 7, "limit": 2000 } },
+  "body": [
+    { "c": "StatCards", "refresh": 15, "items": [{ "label": "Sự kiện", "source": "activity" }] },
+    { "c": "DataChart", "source": "activity", "kind": "column", "x": "hour", "series": [{ "field": "n", "label": "Sự kiện" }], "refresh": 15 },
+    { "c": "DataTable", "source": "activity", "pageSize": 50, "sort": true, "refresh": 15,
+      "cols": [{ "key": "at", "label": "Lúc" }, { "key": "kind", "label": "Loại" }, { "key": "summary", "label": "Nội dung" }] }] }
+```
 
 ```json
 { "c": "DataTable", "source": "orders", "sort": true, "sortBy": [{ "key": "total", "dir": "desc" }], "columns": true,
@@ -368,7 +383,7 @@ Sắp xếp chạy trên các dòng đã lọc (FilterBar), chọn dòng vẫn m
   "series": [{ "field": "w_output", "label": "Output" }, { "field": "w_cache_read", "label": "Đọc cache" }] }
 ```
 
-`scatter` có thêm vài prop (chỉ dùng được với kind này): `xLabel` (tên trục x, mặc định là tên field), `size` (field số → diện tích bong bóng), `label` (field tên điểm: hiện trong tooltip, vẽ cạnh chấm khi ≤ 12 điểm), `color` (field phân loại → màu + chú giải; quá 6 giá trị thì 5 giá trị nhiều nhất + "khác"), `median: true` (đường trung vị đứt nét trên cả hai trục, chia bốn góc). Trục x / y không bắt buộc từ 0 (giữ 0 khi số nhỏ nhất dưới ¼ số lớn nhất); `unit`, `target` áp cho trục y.
+`scatter` có thêm vài prop (chỉ dùng được với kind này): `xLabel` (tên trục x, mặc định là tên field), `size` (field số → diện tích bong bóng), `label` (field tên điểm: hiện trong tooltip, vẽ cạnh chấm khi ≤ 12 điểm), `color` (field phân loại → màu + chú giải; quá 6 giá trị thì 5 giá trị nhiều nhất + "khác"), `median: true` (đường trung vị đứt nét trên cả hai trục, chia bốn góc). Trục x / y không bắt buộc từ 0 (giữ 0 khi số nhỏ nhất dưới ¼ số lớn nhất); `unit`, `target` áp cho trục y. Mọi kind nhận `refresh` (xem "Dữ liệu sống" ở trên).
 
 ```json
 { "c": "DataChart", "source": "agents", "kind": "scatter", "title": "Dùng nhiều × hiệu quả", "x": "tokens", "xLabel": "Token / 30 ngày",
