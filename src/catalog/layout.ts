@@ -17,6 +17,9 @@ export const layoutSchema = z.object({
   labels: z.boolean().optional().describe('nav buttons show their text label next to the icon (default: icon only, label as tooltip)'),
   scrollTop: z.boolean().optional(),
   scrollTopAt: z.number().int().min(0).optional().describe('px scrolled before the scroll-to-top button shows'),
+  header: z.boolean().optional().describe('page header (eyebrow, title, summary, meta) above the nav; false = the nav is the top of the page, the title stays in the browser tab'),
+  stateBar: z.boolean().optional().describe('reviewer toolbar above data pages (preview ready / loading / empty / error, where added rows are stored); false for live dashboards'),
+  width: z.enum(['normal', 'wide', 'full']).optional().describe('content width: normal 1120px, wide 1440px, full = the whole window'),
 }).strict();
 
 export type LayoutInput = z.infer<typeof layoutSchema>;
@@ -25,6 +28,7 @@ export type Layout = Required<LayoutInput>;
 export const LAYOUT_DEFAULTS: Layout = {
   main: 'tabs', gridMinCol: 360, cardsOpen: 'first', dense: false,
   toc: true, tocDepth: 2, expandAll: true, theme: true, labels: false, scrollTop: true, scrollTopAt: 480,
+  header: true, width: 'normal', stateBar: true,
 };
 
 /** Later layers win; undefined values never override. */

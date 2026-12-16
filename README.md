@@ -163,6 +163,9 @@ thì vẫn là trang cũ có mục lục bên trái.
 | `expandAll`, `theme`, `scrollTop` | `true` | Các nút trên nav |
 | `labels` | `false` | Nút trên nav hiện chữ cạnh icon; mặc định chỉ icon (chữ nằm ở tooltip / aria-label) |
 | `scrollTopAt` | `480` | Cuộn quá bao nhiêu px thì hiện nút lên đầu trang |
+| `header` | `true` | `false`: bỏ phần đầu trang (eyebrow, tiêu đề, summary, meta), nav nằm trên cùng; tiêu đề vẫn ở tab trình duyệt |
+| `stateBar` | `true` | `false`: ẩn thanh xem trước trạng thái (ready / loading / empty / error, nơi lưu dòng thêm) trên trang dữ liệu — dùng cho dashboard thật |
+| `width` | `normal` | Độ rộng nội dung: `normal` 1120px, `wide` 1440px, `full` hết cửa sổ |
 
 Thứ tự ưu tiên: mặc định của kit < setting `layout` lưu trong store (`layout_settings`, `npm run page -- layout`) < `page.layout`.
 Section có `open` (`true` mở / `false` đóng) thành khối gập được (theo nút Mở hết / Đóng hết); Section là tab thì không gập được.
@@ -323,6 +326,24 @@ PAGE_STORE=postgres DOCKER_DATABASE_URL=postgres://mockkit:mockkit@postgres:5432
 ```
 
 Các block có cùng `source` sẽ dùng chung state: lọc, chọn dòng, thêm mới. Ví dụ: FilterBar lọc thì DataTable, DataChart và StatCards cập nhật theo, click một dòng thì DetailPanel hiện chi tiết, submit Form thì bảng có thêm dòng mới. Trang nào có `data` thì có thêm thanh **ready / loading / empty / error** để reviewer xem trước mọi trạng thái của UI.
+
+`DataTable` có thêm vài prop tuỳ chọn (không đặt thì bảng y như cũ):
+
+| Prop | Mặc định | Tác dụng |
+|---|---|---|
+| `sort` | `false` | bấm tiêu đề cột để sắp xếp (tăng → giảm → bỏ); Shift+bấm (hoặc Shift+Enter) / ô "+ cột phụ…" trên thanh sắp xếp thêm cột thứ 2, 3…; tiêu đề hiện chiều ▲▼ và thứ tự ưu tiên. So sánh số, ngày (ISO hoặc `format: "date"`), chữ (tiếng Việt, số trong chữ theo giá trị); ô trống luôn ở cuối |
+| `sortBy` | – | thứ tự ban đầu `[{ "key", "dir": "asc" \| "desc" }]`, phần tử đầu là khoá chính (tự bật `sort`) |
+| `columns` | `false` | nút **Cột n/m**: bật / tắt từng cột, "Hiện hết", "Mặc định" (luôn còn ít nhất một cột) |
+| `hiddenCols` | – | key các cột ẩn lúc đầu (vẫn bật lại được trong nút Cột) |
+| `remember` | – | khoá localStorage (`mock-kit:table:<remember>`): giữ thứ tự sắp xếp và cột đang hiện qua lần tải lại |
+
+Sắp xếp chạy trên các dòng đã lọc (FilterBar), chọn dòng vẫn mở DetailPanel như cũ.
+
+```json
+{ "c": "DataTable", "source": "orders", "sort": true, "sortBy": [{ "key": "total", "dir": "desc" }], "columns": true,
+  "hiddenCols": ["note"], "remember": "orders",
+  "cols": [{ "key": "id", "label": "Mã" }, { "key": "total", "label": "Tổng", "format": "money" }, { "key": "note", "label": "Ghi chú" }] }
+```
 
 `DataChart` vẽ biểu đồ sống từ một source: `bar` (xếp hạng ngang, mặc định top 10), `column` (cột theo x), `stack` (cột chồng: các phần của một tổng theo x), `line` (đường theo x). Trục giá trị luôn từ 0 và chỉ một trục; `unit: "pct"` cho giá trị phần trăm; `target` vẽ đường tham chiếu đứt nét có tên và số. Rê chuột / tab tới một cột hiện giá trị. Màu series theo thứ tự cố định (tối đa 6, đã kiểm mù màu cho nền sáng và tối); vài màu nền sáng dưới 3:1 nên đặt kèm một DataTable cùng source làm bảng số.
 

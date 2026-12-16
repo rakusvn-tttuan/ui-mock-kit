@@ -71,6 +71,9 @@ test('every catalog block has schema info and a sample that validates on its own
   assert.deepEqual(info.map((b) => b.name), blockNames);
   assert.ok(info.find((b) => b.name === 'Section')?.container);
   assert.equal(info.find((b) => b.name === 'DataTable')?.group, 'data');
+  // the inspector form edits DataTable's view props (sort, sortBy, columns, hiddenCols, remember) from its schema
+  const dt = info.find((b) => b.name === 'DataTable')?.schema.properties ?? {};
+  assert.deepEqual(['sort', 'sortBy', 'columns', 'hiddenCols', 'remember'].map((k) => dt[k]?.type), ['boolean', 'array', 'boolean', 'array', 'string']);
   assert.ok(!('body' in (pageInfo().properties ?? {})));
   // Samples harvested from the repo's own specs (as the /builder page does), schema fallback for the rest.
   const root = join(import.meta.dirname, '..', '..');

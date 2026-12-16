@@ -24,6 +24,13 @@ test('unknown block and unknown source are rejected, including inside Grid', () 
   assert.ok(!r.ok && r.errors[1].includes('unknown source "x"'));
 });
 
+test('DataTable view props are optional and checked', () => {
+  const t = (extra: Record<string, unknown>) => validatePage(page([{ c: 'DataTable', source: 'orders', cols: [{ key: 'id', label: 'ID' }], ...extra }]));
+  assert.equal(t({ sort: true, sortBy: [{ key: 'id', dir: 'desc' }], columns: true, hiddenCols: ['id'], remember: 'orders' }).ok, true);
+  assert.equal(t({ sortBy: [{ key: 'id', dir: 'up' }] }).ok, false);
+  assert.equal(t({ hiddenCols: 'id' }).ok, false);
+});
+
 test('unknown props are rejected (strict)', () => {
   const r = validatePage(page([{ c: 'Callout', text: 'x', color: 'red' }]));
   assert.equal(r.ok, false);
@@ -32,7 +39,10 @@ test('unknown props are rejected (strict)', () => {
 test('compact signature', () => {
   assert.equal(
     signature('DataTable'),
-    'DataTable{source, title?, cols:{key, label, format?:Format}[]} — Table of a source rows (filtered); click a row to select it',
+    'DataTable{source, title?, cols:{key, label, format?:Format}[], sort?:boolean, sortBy?:{key, dir?:asc|desc}[], columns?:boolean, '
+      + 'hiddenCols?:string[], remember?} — Table of a source rows (filtered); click a row to select it. Opt-in: sort = click a header '
+      + '(asc → desc → off), shift+click or the sort bar adds keys (numbers, dates, text); columns = picker to show / hide columns; '
+      + 'remember = keep both in the browser',
   );
   assert.ok(signature('Table').includes('cols:(string|{label, mono?:boolean})[]'));
   assert.ok(catalogText().split('\n').length > 5);

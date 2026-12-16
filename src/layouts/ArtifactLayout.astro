@@ -15,6 +15,7 @@ import Enhance from './Enhance.astro';
 type Layout = {
   main: 'tabs' | 'grid' | 'single'; gridMinCol: number; toc: boolean; tocDepth: number;
   expandAll: boolean; theme: boolean; labels?: boolean; scrollTop: boolean; scrollTopAt: number;
+  header?: boolean; width?: 'normal' | 'wide' | 'full';
 };
 interface Props {
   title: string;
@@ -41,7 +42,7 @@ const config = JSON.stringify({ key, tocDepth: layout.tocDepth, scrollTopAt: lay
 const themeScript = `(function(){try{var t=localStorage.getItem(${JSON.stringify(`${key}:theme`)});if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();`;
 ---
 <!doctype html>
-<html lang="vi" data-skin={skin}>
+<html lang="vi" data-skin={skin} data-width={layout.width && layout.width !== 'normal' ? layout.width : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -52,13 +53,15 @@ const themeScript = `(function(){try{var t=localStorage.getItem(${JSON.stringify
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Noto+Sans+JP:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" />
     {themeCss && <style is:inline set:html={themeCss} />}
   </head>
-  <body>
+  <body id={layout.header === false ? 'top' : undefined}>
+    {layout.header !== false && (
     <header class="al-head" id="top">
       {(eyebrow ?? id) && <div class="al-eyebrow">{eyebrow ?? id}</div>}
       <h1>{title}</h1>
       {summary && <p class="al-lede" set:html={inline(summary)} />}
       {meta.length > 0 && <dl>{meta.map((m) => (<><dt>{m.label}</dt><dd set:html={inline(m.value)} /></>))}</dl>}
     </header>
+    )}
 
     {(tabs.length > 0 || hasTools) && (
       <nav class="al-nav" aria-label="Điều hướng trang">

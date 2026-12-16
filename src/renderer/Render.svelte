@@ -8,11 +8,13 @@
   import type { Row } from '../stores/source.ts';
   import type { Node } from '../catalog/index.ts';
 
-  let { body, data, task, persist = [] }: {
+  let { body, data, task, persist = [], stateBar = true }: {
     body: Node[];
     data: Record<string, Row[]>;
     task?: string;
     persist?: string[];
+    /** Reviewer toolbar (layout.stateBar); false on live dashboards. */
+    stateBar?: boolean;
   } = $props();
 
   const page = providePage(createPageState(data, { task, persist }));
@@ -24,7 +26,7 @@
   onMount(() => { page.connect(); });
 </script>
 
-{#if isApp}
+{#if isApp && stateBar}
   <StateBar value={$view} onchange={page.setView} storage={persistent ? $storage : undefined} onreset={page.resetSaved} />
 {/if}
 
