@@ -14,7 +14,7 @@
     <dl>
       {#each fields as f (f.key)}
         <dt>{f.label}</dt>
-        <dd><Value value={$selected[f.key]} as={f.format} /></dd>
+        <dd><Value value={$selected[f.key]} as={f.format} copy /></dd>
       {/each}
     </dl>
   {:else}
@@ -25,5 +25,5 @@
 <style>
   dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--s-2) var(--s-4); margin: 0; }
   dt { color: var(--c-text-muted); font-size: var(--fs-sm); }
-  dd { margin: 0; }
+  dd { margin: 0; min-width: 0; }
 </style>

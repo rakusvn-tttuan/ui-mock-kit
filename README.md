@@ -170,6 +170,20 @@ thì vẫn là trang cũ có mục lục bên trái.
 Thứ tự ưu tiên: mặc định của kit < setting `layout` lưu trong store (`layout_settings`, `npm run page -- layout`) < `page.layout`.
 Section có `open` (`true` mở / `false` đóng) thành khối gập được (theo nút Mở hết / Đóng hết); Section là tab thì không gập được.
 Link `#id` mở đúng tab và mở các Card cha. Không có JS thì mọi tab hiện lần lượt, nav thành mục lục thường.
+
+Icon và màu cho tab / Section: `"icon"` = icon phẳng hai lớp (SVG inline, không tải gì thêm) đứng trước tên tab, trước
+tiêu đề Section ở mọi bố cục và trước mục của Section trong Mục lục; `"color"` = màu của icon, của gạch dưới tab đang mở
+và nền nhạt khi rê chuột lên tab. Tab không có `color` giữ nguyên kiểu cũ (icon theo màu chữ). Icon chỉ để trang trí
+(`aria-hidden`), tên tab vẫn là chữ.
+
+```json
+{ "c": "Section", "id": "memory", "title": "Bộ nhớ", "icon": "brain", "color": "violet", "children": [ … ] }
+```
+
+| Prop | Giá trị |
+|---|---|
+| `icon` | `brain` `robot` `tasks` `share` `chart` `book` `activity` `history` `home` `settings` `database` `users` `bell` `search` `code` `file` `calendar` `shield` `cloud` `bolt` `folder` `star` `flag` `link` `chat` `key` `globe` `layers` `list` `server` `eye` `tag`; tên đồng nghĩa: `memory` = brain, `agent` = robot, `checklist` = tasks, `analytics` = chart, `reference` = book, `log` = activity |
+| `color` | `blue` `green` `amber` `violet` `teal` `rose` `slate` `orange` `indigo` `cyan` `pink` `red` (token `--c-pal-<tên>`, có giá trị riêng cho nền sáng và tối) hoặc mã hex `#rgb` / `#rrggbb` (dùng nguyên cho cả hai nền) |
 Spec khung: [`templates/artifact-report.json`](templates/artifact-report.json); [`templates/hanbai-investigation.json`](templates/hanbai-investigation.json) cũng đã dùng khung này.
 
 ### ② Page store: file, SQLite hoặc Postgres (cấu hình qua `.env`)
@@ -335,22 +349,72 @@ Các block có cùng `source` sẽ dùng chung state: lọc, chọn dòng, thêm
 | `sortBy` | – | thứ tự ban đầu `[{ "key", "dir": "asc" \| "desc" }]`, phần tử đầu là khoá chính (tự bật `sort`) |
 | `columns` | `false` | nút **Cột n/m**: bật / tắt từng cột, "Hiện hết", "Mặc định" (luôn còn ít nhất một cột) |
 | `hiddenCols` | – | key các cột ẩn lúc đầu (vẫn bật lại được trong nút Cột) |
-| `remember` | – | khoá localStorage (`mock-kit:table:<remember>`): giữ thứ tự sắp xếp và cột đang hiện qua lần tải lại |
+| `remember` | – | khoá localStorage (`mock-kit:table:<remember>`): giữ thứ tự sắp xếp, cột đang hiện và độ rộng cột qua lần tải lại |
+| `resizable` | `false` | kéo mép phải tiêu đề cột để đổi độ rộng (chuột, cảm ứng; hoặc focus tay nắm rồi ←/→, Shift = bước lớn, Delete = về mặc định); bấm đúp tay nắm: cột đó về độ rộng tự động; "Độ rộng mặc định" trong nút **Cột** (hoặc cạnh thanh sắp xếp khi không có nút Cột) bỏ hết. Chữ dài bị cắt `…` và hiện đủ khi rê chuột (tối đa 28em khi chưa đặt độ rộng, nên một cột "Tên" dài không còn đẩy bảng tràn ngang) |
+| `wrap` | `false` | cùng `resizable`: chữ dài xuống dòng thay vì bị cắt |
+| `pageSize` | – | số dòng mỗi trang (5..1000): chỉ vẽ một trang, thanh phân trang « ‹ Trang x / n · dòng a–b / N › » ở dưới. Lọc, tìm, sắp xếp vẫn chạy trên mọi dòng; đổi bộ lọc / từ khoá / sắp xếp thì về trang 1, dòng mới từ `refresh` thì giữ trang đang xem. Dùng cho log vài nghìn dòng: mỗi lần poll chỉ vẽ lại một trang |
+| `refresh` | – | số giây (0..3600) giữa hai lần đọc lại `source` từ host (source phải nằm trong `persist`), như `Flow` |
 
 Sắp xếp chạy trên các dòng đã lọc (FilterBar), chọn dòng vẫn mở DetailPanel như cũ.
 
+`format` của cột (`DataTable.cols`, `DetailPanel.fields`): `text` (mặc định; object hiện dạng JSON một dòng), `money`, `date`, `badge`, `code`: khối chữ đơn cách giữ nguyên khoảng trắng / thụt lề / xuống dòng, dòng dài tự xuống dòng, cao quá 20em thì cuộn (trong ô bảng: 8em). Object, hoặc chuỗi chứa JSON object / mảng, được in đẹp thụt 2 khoảng; chuỗi khác giữ nguyên. Dùng cho payload JSON của log trong DetailPanel; ở đó khối có thêm nút **Sao chép** (chép đúng chữ đang hiện, đổi thành "Đã chép" 1,5 giây).
+
+**Dữ liệu sống (`refresh`).** `DataTable`, `DataChart`, `StatCards` (prop ở cấp block, áp cho mọi source mà các thẻ đếm) và `Flow` có `refresh`: số giây giữa hai lần đọc lại một source trong `persist` qua `GET /api/rows`. Các block cùng source dùng chung một timer (chu kỳ ngắn nhất) và cùng một danh sách dòng, nên bảng, biểu đồ và thẻ KPI luôn khớp nhau. Lần đọc bị bỏ qua khi tab đang ẩn, khi lần trước chưa xong, khi reviewer đang xem trạng thái khác; lỗi thì giữ dòng cũ; dòng y hệt lần trước thì không đặt lại. Dòng không đổi giữ nguyên object cũ (so JSON), nên poll chỉ thêm dòng mới lên đầu thì bảng chỉ chèn `<tr>` mới (hàng được key theo object), dòng đang chọn vẫn được chọn.
+
+**Tham số đọc (`sourceParams`).** Cấp trang: `"sourceParams": { "activity": { "days": 7, "limit": 2000 } }` gửi thêm query vào mỗi lần đọc source đó: `GET /api/rows?task=…&source=activity&days=7&limit=2000` (string / number / boolean; chỉ cho source trong `persist`; không ghi đè `task` / `source`). Host tự quyết định hiểu tham số nào.
+
+```json
+{ "data": { "activity": [] }, "persist": ["activity"], "sourceParams": { "activity": { "days": 7, "limit": 2000 } },
+  "body": [
+    { "c": "StatCards", "refresh": 15, "items": [{ "label": "Sự kiện", "source": "activity" }] },
+    { "c": "DataChart", "source": "activity", "kind": "column", "x": "hour", "series": [{ "field": "n", "label": "Sự kiện" }], "refresh": 15 },
+    { "c": "DataTable", "source": "activity", "pageSize": 50, "sort": true, "refresh": 15,
+      "cols": [{ "key": "at", "label": "Lúc" }, { "key": "kind", "label": "Loại" }, { "key": "summary", "label": "Nội dung" }] }] }
+```
+
 ```json
 { "c": "DataTable", "source": "orders", "sort": true, "sortBy": [{ "key": "total", "dir": "desc" }], "columns": true,
-  "hiddenCols": ["note"], "remember": "orders",
+  "hiddenCols": ["note"], "remember": "orders", "resizable": true,
   "cols": [{ "key": "id", "label": "Mã" }, { "key": "total", "label": "Tổng", "format": "money" }, { "key": "note", "label": "Ghi chú" }] }
 ```
 
-`DataChart` vẽ biểu đồ sống từ một source: `bar` (xếp hạng ngang, mặc định top 10), `column` (cột theo x), `stack` (cột chồng: các phần của một tổng theo x), `line` (đường theo x). Trục giá trị luôn từ 0 và chỉ một trục; `unit: "pct"` cho giá trị phần trăm; `target` vẽ đường tham chiếu đứt nét có tên và số. Rê chuột / tab tới một cột hiện giá trị. Màu series theo thứ tự cố định (tối đa 6, đã kiểm mù màu cho nền sáng và tối); vài màu nền sáng dưới 3:1 nên đặt kèm một DataTable cùng source làm bảng số.
+`DataChart` vẽ biểu đồ sống từ một source: `bar` (xếp hạng ngang, mặc định top 10), `column` (cột theo x), `stack` (cột chồng: các phần của một tổng theo x), `line` (đường theo x), `scatter` (mỗi dòng một chấm tại (`x`, `series[0]`), cả hai trục là số). Trục giá trị luôn từ 0 và chỉ một trục; `unit: "pct"` cho giá trị phần trăm; `target` vẽ đường tham chiếu đứt nét có tên và số. Rê chuột / tab tới một cột hiện giá trị. Màu series theo thứ tự cố định (tối đa 6, đã kiểm mù màu cho nền sáng và tối); vài màu nền sáng dưới 3:1 nên đặt kèm một DataTable cùng source làm bảng số.
 
 ```json
 { "c": "DataChart", "source": "daily", "kind": "stack", "x": "day", "title": "Tiền token đi vào đâu mỗi ngày",
   "series": [{ "field": "w_output", "label": "Output" }, { "field": "w_cache_read", "label": "Đọc cache" }] }
 ```
+
+`scatter` có thêm vài prop (chỉ dùng được với kind này): `xLabel` (tên trục x, mặc định là tên field), `size` (field số → diện tích bong bóng), `label` (field tên điểm: hiện trong tooltip, vẽ cạnh chấm khi ≤ 12 điểm), `color` (field phân loại → màu + chú giải; quá 6 giá trị thì 5 giá trị nhiều nhất + "khác"), `median: true` (đường trung vị đứt nét trên cả hai trục, chia bốn góc). Trục x / y không bắt buộc từ 0 (giữ 0 khi số nhỏ nhất dưới ¼ số lớn nhất); `unit`, `target` áp cho trục y. Mọi kind nhận `refresh` (xem "Dữ liệu sống" ở trên).
+
+```json
+{ "c": "DataChart", "source": "agents", "kind": "scatter", "title": "Dùng nhiều × hiệu quả", "x": "tokens", "xLabel": "Token / 30 ngày",
+  "series": [{ "field": "eff", "label": "Hiệu quả (%)" }], "unit": "pct", "size": "sessions", "label": "agent", "color": "client", "median": true }
+```
+
+`Flow` vẽ sơ đồ nút / cạnh có chuyển động (giống React Flow / Svelte Flow, viết bằng SVG thuần): trạng thái agent nối với hub theo thời gian thực, hoặc sơ đồ kiến trúc tĩnh.
+
+| Prop | Mặc định | Tác dụng |
+|---|---|---|
+| `nodes` | – | `{ id, label, sub?, kind?: agent\|hub\|store\|service\|client\|group, parent?, status?: online\|idle\|offline\|ok\|warn\|error, x?, y? }`. `parent` = id của nút nhóm, nút được vẽ bên trong và nhóm tự co giãn quanh các nút con. `x` / `y` = góc trên trái (px, tương đối với nhóm); không có thì tự xếp |
+| `edges` | – | `{ id?, from, to, label?, animated?, status?, activity? }`. `animated`: nét đứt chạy theo chiều from → to; `activity` là bộ đếm, tăng giữa hai lần đọc thì cạnh loé lên một lần (một chấm chạy dọc cạnh) |
+| `source` | – | source của trang, mỗi dòng `{ "type": "node" \| "edge", ...cùng các field }`, gộp lên trên `nodes` / `edges` tĩnh theo id (cạnh: `id` hoặc `from->to`); field khác của dòng hiện trong bảng chi tiết khi bấm nút |
+| `refresh` | – | số giây giữa hai lần đọc lại `source` (source phải nằm trong `persist`): trạng thái đổi mà không cần tải lại trang. Page state đọc `GET /api/rows?task=…&source=…` (memory-hub trả dòng sống), một timer cho mỗi source, dừng khi tab bị ẩn |
+| `layout` | `lr` | hướng tự xếp: `lr` trái → phải, `tb` trên → dưới (xếp theo tầng, giảm cạnh cắt nhau) |
+| `height` | `420` | chiều cao khung (px); sơ đồ tự vừa khung |
+| `legend` | `true` | chú giải: số nút theo trạng thái, cạnh "đang truyền" |
+| `interactive` | `true` | kéo nền để di chuyển, Ctrl/⌘ + cuộn (hoặc chụm hai ngón, hoặc nút + − ⤢) để phóng to, kéo nút để dời (↺ xếp lại); bấm / Enter trên nút luôn mở bảng chi tiết, ←↑→↓ dời nút đang focus |
+
+Màu theo token (sáng / tối): online / ok xanh (online có vòng sáng nhấp nháy), idle / warn vàng cam, offline xám (nét đứt, mờ), error đỏ. `prefers-reduced-motion` tắt mọi chuyển động. Trang có `Flow` luôn hydrate; SVG đã đầy đủ ngay trong HTML tĩnh.
+
+```json
+{ "data": { "live": [] }, "persist": ["live"],
+  "body": [{ "c": "Flow", "title": "Agent kết nối hub", "source": "live", "refresh": 10,
+    "nodes": [{ "id": "hub", "label": "memory-hub", "kind": "hub", "status": "ok" }, { "id": "db", "label": "SQLite", "kind": "store" }],
+    "edges": [{ "from": "hub", "to": "db", "animated": true }] }] }
+```
+
+Dòng của `live` (ví dụ): `{ "type": "node", "id": "a1", "label": "claude-main", "kind": "agent", "status": "online", "parent": "m1", "last_seen": "14:58" }`, `{ "type": "edge", "from": "a1", "to": "hub", "animated": true, "activity": 42 }`.
 
 ### Trang tài liệu (báo cáo bug, review…)
 
@@ -426,7 +490,7 @@ src/
   ui/        primitive stateless (Button, Card, Field, Badge, Value, Text, ToneText)
   stores/    nanostores: source (rows/filter/selection), page state
   blocks/    container: Grid, Section, Ticket, Part, Card · nội dung: Prose, Callout, Cards, Table, Code, List, Gallery, Questions, Facts, Checklist
-             · data: StatCards, FilterBar, DataTable, DataChart, DetailPanel, Form
+             · data: StatCards, FilterBar, DataTable, DataChart, Flow, DetailPanel, Form
   renderer/  spec → component (BlockNode), StateBar, loader lúc build (trang + skill từ page store)
   builder/   page builder kéo thả (/builder/): model cây block + undo, schema → form, canvas, inspector
   layouts/ pages/   header (eyebrow, meta), mục lục bên trái

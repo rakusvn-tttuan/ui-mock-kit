@@ -26,7 +26,7 @@ export type Task = {
   hydrate: boolean;
   /** Artifact frame settings, resolved (defaults < stored "layout" setting < page.layout); absent = classic page. */
   layout?: Layout;
-  tabs: { id: string; label: string }[];
+  tabs: { id: string; label: string; icon?: string; color?: string }[];
   /** Store version the page was built from (SQL stores; the file driver's glob has none). */
   version?: number;
   /** JSON embedded in the built HTML (<script id="mk-spec">): the published spec + id/version, so the page

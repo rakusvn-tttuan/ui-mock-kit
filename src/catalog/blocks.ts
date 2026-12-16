@@ -4,13 +4,26 @@
 // Text fields accept inline markup: `code`, **bold**, [label](#anchor), "\n".
 import { z } from 'zod';
 
-const format = z.enum(['text', 'money', 'date', 'badge']).describe('Format');
+const format = z.enum(['text', 'money', 'date', 'badge', 'code']).describe('Format');
 const tone = z.enum(['danger', 'warn', 'success', 'info', 'neutral']).describe('Tone');
 const col = z.object({ key: z.string(), label: z.string(), format: format.optional() });
 const text = z.union([z.string(), z.array(z.string())]).describe('string|string[]');
 const children = z.array(z.unknown()).min(1).describe('Block[]');
 const toc = z.string().optional().describe('label in the side table of contents');
 const info = text.optional().describe('string|string[]');
+const refresh = z.number().min(0).max(3600).optional().describe('seconds between re-reads of the (persisted) source; 0 / absent = never');
+/** Icon names of src/lib/icons.ts (flat duotone SVG, kept in step by src/renderer/icons.test.ts); the last six are synonyms. */
+export const SECTION_ICONS = [
+  'brain', 'robot', 'tasks', 'share', 'chart', 'book', 'activity', 'history', 'home', 'settings', 'database', 'users', 'bell',
+  'search', 'code', 'file', 'calendar', 'shield', 'cloud', 'bolt', 'folder', 'star', 'flag', 'link', 'chat', 'key', 'globe',
+  'layers', 'list', 'server', 'eye', 'tag',
+  'memory', 'agent', 'checklist', 'analytics', 'reference', 'log',
+] as const;
+/** Colour names (tokens.css --c-pal-<name>, light + dark). */
+export const SECTION_COLORS = ['blue', 'green', 'amber', 'violet', 'teal', 'rose', 'slate', 'orange', 'indigo', 'cyan', 'pink', 'red'] as const;
+const sectionColor = z.string()
+  .regex(new RegExp(`^(${SECTION_COLORS.join('|')}|#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})$`), `${SECTION_COLORS.join(' | ')} or #rgb / #rrggbb`)
+  .describe(`${SECTION_COLORS.join('|')}|hex`);
 const cell = z.union([
   z.string(),
   z.object({ t: z.string(), tone: tone.optional(), badge: z.boolean().optional(), mono: z.boolean().optional(), span: z.number().int().min(2).optional() }),
@@ -23,8 +36,12 @@ export const blocks = {
     props: z.object({ cols: z.number().int().min(1).max(4).optional(), children }),
   },
   Section: {
-    doc: 'Titled section (h2); id makes it linkable; info = ⓘ popup with long guidance; open = collapsible (true open, false closed; not on a tab Section)',
-    props: z.object({ id: z.string().optional(), toc, title: z.string(), info, open: z.boolean().optional(), children }),
+    doc: 'Titled section (h2); id makes it linkable; info = ⓘ popup with long guidance; open = collapsible (true open, false closed; not on a tab Section); '
+      + 'icon = flat coloured icon before the title (tab button, heading, Mục lục); color = colour of the icon and of the active tab underline (palette name or hex)',
+    props: z.object({
+      id: z.string().optional(), toc, title: z.string(), info, open: z.boolean().optional(),
+      icon: z.enum(SECTION_ICONS).optional(), color: sectionColor.optional(), children,
+    }),
   },
   Ticket: {
     doc: 'Issue card with severity stripe; anchor = ref lowercased (BUG-01 → #bug-01)',
@@ -329,8 +346,9 @@ export const blocks = {
 
   // ── data-bound (source = key of page.data) ──────────────────────────────
   StatCards: {
-    doc: 'KPI cards; value is static, or computed live from a source (count | sum of field)',
+    doc: 'KPI cards; value is static, or computed live from a source (count | sum of field); refresh = re-read those sources every n seconds',
     props: z.object({
+      refresh: refresh.describe('seconds between re-reads of the persisted sources of the items; 0 / absent = never'),
       items: z.array(z.object({
         label: z.string(),
         value: z.union([z.string(), z.number()]).optional(),
@@ -351,24 +369,32 @@ export const blocks = {
   },
   DataChart: {
     doc: 'Live chart of a source rows (filtered, like DataTable): bar = horizontal ranking (top `limit`, default 10), '
-      + 'column = columns over x, stack = stacked columns (parts of a whole per x), line = lines over x. Zero baseline, '
-      + 'hover / focus shows the values; pair it with a DataTable of the same source (the table view)',
+      + 'column = columns over x, stack = stacked columns (parts of a whole per x), line = lines over x, scatter = one dot per row '
+      + 'at (x, series[0]) — size = bubble area, color = category with legend, label = point name, median = dashed median lines '
+      + '(four quadrants). Zero baseline (not scatter), hover / focus shows the values; pair it with a DataTable of the same source (the table view)',
     props: z.object({
       source: z.string(),
-      kind: z.enum(['bar', 'column', 'stack', 'line']),
-      x: z.string().describe('field naming each bar / x position (day, name…)'),
-      series: z.array(z.object({ field: z.string(), label: z.string() })).min(1).max(6).describe('numeric fields; colors in fixed order'),
+      kind: z.enum(['bar', 'column', 'stack', 'line', 'scatter']),
+      x: z.string().describe('field naming each bar / x position (day, name…); scatter: numeric field of the x axis'),
+      series: z.array(z.object({ field: z.string(), label: z.string() })).min(1).max(6).describe('numeric fields; colors in fixed order; scatter: series[0] = y'),
+      xLabel: z.string().optional().describe('scatter: x axis title (default: the x field)'),
+      size: z.string().optional().describe('scatter: numeric field → bubble area'),
+      label: z.string().optional().describe('scatter: field naming each point (tooltip; drawn beside the point when ≤ 12 points)'),
+      color: z.string().optional().describe('scatter: field → categorical colour + legend (up to 6 values; more: the 5 most frequent + "khác")'),
+      median: z.boolean().optional().describe('scatter: dashed median lines on both axes'),
       title: z.string().optional().describe('say what the reader should see'),
       caption: z.string().optional(),
       order: z.enum(['data', 'x', 'value']).optional().describe('default: bar → value (high first), others → x ascending'),
       limit: z.number().int().min(1).max(60).optional().describe('bar: top N; over x: last N'),
       unit: z.enum(['number', 'pct']).optional().describe('pct: values are percentages (0–100)'),
       target: z.object({ value: z.number(), label: z.string() }).optional().describe('reference line (threshold, target)'),
+      refresh,
     }),
   },
   DataTable: {
     doc: 'Table of a source rows (filtered); click a row to select it. Opt-in: sort = click a header (asc → desc → off), '
-      + 'shift+click or the sort bar adds keys (numbers, dates, text); columns = picker to show / hide columns; remember = keep both in the browser',
+      + 'shift+click or the sort bar adds keys (numbers, dates, text); columns = picker to show / hide columns; resizable = drag '
+      + 'column edges; pageSize = draw one page at a time (pager); refresh = re-read the source every n seconds; remember = keep the view in the browser',
     props: z.object({
       source: z.string(), title: z.string().optional(), cols: z.array(col).min(1),
       sort: z.boolean().optional().describe('sortable headers + sort bar (multi-column)'),
@@ -376,7 +402,42 @@ export const blocks = {
         .describe('initial sort, first = primary (implies sort)'),
       columns: z.boolean().optional().describe('column picker: show / hide columns'),
       hiddenCols: z.array(z.string()).optional().describe('col keys hidden at first'),
-      remember: z.string().optional().describe('localStorage key: keeps sort + shown columns across reloads'),
+      remember: z.string().optional().describe('localStorage key: keeps sort + shown columns + widths across reloads'),
+      resizable: z.boolean().optional().describe('drag a header edge to set a column width (double-click: automatic); long text is cut with a tooltip'),
+      wrap: z.boolean().optional().describe('resizable: long text wraps instead of being cut'),
+      pageSize: z.number().int().min(5).max(1000).optional().describe('rows per page: only one page is drawn, pager below; filter / sort / search still cover every row'),
+      refresh,
+    }),
+  },
+  Flow: {
+    interactive: true,
+    doc: 'Animated node / edge diagram (agents connected to a hub, architecture): nodes laid out automatically in layers '
+      + '(layout lr | tb) unless they give x/y (top-left, relative to their group); parent = group node drawn around its '
+      + 'children; status colours (online pulses green, idle amber, offline grey, warn / error); animated edges move from → to, '
+      + 'an edge whose activity grows pulses once. source = rows {type: node | edge, ...same fields} merged over the static '
+      + 'nodes / edges by id; refresh = seconds between re-reads of that (persisted) source. Click a node for its fields; '
+      + 'pan, ctrl+wheel zoom, drag nodes (interactive, default true)',
+    props: z.object({
+      title: z.string().optional(),
+      height: z.number().int().min(160).max(2000).optional().describe('px, default 420'),
+      nodes: z.array(z.object({
+        id: z.string(), label: z.string(), sub: z.string().optional(),
+        kind: z.enum(['agent', 'hub', 'store', 'service', 'client', 'group']).optional(),
+        parent: z.string().optional().describe('id of the group node it is drawn inside'),
+        status: z.enum(['online', 'idle', 'offline', 'ok', 'warn', 'error']).optional(),
+        x: z.number().optional(), y: z.number().optional(),
+      })).optional(),
+      edges: z.array(z.object({
+        id: z.string().optional(), from: z.string(), to: z.string(), label: z.string().optional(),
+        animated: z.boolean().optional(), status: z.enum(['online', 'idle', 'offline', 'ok', 'warn', 'error']).optional(),
+        activity: z.number().optional().describe('counter; growth between two reads pulses the edge'),
+      })).optional(),
+      source: z.string().optional().describe('rows {type: node | edge, ...}; merged over nodes / edges by id'),
+      refresh: z.number().min(0).max(3600).optional().describe('seconds between re-reads of source (persisted); 0 / absent = never'),
+      layout: z.enum(['lr', 'tb']).optional().describe('automatic layout direction, default lr'),
+      legend: z.boolean().optional().describe('status legend, default true'),
+      interactive: z.boolean().optional().describe('pan / zoom / drag nodes, default true'),
+      caption: z.string().optional(),
     }),
   },
   DetailPanel: {

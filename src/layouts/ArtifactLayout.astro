@@ -8,6 +8,7 @@ import './artifact-frame.css';
 import { minifySync } from 'vite';
 import frameSource from './artifact-frame.js?raw';
 import { inline } from '../lib/inline.ts';
+import { colorValue, iconSvg } from '../lib/icons.ts';
 import Zoom from './Zoom.astro';
 import Enhance from './Enhance.astro';
 
@@ -21,7 +22,8 @@ interface Props {
   title: string;
   id: string;
   layout: Layout;
-  tabs: { id: string; label: string }[];
+  /** Tab bar entries; icon (src/lib/icons.ts) before the label, color = icon + active underline (--tab-c). */
+  tabs: { id: string; label: string; icon?: string; color?: string }[];
   summary?: string;
   eyebrow?: string;
   meta?: { label: string; value: string }[];
@@ -66,7 +68,10 @@ const themeScript = `(function(){try{var t=localStorage.getItem(${JSON.stringify
     {(tabs.length > 0 || hasTools) && (
       <nav class="al-nav" aria-label="Điều hướng trang">
         <div class="al-bar">
-          <div class="al-tabs">{tabs.map((t) => <a href={`#${t.id}`}>{t.label}</a>)}</div>
+          <div class="al-tabs">{tabs.map((t) => {
+            const c = colorValue(t.color);
+            return <a href={`#${t.id}`} class:list={{ 'al-tc': !!c }} style={c ? `--tab-c: ${c}` : undefined}><Fragment set:html={iconSvg(t.icon)} />{t.label}</a>;
+          })}</div>
           {hasTools && (
             <div class:list={["al-tools", { "al-icons": !layout.labels }]} hidden>
               {layout.toc && (

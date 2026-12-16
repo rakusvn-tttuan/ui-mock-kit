@@ -54,7 +54,7 @@
       var id=a.getAttribute('href').slice(1), p=document.getElementById(id);
       if(!p) return;
       var b=document.createElement('button');
-      b.type='button'; b.id='al-tab-'+id; b.textContent=a.textContent;
+      b.type='button'; b.id='al-tab-'+id; b.innerHTML=a.innerHTML; b.className=a.className; if(a.getAttribute('style')) b.setAttribute('style',a.getAttribute('style'));
       b.setAttribute('role','tab'); b.setAttribute('aria-controls',id); b.setAttribute('aria-selected','false'); b.tabIndex=-1;
       p.classList.add('al-tab'); p.setAttribute('role','tabpanel'); p.setAttribute('aria-labelledby',b.id); p.tabIndex=-1;
       ids.push(id); panels[id]=p; tabs[id]=b;
@@ -123,6 +123,7 @@
       all.filter(function(d){ return parentOf(d)===parent; }).forEach(function(d){
         var li=document.createElement('li'), a=document.createElement('a');
         a.href='#'+d.id; a.textContent=title(d); li.appendChild(a); into.appendChild(li);
+        var ic=d.querySelector(':scope > h2 > .mk-icw, :scope > summary > h2 > .mk-icw'); if(ic) a.insertBefore(ic.cloneNode(true),a.firstChild);
         if(lv<depth){ var sub=document.createElement('ol'); add(sub,d,lv+1); if(sub.children.length) li.appendChild(sub); }
       });
     })(ol,null,1);

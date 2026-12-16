@@ -8,16 +8,18 @@
   import type { Row } from '../stores/source.ts';
   import type { Node } from '../catalog/index.ts';
 
-  let { body, data, task, persist = [], stateBar = true }: {
+  let { body, data, task, persist = [], sourceParams = {}, stateBar = true }: {
     body: Node[];
     data: Record<string, Row[]>;
     task?: string;
     persist?: string[];
+    /** page.sourceParams: extra query params per persisted source. */
+    sourceParams?: Record<string, Record<string, string | number | boolean>>;
     /** Reviewer toolbar (layout.stateBar); false on live dashboards. */
     stateBar?: boolean;
   } = $props();
 
-  const page = providePage(createPageState(data, { task, persist }));
+  const page = providePage(createPageState(data, { task, persist, params: sourceParams }));
   const { view, notice, storage } = page;
   // Pages without data sources are documents: no state preview, roomier rhythm.
   const isApp = Object.keys(data).length > 0;

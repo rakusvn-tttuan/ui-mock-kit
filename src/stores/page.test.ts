@@ -51,3 +51,83 @@ test('save failure after connect → optimistic row rolled back', async () => {
   assert.deepEqual(names(page.sources.customers), ['Saved', 'Mock']);
   assert.match(page.notice.get()!, /Không lưu được/);
 });
+
+test('refresh: re-reads a persisted source, skips equal rows, keeps rows on failure, waits while previewing', async () => {
+  const { api, db } = fakeApi();
+  let down = false;
+  const page = createPageState(mock, { task: 'T', persist: ['customers'], api: { ...api, list: async (...a) => (down ? null : api.list(...a)) } });
+  await page.connect();
+  const before = page.sources.customers.all.get();
+  assert.equal(await page.refresh('customers'), false, 'same rows as connect → not set again');
+  assert.equal(page.sources.customers.all.get(), before);
+  db[0] = { name: 'Changed' };
+  assert.equal(await page.refresh('customers'), true);
+  assert.deepEqual(names(page.sources.customers), ['Changed', 'Mock']);
+  down = true; db[0] = { name: 'Lost' };
+  assert.equal(await page.refresh('customers'), false);
+  assert.deepEqual(names(page.sources.customers), ['Changed', 'Mock']);
+  down = false;
+  page.setView('empty');
+  assert.equal(await page.refresh('customers'), false);
+  assert.deepEqual(names(page.sources.customers), []);
+  page.setView('ready');
+  assert.equal(await page.refresh('customers'), true);
+  assert.deepEqual(names(page.sources.customers), ['Lost', 'Mock']);
+});
+
+test('poll: one timer per source at the shortest interval; not for sources that are not persisted', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  let reads = 0;
+  const { api } = fakeApi();
+  const page = createPageState({ ...mock, local: [] }, { task: 'T', persist: ['customers'], api: { ...api, list: async (...a) => (reads++, api.list(...a)) } });
+  const stopA = page.poll('customers', 10);
+  const stopB = page.poll('customers', 5);
+  t.mock.timers.tick(5000);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(reads, 1);
+  stopB();
+  t.mock.timers.tick(5000);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(reads, 1, 'back to 10 s after the 5 s caller stopped');
+  t.mock.timers.tick(5000);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(reads, 2);
+  stopA();
+  t.mock.timers.tick(60000);
+  assert.equal(reads, 2);
+  page.poll('local', 1)();
+  assert.equal(createPageState(mock, { persist: ['customers'], api }).poll('customers', 1) instanceof Function, true);
+});
+
+test('reuseRows / sourceParams: unchanged rows keep their object across a poll; params go to every read', async () => {
+  const { reuseRows } = await import('./page.ts');
+  const { rowsUrl } = await import('./persist.ts');
+  const a = { id: 1 }; const b = { id: 2 }; const dupA = { id: 1 };
+  const next = reuseRows([a, b, dupA], [{ id: 3 }, { id: 1 }, { id: 2 }, { id: 1 }, { id: 1 }]);
+  assert.equal(next[1], a); assert.equal(next[2], b); assert.equal(next[3], dupA);
+  assert.notEqual(next[4], a, 'each old object used once');
+  assert.deepEqual(next[0], { id: 3 });
+
+  assert.equal(rowsUrl('T', 'activity', { days: 7, limit: 2000, all: true, source: 'x' }), '/api/rows?task=T&source=activity&days=7&limit=2000&all=true');
+  const calls: unknown[] = [];
+  const { api } = fakeApi();
+  const page = createPageState(mock, { task: 'T', persist: ['customers'], params: { customers: { days: 7 } }, api: { ...api, list: async (t, s, p) => (calls.push(p), api.list(t, s)) } });
+  await page.connect();
+  await page.refresh('customers');
+  assert.deepEqual(calls, [{ days: 7 }, { days: 7 }]);
+});
+
+test('refresh: a poll that prepends rows keeps the old row objects (keyed lists move, selection stays)', async () => {
+  const db: Row[] = [{ id: 2 }, { id: 1 }];
+  const api: RowsApi = { list: async () => structuredClone(db), add: async () => null, clear: async () => null };
+  const page = createPageState({ log: [{ id: 0 }] }, { task: 'T', persist: ['log'], api });
+  await page.connect();
+  const [two, one, zero] = page.sources.log.all.get();
+  page.sources.log.select(one);
+  db.unshift({ id: 3 });
+  assert.equal(await page.refresh('log'), true);
+  const now = page.sources.log.all.get();
+  assert.deepEqual(now.map((r) => r.id), [3, 2, 1, 0]);
+  assert.equal(now[1], two); assert.equal(now[2], one); assert.equal(now[3], zero);
+  assert.equal(page.sources.log.selected.get(), now[2]);
+});

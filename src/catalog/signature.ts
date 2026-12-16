@@ -10,14 +10,15 @@ type JsonSchema = {
 };
 
 export const PAGE_SIGNATURE = [
-  'Page{title, summary?, eyebrow?, meta?:{label, value}[], toc?, data?:{<name>: "file.json" (tasks/mock) | row[]}, persist?:string[], layout?:Layout, body:Block[]}',
+  'Page{title, summary?, eyebrow?, meta?:{label, value}[], toc?, data?:{<name>: "file.json" (tasks/mock) | row[]}, persist?:string[], sourceParams?:{<source>: {<param>: string|number|boolean}}, layout?:Layout, body:Block[]}',
   '  Layout = {main?:tabs|grid|single, cardsOpen?:first|all|none, dense?:boolean, toc?:boolean, theme?:boolean, header?:boolean, width?:normal|wide|full, stateBar?:boolean} → artifact frame (sticky nav, Mục lục,',
   '    expand/collapse all, theme toggle); tabs = one top-level Section with id per tab. Images: src = file name uploaded for the page.',
   '  persist = data sources whose rows added via Form are saved to Postgres (falls back to memory without DATABASE_URL).',
+  '  sourceParams = extra query params sent with every read of a persisted source (GET /api/rows?task&source&<param>=…); refresh (seconds) on Flow / DataTable / DataChart / StatCards re-reads it.',
   '  Any block may add hidden:true → kept in the spec, left out of the built / published page (drafts, internal notes).',
   '  Block = {c:<Name>, ...props}. Text supports `code`, **bold**, [label](#anchor | ?q | /path | ./rel | page:<id>#anchor | https://…), [[badge|tone]], \\n.',
   '  toc (page or block) → side table of contents; groups split when block type changes.',
-  '  Tone = danger|warn|success|info|neutral (must→danger, should→warn, imo→neutral). Format = text|money|date|badge.',
+  '  Tone = danger|warn|success|info|neutral (must→danger, should→warn, imo→neutral). Format = text|money|date|badge|code (code = monospace block, whitespace kept, JSON pretty-printed).',
 ].join('\n');
 
 export function signature(name: BlockName): string {
@@ -44,7 +45,9 @@ function sig(s: JsonSchema): string {
   if (s.type === 'object' && s.properties) {
     const fields = Object.entries(s.properties).map(([k, v]) => {
       const opt = s.required?.includes(k) ? '' : '?';
-      const type = v.type === 'string' && !v.enum && v.const === undefined ? '' : `:${sig(v)}`;
+      // a plain string prints bare, unless its description is a type-like alias (e.g. "blue|green|hex")
+      const alias = !!v.description && /^[\w|]+$/.test(v.description) && v.description.includes('|');
+      const type = v.type === 'string' && !v.enum && v.const === undefined && !alias ? '' : `:${sig(v)}`;
       return `${k}${opt}${type}`;
     });
     return `{${fields.join(', ')}}`;

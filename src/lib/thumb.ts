@@ -110,7 +110,7 @@ function draw(nodes: Node[], c: Ctx, x: number, w: number, depth: number) {
         c.y += 26;
         break;
       }
-      case 'Gallery': case 'Steps': case 'Diagram': case 'LineChart': case 'DataChart': {
+      case 'Gallery': case 'Steps': case 'Diagram': case 'LineChart': case 'DataChart': case 'Flow': {
         const many = Math.min(Math.max(items(n).length, 1), 3);
         const gap = 6;
         const iw = (w - gap * (many - 1)) / many;

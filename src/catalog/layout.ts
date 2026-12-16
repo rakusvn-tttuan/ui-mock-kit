@@ -49,11 +49,16 @@ export function layoutErrors(layout: LayoutInput, body: Node[]): string[] {
   ]);
 }
 
-/** Top-level Sections in tabs mode: the tab bar entries. */
-export function tabsOf(layout: Layout, body: Node[]): { id: string; label: string }[] {
+export type Tab = { id: string; label: string; icon?: string; color?: string };
+
+/** Top-level Sections in tabs mode: the tab bar entries (icon / color only when the Section sets them). */
+export function tabsOf(layout: Layout, body: Node[]): Tab[] {
   if (layout.main !== 'tabs') return [];
   return body.filter((n) => n.c === 'Section' && typeof n.id === 'string')
-    .map((n) => ({ id: n.id as string, label: String(n.toc ?? n.title) }));
+    .map((n) => ({
+      id: n.id as string, label: String(n.toc ?? n.title),
+      ...(typeof n.icon === 'string' && { icon: n.icon }), ...(typeof n.color === 'string' && { color: n.color }),
+    }));
 }
 
 /** Returns a copy of the body where Cards without an explicit `open` follow layout.cardsOpen (and `dense`, layout.dense). */

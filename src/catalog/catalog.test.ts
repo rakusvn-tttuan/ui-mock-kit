@@ -36,13 +36,26 @@ test('unknown props are rejected (strict)', () => {
   assert.equal(r.ok, false);
 });
 
+test('refresh / pageSize / sourceParams are validated', () => {
+  const page = (extra: object, block: object) => ({ title: 't', data: { log: [{ a: 1 }] }, ...extra, body: [block] });
+  const table = { c: 'DataTable', source: 'log', cols: [{ key: 'a', label: 'A' }] };
+  assert.ok(validatePage(page({ persist: ['log'], sourceParams: { log: { days: 7, limit: 2000, all: true } } }, { ...table, pageSize: 50, refresh: 30 })).ok);
+  assert.ok(validatePage(page({}, { c: 'StatCards', refresh: 10, items: [{ label: 'n', source: 'log' }] })).ok);
+  assert.ok(validatePage(page({}, { c: 'DataChart', source: 'log', kind: 'bar', x: 'a', series: [{ field: 'a', label: 'A' }], refresh: 60 })).ok);
+  const errs = (r: ReturnType<typeof validatePage>) => (r.ok ? [] : r.errors).join('\n');
+  assert.match(errs(validatePage(page({}, { ...table, pageSize: 2 }))), /pageSize/);
+  assert.match(errs(validatePage(page({}, { ...table, refresh: 4000 }))), /refresh/);
+  assert.match(errs(validatePage(page({ sourceParams: { log: { days: 7 } } }, table))), /sourceParams\.log: only for persisted sources/);
+  assert.match(errs(validatePage(page({ persist: ['log'], sourceParams: { log: { task: 'x' } } }, table))), /sourceParams\.log\.task: reserved/);
+});
+
 test('compact signature', () => {
   assert.equal(
     signature('DataTable'),
     'DataTable{source, title?, cols:{key, label, format?:Format}[], sort?:boolean, sortBy?:{key, dir?:asc|desc}[], columns?:boolean, '
-      + 'hiddenCols?:string[], remember?} — Table of a source rows (filtered); click a row to select it. Opt-in: sort = click a header '
+      + 'hiddenCols?:string[], remember?, resizable?:boolean, wrap?:boolean, pageSize?:number, refresh?:number} — Table of a source rows (filtered); click a row to select it. Opt-in: sort = click a header '
       + '(asc → desc → off), shift+click or the sort bar adds keys (numbers, dates, text); columns = picker to show / hide columns; '
-      + 'remember = keep both in the browser',
+      + 'resizable = drag column edges; pageSize = draw one page at a time (pager); refresh = re-read the source every n seconds; remember = keep the view in the browser',
   );
   assert.ok(signature('Table').includes('cols:(string|{label, mono?:boolean})[]'));
   assert.ok(catalogText().split('\n').length > 5);
@@ -202,4 +215,42 @@ test('catalog: DataChart needs a declared source and a known kind', () => {
   const bad = validatePage(page([{ c: 'DataChart', source: 'nope', kind: 'pie', x: 'day', series: [{ field: 'n', label: 'N' }] }]));
   assert.ok(!bad.ok);
   assert.ok(bad.errors.some((e) => /kind/.test(e)));
+});
+
+test('catalog: Flow — static ids checked without a source, rows may bring nodes with one; interactive', () => {
+  const flow = (p: Record<string, unknown>, data: Record<string, unknown> = { live: [] }) => validatePage(page([{ c: 'Flow', ...p }], data));
+  const nodes = [{ id: 'g', label: 'Máy 1', kind: 'group' }, { id: 'a', label: 'A', kind: 'agent', parent: 'g', status: 'online' }, { id: 'hub', label: 'Hub', kind: 'hub' }];
+  const ok = flow({ title: 'Agents', height: 360, nodes, edges: [{ from: 'a', to: 'hub', animated: true, activity: 3 }], layout: 'tb', legend: false, interactive: false });
+  assert.ok(ok.ok && usesInteractive(ok.page.body), JSON.stringify(ok));
+  assert.ok(flow({}).ok, 'everything optional (the builder drops an empty Flow)');
+  const bad = flow({ nodes: [...nodes, { id: 'a', label: 'dup' }, { id: 'b', label: 'B', parent: 'zz' }], edges: [{ from: 'a', to: 'nope' }], layout: 'rl', refresh: -1 });
+  assert.ok(!bad.ok && bad.errors.some((e) => e.includes('layout')) && bad.errors.some((e) => e.includes('refresh')), JSON.stringify(bad));
+  const cross = flow({ nodes: [...nodes, { id: 'a', label: 'dup' }, { id: 'b', label: 'B', parent: 'zz' }], edges: [{ from: 'a', to: 'nope' }] });
+  assert.ok(!cross.ok, JSON.stringify(cross));
+  assert.deepEqual(cross.errors, ['body[0].nodes[3].id: duplicate "a"', 'body[0].nodes[4].parent: unknown node "zz"', 'body[0].edges[0]: unknown node "nope"']);
+  assert.ok(flow({ source: 'live', refresh: 10, nodes, edges: [{ from: 'a', to: 'agent:x' }] }).ok, 'with a source, edges may point at nodes from rows');
+  assert.ok(!flow({ source: 'nope' }).ok, 'the source must be declared');
+  assert.match(signature('Flow'), /^Flow\{title\?, height\?:number, nodes\?:\{id, label, sub\?, kind\?:agent\|hub\|store\|service\|client\|group, parent\?, status\?:online\|idle\|offline\|ok\|warn\|error, x\?:number, y\?:number\}\[\]/);
+});
+
+test('catalog: DataChart scatter props, refused on the other kinds; DataTable resizable / wrap', () => {
+  const page = (body: unknown[]) => ({ title: 't', data: { usage: [] }, body });
+  const sc = { c: 'DataChart', source: 'usage', kind: 'scatter', x: 'tokens', series: [{ field: 'eff', label: 'Hiệu quả' }] };
+  assert.ok(validatePage(page([{ ...sc, xLabel: 'Token', size: 'sessions', label: 'agent', color: 'client', median: true, unit: 'pct' }])).ok);
+  const bad = validatePage(page([{ ...sc, kind: 'bar', size: 'sessions', median: true }]));
+  assert.ok(!bad.ok);
+  assert.deepEqual(bad.errors, ['body[0].size: only for kind "scatter"', 'body[0].median: only for kind "scatter"']);
+  const dt = validatePage(page([{ c: 'DataTable', source: 'usage', cols: [{ key: 'a', label: 'A' }], resizable: true, wrap: true, remember: 'u' }]));
+  assert.ok(dt.ok, JSON.stringify(dt));
+  assert.ok(!validatePage(page([{ c: 'DataTable', source: 'usage', cols: [{ key: 'a', label: 'A' }], resizable: 'yes' }])).ok);
+});
+
+test('catalog: Section icon (known names) and color (palette name or hex)', () => {
+  const sec = (extra: Record<string, unknown>) => validatePage({ title: 't', body: [{ c: 'Section', title: 'S', children: [{ c: 'Prose', text: 'x' }], ...extra }] });
+  assert.ok(sec({ icon: 'brain', color: 'violet' }).ok);
+  assert.ok(sec({ icon: 'memory', color: '#0a8' }).ok);
+  assert.ok(sec({ color: '#00AA88' }).ok);
+  const bad = sec({ icon: 'unicorn', color: 'red; x' });
+  assert.ok(!bad.ok && bad.errors.some((e) => e.startsWith('body[0].icon')) && bad.errors.some((e) => e.startsWith('body[0].color')), JSON.stringify(bad));
+  assert.match(signature('Section'), /icon\?:brain\|robot\|tasks\|.*\|log, color\?:blue\|green\|amber\|.*\|red\|hex, children:Block\[\]\}/);
 });

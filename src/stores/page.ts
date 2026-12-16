@@ -4,15 +4,25 @@
 import { atom } from 'nanostores';
 import { getContext, setContext } from 'svelte';
 import { createSource, type Row, type Source } from './source.ts';
-import { rowsApi, type RowsApi } from './persist.ts';
+import { rowsApi, type RowsApi, type SourceParams } from './persist.ts';
 
 export type ViewState = 'ready' | 'loading' | 'empty' | 'error';
 /** memory = rows live in the browser only; db = added rows are saved to Postgres. */
 export type Storage = 'memory' | 'connecting' | 'db';
 
-export type PageOptions = { task?: string; persist?: string[]; api?: RowsApi };
+/** params = page.sourceParams: extra query params per persisted source, sent with every read of its rows. */
+export type PageOptions = { task?: string; persist?: string[]; api?: RowsApi; params?: Record<string, SourceParams> };
 
-export function createPageState(data: Record<string, Row[]>, { task, persist = [], api = rowsApi }: PageOptions = {}) {
+/** next rows with every row that is unchanged (same JSON) replaced by the previous object for it, each previous
+ *  object used once: a poll that only prepends rows keeps the old objects, so keyed lists move instead of
+ *  re-rendering and a selected row stays selected. */
+export function reuseRows<R extends Row>(prev: R[], next: R[]): R[] {
+  const pool = new Map<string, R[]>();
+  for (const r of prev) { const k = JSON.stringify(r); const list = pool.get(k); if (list) list.push(r); else pool.set(k, [r]); }
+  return next.map((r) => pool.get(JSON.stringify(r))?.shift() ?? r);
+}
+
+export function createPageState(data: Record<string, Row[]>, { task, persist = [], api = rowsApi, params = {} }: PageOptions = {}) {
   const sources: Record<string, Source> = {};
   for (const [name, rows] of Object.entries(data)) sources[name] = createSource(rows);
 
@@ -29,6 +39,27 @@ export function createPageState(data: Record<string, Row[]>, { task, persist = [
     timer = setTimeout(() => notice.set(null), 2500);
   };
   const persisted = (source: string) => !!task && storage.get() === 'db' && persist.includes(source);
+
+  type Poll = { wants: { seconds: number }[]; timer?: ReturnType<typeof setInterval>; busy: boolean; last: string };
+  const polls: Record<string, Poll> = {};
+  async function refreshSource(source: string): Promise<boolean> {
+    const p = (polls[source] ??= { wants: [], busy: false, last: '' });
+    if (!task || !persist.includes(source) || p.busy || view.get() !== 'ready') return false;
+    if (typeof document !== 'undefined' && document.hidden) return false;
+    p.busy = true;
+    try {
+      const rows = await api.list(task, source, params[source]);
+      if (rows === null || view.get() !== 'ready') return false;
+      const key = JSON.stringify(rows);
+      if (key === p.last) return false;
+      p.last = key;
+      const fresh = reuseRows(sources[source].all.get().slice(0, Math.max(0, sources[source].all.get().length - data[source].length)), rows);
+      sources[source].all.set([...fresh, ...data[source]]);
+      return true;
+    } finally {
+      p.busy = false;
+    }
+  }
 
   return {
     sources, view, notice, storage, notify,
@@ -48,9 +79,12 @@ export function createPageState(data: Record<string, Row[]>, { task, persist = [
     /** Load saved rows (newest first) on top of the spec's mock rows. Stays in memory mode if the API is unavailable. */
     async connect() {
       if (!task || persist.length === 0) return;
-      const lists = await Promise.all(persist.map((name) => api.list(task, name)));
+      const lists = await Promise.all(persist.map((name) => api.list(task, name, params[name])));
       if (lists.some((rows) => rows === null)) return storage.set('memory');
-      persist.forEach((name, i) => sources[name].all.set([...lists[i]!, ...data[name]]));
+      persist.forEach((name, i) => {
+        sources[name].all.set([...lists[i]!, ...data[name]]);
+        (polls[name] ??= { wants: [], busy: false, last: '' }).last = JSON.stringify(lists[i]);
+      });
       storage.set('db');
     },
 
@@ -63,6 +97,29 @@ export function createPageState(data: Record<string, Row[]>, { task, persist = [
       s.all.set(s.all.get().filter((r) => r !== row));
       notify('Không lưu được, vui lòng thử lại');
     },
+
+    /** Re-read a persisted source from the backend every `seconds` (live dashboards: Flow `refresh`). Several
+     *  callers of one source share a single timer at the shortest interval. Skipped while the tab is hidden, while a
+     *  read is still running, and while the reviewer previews another state; a failed read keeps the last rows; rows
+     *  equal to the last read are not set again (selections and derived views stay as they are). Returns `stop`. */
+    poll(source: string, seconds: number): () => void {
+      if (!task || !persist.includes(source) || !(seconds > 0) || !sources[source]) return () => {};
+      const p = (polls[source] ??= { wants: [], busy: false, last: '' });
+      const want = { seconds };
+      p.wants.push(want);
+      const restart = () => {
+        clearInterval(p.timer);
+        p.timer = undefined;
+        if (!p.wants.length) return;
+        const every = Math.min(...p.wants.map((w) => w.seconds));
+        p.timer = setInterval(() => void refreshSource(source), every * 1000);
+      };
+      restart();
+      return () => { p.wants = p.wants.filter((w) => w !== want); restart(); };
+    },
+
+    /** One poll step (exported for tests and for a manual "refresh now"). */
+    refresh: (source: string) => refreshSource(source),
 
     /** Delete every saved row of the persisted sources and go back to the spec's mock rows. */
     async resetSaved() {

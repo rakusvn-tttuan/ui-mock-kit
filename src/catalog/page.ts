@@ -24,6 +24,8 @@ export const pageSchema = z.object({
   data: z.record(z.string(), z.union([z.string(), z.array(row)])).default({}),
   /** Sources whose added rows are saved to Postgres (when the deployment has DATABASE_URL). */
   persist: z.array(z.string()).optional(),
+  /** Extra query params per persisted source, sent to the host's rows API with every read (GET /api/rows?…&days=7). */
+  sourceParams: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.number(), z.boolean()]))).optional(),
   body: z.array(z.unknown()).min(1),
 }).strict();
 
@@ -69,6 +71,10 @@ export function validatePage(input: unknown, context: ProjectContext = {}): Vali
   const errors: string[] = [];
   const sources = new Set(Object.keys(meta.data.data));
   meta.data.persist?.forEach((s, i) => sources.has(s) || errors.push(`persist[${i}]: unknown source "${s}" (declare it in data)`));
+  for (const [s, params] of Object.entries(meta.data.sourceParams ?? {})) {
+    if (!meta.data.persist?.includes(s)) errors.push(`sourceParams.${s}: only for persisted sources (list "${s}" in persist)`);
+    for (const k of Object.keys(params)) if (k === 'task' || k === 'source') errors.push(`sourceParams.${s}.${k}: reserved by the rows API`);
+  }
   const project = meta.data.project;
   const skins = context.theme ? new Set(Object.keys(context.theme.skins)) : undefined;
   if (meta.data.skin && !skins?.has(meta.data.skin)) {
@@ -162,6 +168,20 @@ const crossChecks: Partial<Record<BlockName, (props: any) => string[]>> = {
     const ids = new Set(p.nodes.map((n) => n.id));
     return (p.edges ?? []).flatMap((e, i) =>
       [e.from, e.to].filter((id) => !ids.has(id)).map((id) => `edges[${i}]: unknown node "${id}"`));
+  },
+  DataChart: (p: PropsOf<'DataChart'>) => (p.kind === 'scatter' ? []
+    : (['xLabel', 'size', 'label', 'color', 'median'] as const).filter((k) => p[k] !== undefined).map((k) => `${k}: only for kind "scatter"`)),
+  // Without a source every id must be in the block; with one, rows may bring the missing nodes.
+  Flow: (p: PropsOf<'Flow'>) => {
+    const nodes = p.nodes ?? [];
+    const ids = new Set(nodes.map((n) => n.id));
+    const dup = nodes.flatMap((n, i) => (nodes.findIndex((m) => m.id === n.id) < i ? [`nodes[${i}].id: duplicate "${n.id}"`] : []));
+    if (p.source) return dup;
+    return [
+      ...dup,
+      ...nodes.flatMap((n, i) => (n.parent && !ids.has(n.parent) ? [`nodes[${i}].parent: unknown node "${n.parent}"`] : [])),
+      ...(p.edges ?? []).flatMap((e, i) => [e.from, e.to].filter((id) => !ids.has(id)).map((id) => `edges[${i}]: unknown node "${id}"`)),
+    ];
   },
   Matrix: (p: PropsOf<'Matrix'>) =>
     p.cells.flatMap(([r, c], i) => (p.rows.includes(r) && p.cols.includes(c) ? [] : [`cells[${i}]: "${r} → ${c}" not in rows/cols`])),
