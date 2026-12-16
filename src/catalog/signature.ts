@@ -18,7 +18,7 @@ export const PAGE_SIGNATURE = [
   '  Any block may add hidden:true → kept in the spec, left out of the built / published page (drafts, internal notes).',
   '  Block = {c:<Name>, ...props}. Text supports `code`, **bold**, [label](#anchor | ?q | /path | ./rel | page:<id>#anchor | https://…), [[badge|tone]], \\n.',
   '  toc (page or block) → side table of contents; groups split when block type changes.',
-  '  Tone = danger|warn|success|info|neutral (must→danger, should→warn, imo→neutral). Format = text|money|date|badge.',
+  '  Tone = danger|warn|success|info|neutral (must→danger, should→warn, imo→neutral). Format = text|money|date|badge|code (code = monospace block, whitespace kept, JSON pretty-printed).',
 ].join('\n');
 
 export function signature(name: BlockName): string {

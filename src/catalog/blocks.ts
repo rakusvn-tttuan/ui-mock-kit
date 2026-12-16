@@ -4,7 +4,7 @@
 // Text fields accept inline markup: `code`, **bold**, [label](#anchor), "\n".
 import { z } from 'zod';
 
-const format = z.enum(['text', 'money', 'date', 'badge']).describe('Format');
+const format = z.enum(['text', 'money', 'date', 'badge', 'code']).describe('Format');
 const tone = z.enum(['danger', 'warn', 'success', 'info', 'neutral']).describe('Tone');
 const col = z.object({ key: z.string(), label: z.string(), format: format.optional() });
 const text = z.union([z.string(), z.array(z.string())]).describe('string|string[]');

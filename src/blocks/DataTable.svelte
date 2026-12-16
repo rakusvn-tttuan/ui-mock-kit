@@ -87,7 +87,7 @@
     } else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); resetW(key); }
   }
   /** Tooltip for cells that may be cut off (resizable tables). */
-  const tip = (v: unknown, as?: string) => { const t = format(v, as === 'money' || as === 'date' ? as : 'text'); return t.length > 16 ? t : undefined; };
+  const tip = (v: unknown, as?: string) => { if (as === 'code') return undefined; const t = format(v, as === 'money' || as === 'date' ? as : 'text'); return t.length > 16 ? t : undefined; };
 
   // remember: read the stored view once in the browser, then write every change
   const storeKey = $derived(remember ? `mock-kit:table:${remember}` : '');
@@ -315,6 +315,8 @@
   .resizable .cell { max-width: 28em; overflow: hidden; text-overflow: ellipsis; }
   .resizable.wrap .cell { white-space: normal; overflow-wrap: anywhere; }
   .resizable.wrap td { white-space: normal; vertical-align: top; }
+  /* format "code" in a cell: a smaller block that scrolls (the full value is in DetailPanel) */
+  td :global(.mk-code) { max-height: 8em; min-width: 16em; max-width: 40em; padding: var(--s-1) var(--s-2); font-size: 0.92em; }
   .sized { table-layout: fixed; }
   .sized th { overflow: hidden; text-overflow: ellipsis; }
   .sized .cell { max-width: none; }

@@ -357,6 +357,8 @@ Các block có cùng `source` sẽ dùng chung state: lọc, chọn dòng, thêm
 
 Sắp xếp chạy trên các dòng đã lọc (FilterBar), chọn dòng vẫn mở DetailPanel như cũ.
 
+`format` của cột (`DataTable.cols`, `DetailPanel.fields`): `text` (mặc định; object hiện dạng JSON một dòng), `money`, `date`, `badge`, `code`: khối chữ đơn cách giữ nguyên khoảng trắng / thụt lề / xuống dòng, dòng dài tự xuống dòng, cao quá 20em thì cuộn (trong ô bảng: 8em). Object, hoặc chuỗi chứa JSON object / mảng, được in đẹp thụt 2 khoảng; chuỗi khác giữ nguyên. Dùng cho payload JSON của log trong DetailPanel.
+
 **Dữ liệu sống (`refresh`).** `DataTable`, `DataChart`, `StatCards` (prop ở cấp block, áp cho mọi source mà các thẻ đếm) và `Flow` có `refresh`: số giây giữa hai lần đọc lại một source trong `persist` qua `GET /api/rows`. Các block cùng source dùng chung một timer (chu kỳ ngắn nhất) và cùng một danh sách dòng, nên bảng, biểu đồ và thẻ KPI luôn khớp nhau. Lần đọc bị bỏ qua khi tab đang ẩn, khi lần trước chưa xong, khi reviewer đang xem trạng thái khác; lỗi thì giữ dòng cũ; dòng y hệt lần trước thì không đặt lại. Dòng không đổi giữ nguyên object cũ (so JSON), nên poll chỉ thêm dòng mới lên đầu thì bảng chỉ chèn `<tr>` mới (hàng được key theo object), dòng đang chọn vẫn được chọn.
 
 **Tham số đọc (`sourceParams`).** Cấp trang: `"sourceParams": { "activity": { "days": 7, "limit": 2000 } }` gửi thêm query vào mỗi lần đọc source đó: `GET /api/rows?task=…&source=activity&days=7&limit=2000` (string / number / boolean; chỉ cho source trong `persist`; không ghi đè `task` / `source`). Host tự quyết định hiểu tham số nào.
