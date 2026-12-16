@@ -1,6 +1,8 @@
 /* Artifact frame (artifact-layout kit v1, on the mock-kit tokens). Global on purpose: it lays out
    the rendered block tree (.al-main > .body is Render's root; hydrated pages wrap it in <astro-island>). */
 :root { --al-max: 1120px; }
+html[data-width="wide"] { --al-max: 1440px; }
+html[data-width="full"] { --al-max: none; }
 html { scroll-behavior: auto; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--c-surface); }
 

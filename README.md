@@ -163,6 +163,8 @@ thì vẫn là trang cũ có mục lục bên trái.
 | `expandAll`, `theme`, `scrollTop` | `true` | Các nút trên nav |
 | `labels` | `false` | Nút trên nav hiện chữ cạnh icon; mặc định chỉ icon (chữ nằm ở tooltip / aria-label) |
 | `scrollTopAt` | `480` | Cuộn quá bao nhiêu px thì hiện nút lên đầu trang |
+| `header` | `true` | `false`: bỏ phần đầu trang (eyebrow, tiêu đề, summary, meta), nav nằm trên cùng; tiêu đề vẫn ở tab trình duyệt |
+| `width` | `normal` | Độ rộng nội dung: `normal` 1120px, `wide` 1440px, `full` hết cửa sổ |
 
 Thứ tự ưu tiên: mặc định của kit < setting `layout` lưu trong store (`layout_settings`, `npm run page -- layout`) < `page.layout`.
 Section có `open` (`true` mở / `false` đóng) thành khối gập được (theo nút Mở hết / Đóng hết); Section là tab thì không gập được.
