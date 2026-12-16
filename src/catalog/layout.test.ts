@@ -61,9 +61,11 @@ test('validatePage: a tab Section cannot collapse; a nested or single-layout one
   assert.equal(validatePage({ title: 't', layout: { main: 'single' }, body: [{ ...section('a', [card('c1')]), open: false }] }).ok, true);
 });
 
-test('layout.header / layout.width: defaults, accepted values, unknown width rejected', () => {
+test('layout.header / layout.width / layout.stateBar: defaults, accepted values, unknown width rejected', () => {
   assert.equal(resolveLayout().header, true);
   assert.equal(resolveLayout().width, 'normal');
+  assert.equal(resolveLayout().stateBar, true);
+  assert.equal(validatePage({ title: 't', layout: { main: 'single', stateBar: false }, body: [card('c1')] }).ok, true);
   assert.deepEqual([resolveLayout({ header: false, width: 'full' }).header, resolveLayout({ header: false, width: 'full' }).width], [false, 'full']);
   assert.equal(validatePage({ title: 't', layout: { main: 'single', header: false, width: 'wide' }, body: [card('c1')] }).ok, true);
   assert.equal(validatePage({ title: 't', layout: { main: 'single', width: 'huge' }, body: [card('c1')] }).ok, false);
