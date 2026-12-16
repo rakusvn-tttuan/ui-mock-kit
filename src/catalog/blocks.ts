@@ -368,7 +368,8 @@ export const blocks = {
   },
   DataTable: {
     doc: 'Table of a source rows (filtered); click a row to select it. Opt-in: sort = click a header (asc → desc → off), '
-      + 'shift+click or the sort bar adds keys (numbers, dates, text); columns = picker to show / hide columns; remember = keep both in the browser',
+      + 'shift+click or the sort bar adds keys (numbers, dates, text); columns = picker to show / hide columns; resizable = drag '
+      + 'column edges; remember = keep the view in the browser',
     props: z.object({
       source: z.string(), title: z.string().optional(), cols: z.array(col).min(1),
       sort: z.boolean().optional().describe('sortable headers + sort bar (multi-column)'),
@@ -376,7 +377,9 @@ export const blocks = {
         .describe('initial sort, first = primary (implies sort)'),
       columns: z.boolean().optional().describe('column picker: show / hide columns'),
       hiddenCols: z.array(z.string()).optional().describe('col keys hidden at first'),
-      remember: z.string().optional().describe('localStorage key: keeps sort + shown columns across reloads'),
+      remember: z.string().optional().describe('localStorage key: keeps sort + shown columns + widths across reloads'),
+      resizable: z.boolean().optional().describe('drag a header edge to set a column width (double-click: automatic); long text is cut with a tooltip'),
+      wrap: z.boolean().optional().describe('resizable: long text wraps instead of being cut'),
     }),
   },
   DetailPanel: {

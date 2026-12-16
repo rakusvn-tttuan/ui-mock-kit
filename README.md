@@ -335,13 +335,15 @@ Các block có cùng `source` sẽ dùng chung state: lọc, chọn dòng, thêm
 | `sortBy` | – | thứ tự ban đầu `[{ "key", "dir": "asc" \| "desc" }]`, phần tử đầu là khoá chính (tự bật `sort`) |
 | `columns` | `false` | nút **Cột n/m**: bật / tắt từng cột, "Hiện hết", "Mặc định" (luôn còn ít nhất một cột) |
 | `hiddenCols` | – | key các cột ẩn lúc đầu (vẫn bật lại được trong nút Cột) |
-| `remember` | – | khoá localStorage (`mock-kit:table:<remember>`): giữ thứ tự sắp xếp và cột đang hiện qua lần tải lại |
+| `remember` | – | khoá localStorage (`mock-kit:table:<remember>`): giữ thứ tự sắp xếp, cột đang hiện và độ rộng cột qua lần tải lại |
+| `resizable` | `false` | kéo mép phải tiêu đề cột để đổi độ rộng (chuột, cảm ứng; hoặc focus tay nắm rồi ←/→, Shift = bước lớn, Delete = về mặc định); bấm đúp tay nắm: cột đó về độ rộng tự động; "Độ rộng mặc định" trong nút **Cột** (hoặc cạnh thanh sắp xếp khi không có nút Cột) bỏ hết. Chữ dài bị cắt `…` và hiện đủ khi rê chuột (tối đa 28em khi chưa đặt độ rộng, nên một cột "Tên" dài không còn đẩy bảng tràn ngang) |
+| `wrap` | `false` | cùng `resizable`: chữ dài xuống dòng thay vì bị cắt |
 
 Sắp xếp chạy trên các dòng đã lọc (FilterBar), chọn dòng vẫn mở DetailPanel như cũ.
 
 ```json
 { "c": "DataTable", "source": "orders", "sort": true, "sortBy": [{ "key": "total", "dir": "desc" }], "columns": true,
-  "hiddenCols": ["note"], "remember": "orders",
+  "hiddenCols": ["note"], "remember": "orders", "resizable": true,
   "cols": [{ "key": "id", "label": "Mã" }, { "key": "total", "label": "Tổng", "format": "money" }, { "key": "note", "label": "Ghi chú" }] }
 ```
 

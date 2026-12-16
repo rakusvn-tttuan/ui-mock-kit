@@ -1,24 +1,27 @@
 <script lang="ts">
   // Rows of a source (filtered by FilterBar, same selection as DetailPanel). Opt-in view controls, state in
   // lib/datatable.ts: sort / sortBy = multi-column sort (header click, shift+click or the sort bar adds keys),
-  // columns / hiddenCols = show / hide columns, remember = keep both in localStorage. Without them the markup is the
-  // plain table it always was.
+  // columns / hiddenCols = show / hide columns, resizable = drag a header's right edge to set a column width (double-click:
+  // back to automatic; long text truncates with a tooltip, or wraps with wrap), remember = keep all of it in localStorage.
+  // Without them the markup is the plain table it always was.
   import Card from '../ui/Card.svelte';
   import Value from '../ui/Value.svelte';
+  import { format } from '../lib/format.ts';
   import { useSource } from '../stores/page.ts';
   import {
-    addSort, decodeView, describeSort, encodeView, flipSort, initialView, removeSort, shownCols, sortRows, toggleCol, toggleSort,
+    COL_MAX, COL_MIN, addSort, decodeView, describeSort, encodeView, flipSort, freezeWidths, initialView, removeSort, resetWidth, setWidth,
+    shownCols, sortRows, toggleCol, toggleSort,
     type SortKey, type TableView,
   } from '../lib/datatable.ts';
   import type { PropsOf } from '../catalog/index.ts';
 
-  let { source, title, cols, sort = false, sortBy, columns = false, hiddenCols, remember }: PropsOf<'DataTable'> = $props();
+  let { source, title, cols, sort = false, sortBy, columns = false, hiddenCols, remember, resizable = false, wrap = false }: PropsOf<'DataTable'> = $props();
 
   const { visible, selected, select } = useSource(source);
   const uid = $props.id();
 
   const sortable = $derived(sort || !!sortBy?.length);
-  const enhanced = $derived(sortable || columns || !!hiddenCols?.length);
+  const enhanced = $derived(sortable || columns || resizable || !!hiddenCols?.length);
   const defaults = () => initialView(cols, sortBy, hiddenCols);
   let view = $state<TableView>(defaults());
   const shown = $derived(shownCols(cols, view.hidden));
@@ -29,6 +32,42 @@
   const addable = $derived(shown.filter((c) => rank(c.key) === -1));
   const status = $derived(view.sort.length ? `Sắp xếp: ${describeSort(view.sort, cols)}` : '');
   const setSort = (next: SortKey[]) => { view = { ...view, sort: next }; };
+
+  // column widths (resizable): once a width is set the table switches to a fixed layout; every shown column is frozen
+  // at its measured width when a drag starts (but the last one, which takes up the rest of the card, unless it is the one
+  // dragged), so only the dragged column moves; columns without a width share what is left
+  const sized = $derived(resizable && shown.some((c) => view.widths[c.key] != null));
+  const tableWidth = $derived(sized ? `max(100%, ${shown.reduce((t, c) => t + (view.widths[c.key] ?? 120), 0)}px)` : undefined);
+  let thead = $state<HTMLElement>();
+  let rz: { key: string; x: number; w: number; pid: number } | null = null;
+  const freeze = (key: string) => {
+    const ths = thead ? [...thead.querySelectorAll<HTMLElement>(':scope > tr > th')] : [];
+    const last = shown[shown.length - 1]?.key;
+    const measured = Object.fromEntries(shown.map((c, i) => [c.key, c.key === last && key !== last ? 0 : ths[i]?.getBoundingClientRect().width ?? 0]));
+    view = { ...view, widths: freezeWidths(view.widths, measured) };
+  };
+  const setW = (key: string, px: number) => { view = { ...view, widths: setWidth(view.widths, key, px) }; };
+  const resetW = (key?: string) => { view = { ...view, widths: resetWidth(view.widths, key) }; };
+  function rzDown(e: PointerEvent, key: string) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    freeze(key);
+    rz = { key, x: e.clientX, w: view.widths[key], pid: e.pointerId };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  }
+  function rzMove(e: PointerEvent) { if (rz && e.pointerId === rz.pid) setW(rz.key, rz.w + e.clientX - rz.x); }
+  function rzUp(e: PointerEvent) { if (rz && e.pointerId === rz.pid) rz = null; }
+  function rzKey(e: KeyboardEvent, key: string) {
+    const step = e.shiftKey ? 64 : 16;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      if (view.widths[key] == null) freeze(key);
+      setW(key, view.widths[key] + (e.key === 'ArrowLeft' ? -step : step));
+    } else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); resetW(key); }
+  }
+  /** Tooltip for cells that may be cut off (resizable tables). */
+  const tip = (v: unknown, as?: string) => { const t = format(v, as === 'money' || as === 'date' ? as : 'text'); return t.length > 16 ? t : undefined; };
 
   // remember: read the stored view once in the browser, then write every change
   const storeKey = $derived(remember ? `mock-kit:table:${remember}` : '');
@@ -82,7 +121,7 @@
 </Card>
 {:else}
 <Card {title}>
-  {#if sortable || columns}
+  {#if sortable || columns || sized}
     <div class="tools">
       {#if sortable}
         <div class="sortbar" role="group" aria-label="Sắp xếp">
@@ -127,31 +166,53 @@
                 <button type="button" class="plain" disabled={!view.hidden.length} onclick={() => { view = { ...view, hidden: [] }; }}>Hiện hết</button>
                 <button type="button" class="plain" onclick={() => { view = { ...view, hidden: defaults().hidden }; }}>Mặc định</button>
               </div>
+              {#if resizable}
+                <div class="menu-actions">
+                  <button type="button" class="plain" disabled={!Object.keys(view.widths).length} onclick={() => resetW()}>Độ rộng mặc định</button>
+                </div>
+              {/if}
             </div>
           {/if}
         </div>
+      {:else if sized}
+        <button type="button" class="plain reset-w" onclick={() => resetW()}>Độ rộng mặc định</button>
       {/if}
     </div>
     <p class="sr" aria-live="polite">{status}</p>
   {/if}
+  {#snippet handle(c: { key: string; label: string })}
+    {#if resizable}
+      <!-- a focusable separator with a value is the ARIA window-splitter pattern (an interactive widget) -->
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+      <span class="rz" role="separator" aria-orientation="vertical" tabindex="0" aria-label={`Độ rộng cột ${c.label}`}
+        aria-valuenow={view.widths[c.key]} aria-valuemin={COL_MIN} aria-valuemax={COL_MAX}
+        title="Kéo để đổi độ rộng · bấm đúp: về mặc định"
+        onpointerdown={(e) => rzDown(e, c.key)} onpointermove={rzMove} onpointerup={rzUp} onpointercancel={rzUp}
+        ondblclick={(e) => { e.stopPropagation(); resetW(c.key); }} onclick={(e) => e.stopPropagation()} onkeydown={(e) => rzKey(e, c.key)}></span>
+    {/if}
+  {/snippet}
   {#if rows.length}
     <div class="scroll">
-      <table>
-        <thead>
+      <table class:sized class:resizable class:wrap style:width={tableWidth}>
+        {#if sized}
+          <colgroup>{#each shown as c (c.key)}<col style:width={view.widths[c.key] != null ? `${view.widths[c.key]}px` : undefined} />{/each}</colgroup>
+        {/if}
+        <thead bind:this={thead}>
           <tr>
             {#each shown as c (c.key)}
               {#if sortable}
                 {@const r = rank(c.key)}
                 {@const s = view.sort[r]}
-                <th class:sorted={r !== -1} aria-sort={r === 0 ? (s.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
+                <th class:sorted={r !== -1} aria-sort={r === 0 ? (s.dir === 'asc' ? 'ascending' : 'descending') : undefined} title={resizable ? c.label : undefined}>
                   <button type="button" class="th" onclick={(e) => setSort(toggleSort(view.sort, c.key, e.shiftKey))} onkeydown={(e) => onHeadKey(e, c.key)}
                     title="Bấm: sắp xếp theo cột này · Shift+bấm: thêm cột sắp xếp">
                     {c.label}<span class="ind" aria-hidden="true">{#if s}{s.dir === 'asc' ? '▲' : '▼'}{#if view.sort.length > 1}<sup>{r + 1}</sup>{/if}{:else}↕{/if}</span>
                     {#if s}<span class="sr">, sắp xếp {view.sort.length > 1 ? `thứ ${r + 1}, ` : ''}{dirWord(s)}</span>{/if}
                   </button>
+                  {@render handle(c)}
                 </th>
               {:else}
-                <th>{c.label}</th>
+                <th title={resizable ? c.label : undefined}><span class="thl">{c.label}</span>{@render handle(c)}</th>
               {/if}
             {/each}
           </tr>
@@ -159,7 +220,10 @@
         <tbody>
           {#each rows as row, i (i)}
             <tr class:active={$selected === row} onclick={() => select(row)}>
-              {#each shown as c (c.key)}<td><Value value={row[c.key]} as={c.format} /></td>{/each}
+              {#each shown as c (c.key)}
+                {#if resizable}<td><div class="cell" title={tip(row[c.key], c.format)}><Value value={row[c.key]} as={c.format} /></div></td>
+                {:else}<td><Value value={row[c.key]} as={c.format} /></td>{/if}
+              {/each}
             </tr>
           {/each}
         </tbody>
@@ -210,5 +274,23 @@
   .ind { color: var(--c-primary); font-size: 0.8em; }
   .ind sup { font-size: 0.85em; margin-left: 1px; }
   th:not(.sorted) .ind { color: var(--c-text-muted); opacity: 0.5; }
+  /* column resize (opt-in): automatic widths cap long text at 28em; set widths = fixed layout, text cut with a tooltip */
+  .resizable th { position: relative; padding-right: var(--s-4); }
+  .resizable .cell { max-width: 28em; overflow: hidden; text-overflow: ellipsis; }
+  .resizable.wrap .cell { white-space: normal; overflow-wrap: anywhere; }
+  .resizable.wrap td { white-space: normal; vertical-align: top; }
+  .sized { table-layout: fixed; }
+  .sized th { overflow: hidden; text-overflow: ellipsis; }
+  .sized .cell { max-width: none; }
+  .sized .th { max-width: 100%; overflow: hidden; }
+  .thl { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .rz {
+    position: absolute; top: 0; right: -4px; bottom: 0; width: 9px; z-index: 1; cursor: col-resize; touch-action: none;
+  }
+  .rz::after { content: ''; position: absolute; top: 20%; bottom: 20%; left: 4px; width: 1px; background: var(--c-border); }
+  .rz:hover::after, .rz:focus-visible::after, .rz:active::after { top: 0; bottom: 0; left: 3px; width: 3px; background: var(--c-primary); }
+  .rz:focus-visible { outline: none; }
+  th:last-child .rz { right: 0; }
+  .reset-w { margin-left: auto; }
   .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0; }
 </style>

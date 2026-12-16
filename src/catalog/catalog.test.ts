@@ -40,9 +40,9 @@ test('compact signature', () => {
   assert.equal(
     signature('DataTable'),
     'DataTable{source, title?, cols:{key, label, format?:Format}[], sort?:boolean, sortBy?:{key, dir?:asc|desc}[], columns?:boolean, '
-      + 'hiddenCols?:string[], remember?} — Table of a source rows (filtered); click a row to select it. Opt-in: sort = click a header '
+      + 'hiddenCols?:string[], remember?, resizable?:boolean, wrap?:boolean} — Table of a source rows (filtered); click a row to select it. Opt-in: sort = click a header '
       + '(asc → desc → off), shift+click or the sort bar adds keys (numbers, dates, text); columns = picker to show / hide columns; '
-      + 'remember = keep both in the browser',
+      + 'resizable = drag column edges; remember = keep the view in the browser',
   );
   assert.ok(signature('Table').includes('cols:(string|{label, mono?:boolean})[]'));
   assert.ok(catalogText().split('\n').length > 5);

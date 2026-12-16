@@ -1,13 +1,35 @@
-// DataTable view state: multi-column sort and shown / hidden columns. Pure, testable; the block only renders it.
+// DataTable view state: multi-column sort, shown / hidden columns and column widths. Pure, testable; the block only renders it.
 //   sort   = ordered keys, first = primary. Click a header: that column alone (asc → desc → off);
 //            shift+click: add it as the next key, or cycle it in place (asc → desc → removed).
 //   hidden = column keys not shown (at least one column always stays).
+//   widths = px per column key the user resized (drag a header edge); absent = automatic width.
 type Row = Record<string, unknown>; // a source row (stores/source.ts), restated: lib/ does not import stores
 
 export type SortDir = 'asc' | 'desc';
 export type SortKey = { key: string; dir: SortDir };
 export type TableCol = { key: string; label: string; format?: string };
-export type TableView = { sort: SortKey[]; hidden: string[] };
+export type TableView = { sort: SortKey[]; hidden: string[]; widths: Record<string, number> };
+
+/** Narrowest / widest a resized column may be (px). */
+export const COL_MIN = 48;
+export const COL_MAX = 1200;
+const clampWidth = (px: number) => Math.round(Math.min(COL_MAX, Math.max(COL_MIN, px)));
+
+/** Set one column's width (clamped to COL_MIN..COL_MAX); a non-finite value is ignored. */
+export const setWidth = (widths: Record<string, number>, key: string, px: number): Record<string, number> =>
+  Number.isFinite(px) ? { ...widths, [key]: clampWidth(px) } : widths;
+
+/** Back to automatic width for one column (double-click on its handle) or for all of them (no key). */
+export const resetWidth = (widths: Record<string, number>, key?: string): Record<string, number> =>
+  key == null ? {} : Object.fromEntries(Object.entries(widths).filter(([k]) => k !== key));
+
+/** Widths to start a drag from: the measured px of every shown column that has none yet (so that resizing one
+ *  column does not let the browser reflow the others), the ones already set kept. */
+export const freezeWidths = (widths: Record<string, number>, measured: Record<string, number>): Record<string, number> => {
+  const out = { ...widths };
+  for (const [k, px] of Object.entries(measured)) if (out[k] == null && Number.isFinite(px) && px > 0) out[k] = clampWidth(px);
+  return out;
+};
 
 /** Next sort after activating the header of `key`; `add` = shift+click / shift+Enter (multi-column). */
 export function toggleSort(sort: SortKey[], key: string, add = false): SortKey[] {
@@ -94,18 +116,22 @@ export function toggleCol(cols: TableCol[], hidden: string[], key: string): stri
   return [...hidden, key];
 }
 
-/** Starting view from the spec: sortBy (default direction asc) and hiddenCols, unknown keys dropped. */
-export function initialView(cols: TableCol[], sortBy: { key: string; dir?: SortDir }[] = [], hiddenCols: string[] = []): TableView {
+/** Starting view from the spec: sortBy (default direction asc) and hiddenCols, unknown keys dropped; widths of
+ *  unknown columns dropped, the rest clamped. */
+export function initialView(cols: TableCol[], sortBy: { key: string; dir?: SortDir }[] = [], hiddenCols: string[] = [], widths: Record<string, number> = {}): TableView {
   const keys = new Set(cols.map((c) => c.key));
   const sort: SortKey[] = [];
   for (const s of sortBy) if (keys.has(s.key) && !sort.some((x) => x.key === s.key)) sort.push({ key: s.key, dir: s.dir ?? 'asc' });
   let hidden = [...new Set(hiddenCols.filter((k) => keys.has(k)))];
   if (hidden.length >= cols.length) hidden = hidden.slice(1);
-  return { sort, hidden };
+  const w: Record<string, number> = {};
+  for (const [k, px] of Object.entries(widths)) if (keys.has(k) && typeof px === 'number' && Number.isFinite(px)) w[k] = clampWidth(px);
+  return { sort, hidden, widths: w };
 }
 
-/** localStorage value of a view (versioned). */
-export const encodeView = (v: TableView): string => JSON.stringify({ v: 1, sort: v.sort, hidden: v.hidden });
+/** localStorage value of a view (versioned; widths only when some are set, so older values read the same). */
+export const encodeView = (v: TableView): string =>
+  JSON.stringify({ v: 1, sort: v.sort, hidden: v.hidden, ...(Object.keys(v.widths ?? {}).length ? { widths: v.widths } : {}) });
 
 /** A stored view checked against the current columns; null when missing, unreadable or of another version. */
 export function decodeView(raw: string | null | undefined, cols: TableCol[]): TableView | null {
@@ -113,12 +139,13 @@ export function decodeView(raw: string | null | undefined, cols: TableCol[]): Ta
   let data: unknown;
   try { data = JSON.parse(raw); } catch { return null; }
   if (!data || typeof data !== 'object' || (data as { v?: unknown }).v !== 1) return null;
-  const { sort, hidden } = data as { sort?: unknown; hidden?: unknown };
+  const { sort, hidden, widths } = data as { sort?: unknown; hidden?: unknown; widths?: unknown };
   const sortBy = Array.isArray(sort)
     ? sort.filter((s): s is SortKey => !!s && typeof s.key === 'string' && (s.dir === 'asc' || s.dir === 'desc'))
     : [];
   const hiddenCols = Array.isArray(hidden) ? hidden.filter((k): k is string => typeof k === 'string') : [];
-  return initialView(cols, sortBy, hiddenCols);
+  const w = widths && typeof widths === 'object' && !Array.isArray(widths) ? (widths as Record<string, number>) : {};
+  return initialView(cols, sortBy, hiddenCols, w);
 }
 
 /** Words for one sort key ("Phiên giảm dần"), for labels and the live region. */

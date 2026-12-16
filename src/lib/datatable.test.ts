@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addSort, compareValues, decodeView, describeSort, encodeView, flipSort, initialView, removeSort, shownCols, sortRows, toggleCol, toggleSort,
+  COL_MAX, COL_MIN, addSort, compareValues, decodeView, describeSort, encodeView, flipSort, freezeWidths, initialView, removeSort, resetWidth, setWidth, shownCols, sortRows, toggleCol, toggleSort,
   type SortKey,
 } from './datatable.ts';
 
@@ -68,19 +68,39 @@ test('shownCols / toggleCol: hide and show, never hide the last column', () => {
 
 test('initialView: spec defaults with unknown / duplicate keys dropped; at least one column shown', () => {
   assert.deepEqual(initialView(cols, [{ key: 'n', dir: 'desc' }, { key: 'zz' }, { key: 'name' }, { key: 'n' }], ['day', 'zz']),
-    { sort: [{ key: 'n', dir: 'desc' }, { key: 'name', dir: 'asc' }], hidden: ['day'] });
+    { sort: [{ key: 'n', dir: 'desc' }, { key: 'name', dir: 'asc' }], hidden: ['day'], widths: {} });
   assert.equal(initialView(cols, [], cols.map((c) => c.key)).hidden.length, cols.length - 1);
 });
 
 test('encodeView / decodeView round-trip and reject bad input', () => {
-  const v = { sort: [{ key: 'n', dir: 'desc' as const }], hidden: ['st'] };
+  const v = { sort: [{ key: 'n', dir: 'desc' as const }], hidden: ['st'], widths: {} };
   assert.deepEqual(decodeView(encodeView(v), cols), v);
   assert.equal(decodeView(null, cols), null);
   assert.equal(decodeView('{oops', cols), null);
   assert.equal(decodeView('{"v":2,"sort":[],"hidden":[]}', cols), null);
-  assert.deepEqual(decodeView('{"v":1,"sort":[{"key":"gone","dir":"asc"},{"key":"n","dir":"up"}],"hidden":["gone",3]}', cols), { sort: [], hidden: [] });
+  assert.deepEqual(decodeView('{"v":1,"sort":[{"key":"gone","dir":"asc"},{"key":"n","dir":"up"}],"hidden":["gone",3]}', cols), { sort: [], hidden: [], widths: {} });
 });
 
 test('describeSort names columns and directions', () => {
   assert.equal(describeSort([{ key: 'n', dir: 'desc' }, { key: 'name', dir: 'asc' }], cols), 'Số giảm dần, Tên tăng dần');
+});
+
+test('column widths: set (clamped), reset one / all, freeze measured widths, survive encode / decode', () => {
+  let w = setWidth({}, 'name', 260.4);
+  assert.deepEqual(w, { name: 260 });
+  assert.deepEqual(setWidth(w, 'n', 3), { name: 260, n: COL_MIN });
+  assert.deepEqual(setWidth(w, 'n', 1e6), { name: 260, n: COL_MAX });
+  assert.equal(setWidth(w, 'n', Number.NaN), w);
+  w = freezeWidths(w, { name: 100, n: 80.6, day: 0 });
+  assert.deepEqual(w, { name: 260, n: 81 }, 'set widths win; zero / missing measurements skipped');
+  assert.deepEqual(resetWidth(w, 'name'), { n: 81 });
+  assert.deepEqual(resetWidth(w), {});
+
+  const v = { sort: [], hidden: [], widths: { name: 300, gone: 90 } };
+  const enc = encodeView(v);
+  assert.deepEqual(decodeView(enc, cols)?.widths, { name: 300 }, 'unknown columns dropped on read');
+  assert.ok(!encodeView({ sort: [], hidden: [], widths: {} }).includes('widths'), 'no widths → same value as before resizing existed');
+  assert.deepEqual(decodeView('{"v":1,"sort":[],"hidden":[],"widths":{"name":"wide","n":10}}', cols)?.widths, { n: COL_MIN });
+  assert.deepEqual(decodeView('{"v":1,"sort":[],"hidden":[],"widths":[1,2]}', cols)?.widths, {});
+  assert.deepEqual(initialView(cols, [], [], { name: 5000 }).widths, { name: COL_MAX });
 });
