@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  activityDiff, edgeKey, edgePath, fitBox, GROUP, layers, layoutFlow, mergeFlow, moveBoxes, nodeSize, statusTone, viewTransform, zoomBox,
+  activityDiff, collapseFlow, edgeKey, edgePath, fitBox, GROUP, layers, layoutFlow, mergeFlow, moveBoxes, nodeSize, statusTone, viewTransform, zoomBox,
   type Box, type FlowNode,
 } from './flow.ts';
 
@@ -136,4 +136,36 @@ test('viewTransform: meet scaling centres the drawing; toSvg inverts toScreen', 
   assert.equal(t.s, 2);
   assert.deepEqual(t.toScreen(10, 0), { x: 0, y: 100 });
   assert.deepEqual(t.toSvg(400, 300), { x: 210, y: 100 });
+});
+
+test('collapseFlow: a closed group hides its subtree, edges re-attach to it and merge, inner edges vanish', () => {
+  const flow = mergeFlow([], [], [
+    { type: 'node', id: 'm1', label: 'BOX-1', kind: 'group', collapsed: 'true' },
+    { type: 'node', id: 'p1', label: 'alpha', kind: 'group', parent: 'm1', collapsed: true },
+    { type: 'node', id: 'a1', label: 'agent 1', parent: 'p1', status: 'online' },
+    { type: 'node', id: 'a2', label: 'agent 2', parent: 'p1', status: 'idle' },
+    { type: 'node', id: 'hub', label: 'hub', kind: 'hub' },
+    { type: 'edge', from: 'a1', to: 'hub', activity: 3, animated: true, status: 'ok' },
+    { type: 'edge', from: 'a2', to: 'hub', activity: 2, status: 'warn' },
+    { type: 'edge', from: 'a1', to: 'a2' },
+  ]);
+  assert.equal(flow.nodes.find((n) => n.id === 'm1')!.collapsed, true, 'collapsed read from the row');
+  const closed = collapseFlow(flow);
+  assert.deepEqual(closed.nodes.map((n) => n.id).sort(), ['hub', 'm1']);
+  const m1 = closed.nodes.find((n) => n.id === 'm1')!;
+  assert.equal(m1.collapsed, true); assert.equal(m1.hidden, 2, 'two agents inside');
+  assert.equal(closed.edges.length, 1);
+  assert.deepEqual({ ...closed.edges[0] }, { ...closed.edges[0], from: 'm1', to: 'hub', activity: 5, animated: true, status: 'warn', label: '2 đường · 5' });
+  // the viewer opens the machine: the project box shows, still closed
+  const one = collapseFlow(flow, { m1: false });
+  assert.deepEqual(one.nodes.map((n) => n.id).sort(), ['hub', 'm1', 'p1']);
+  assert.equal(one.nodes.find((n) => n.id === 'm1')!.collapsed, undefined);
+  assert.equal(one.edges[0].from, 'p1');
+  // everything open: original edges, ids kept
+  const open = collapseFlow(flow, { m1: false, p1: false });
+  assert.equal(open.nodes.length, 5); assert.equal(open.edges.length, 3);
+  // a closed group is laid out as a leaf box (not an empty group frame)
+  const laid = layoutFlow(closed.nodes, closed.edges, 'tb');
+  assert.equal(laid.boxes.m1.group, false);
+  assert.equal(laid.boxes.m1.h, nodeSize({ label: 'BOX-1' }).h);
 });

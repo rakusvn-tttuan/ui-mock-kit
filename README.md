@@ -396,14 +396,14 @@ Sắp xếp chạy trên các dòng đã lọc (FilterBar), chọn dòng vẫn m
 
 | Prop | Mặc định | Tác dụng |
 |---|---|---|
-| `nodes` | – | `{ id, label, sub?, kind?: agent\|hub\|store\|service\|client\|group, parent?, status?: online\|idle\|offline\|ok\|warn\|error, x?, y? }`. `parent` = id của nút nhóm, nút được vẽ bên trong và nhóm tự co giãn quanh các nút con. `x` / `y` = góc trên trái (px, tương đối với nhóm); không có thì tự xếp |
+| `nodes` | – | `{ id, label, sub?, kind?: agent\|hub\|store\|service\|client\|group, parent?, status?: online\|idle\|offline\|ok\|warn\|error, collapsed?, x?, y? }`. `parent` = id của nút nhóm, nút được vẽ bên trong và nhóm tự co giãn quanh các nút con. `collapsed: true` = nhóm bắt đầu ở dạng đóng (một hộp, nút con ẩn, cạnh của nút con gộp về hộp: cộng `activity`, nhãn "n đường · activity"); người xem bấm ▸ / ▾ trên nhóm hoặc ⊞ / ⊟ (mở / đóng mọi nhóm) — lựa chọn của người xem giữ nguyên qua các lần `refresh`. `x` / `y` = góc trên trái (px, tương đối với nhóm); không có thì tự xếp |
 | `edges` | – | `{ id?, from, to, label?, animated?, status?, activity? }`. `animated`: nét đứt chạy theo chiều from → to; `activity` là bộ đếm, tăng giữa hai lần đọc thì cạnh loé lên một lần (một chấm chạy dọc cạnh) |
 | `source` | – | source của trang, mỗi dòng `{ "type": "node" \| "edge", ...cùng các field }`, gộp lên trên `nodes` / `edges` tĩnh theo id (cạnh: `id` hoặc `from->to`); field khác của dòng hiện trong bảng chi tiết khi bấm nút |
 | `refresh` | – | số giây giữa hai lần đọc lại `source` (source phải nằm trong `persist`): trạng thái đổi mà không cần tải lại trang. Page state đọc `GET /api/rows?task=…&source=…` (memory-hub trả dòng sống), một timer cho mỗi source, dừng khi tab bị ẩn |
 | `layout` | `lr` | hướng tự xếp: `lr` trái → phải, `tb` trên → dưới (xếp theo tầng, giảm cạnh cắt nhau) |
 | `height` | `420` | chiều cao khung (px); sơ đồ tự vừa khung |
 | `legend` | `true` | chú giải: số nút theo trạng thái, cạnh "đang truyền" |
-| `interactive` | `true` | kéo nền để di chuyển, Ctrl/⌘ + cuộn (hoặc chụm hai ngón, hoặc nút + − ⤢) để phóng to, kéo nút để dời (↺ xếp lại); bấm / Enter trên nút luôn mở bảng chi tiết, ←↑→↓ dời nút đang focus |
+| `interactive` | `true` | kéo nền để di chuyển, Ctrl/⌘ + cuộn (hoặc chụm hai ngón, hoặc nút + − ⤢) để phóng to, kéo nút để dời (↺ xếp lại); bấm / Enter trên nút luôn mở bảng chi tiết, ←↑→↓ dời nút đang focus; nhóm có nút con mở / đóng được (▸ / ▾, Enter trên nút ▸) |
 
 Màu theo token (sáng / tối): online / ok xanh (online có vòng sáng nhấp nháy), idle / warn vàng cam, offline xám (nét đứt, mờ), error đỏ. `prefers-reduced-motion` tắt mọi chuyển động. Trang có `Flow` luôn hydrate; SVG đã đầy đủ ngay trong HTML tĩnh.
 

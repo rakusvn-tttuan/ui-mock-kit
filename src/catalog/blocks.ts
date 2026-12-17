@@ -416,7 +416,7 @@ export const blocks = {
       + 'children; status colours (online pulses green, idle amber, offline grey, warn / error); animated edges move from → to, '
       + 'an edge whose activity grows pulses once. source = rows {type: node | edge, ...same fields} merged over the static '
       + 'nodes / edges by id; refresh = seconds between re-reads of that (persisted) source. Click a node for its fields; '
-      + 'pan, ctrl+wheel zoom, drag nodes (interactive, default true)',
+      + 'pan, ctrl+wheel zoom, drag nodes (interactive, default true); groups open / close (▾ / ▸, ⊞ / ⊟), collapsed = first state',
     props: z.object({
       title: z.string().optional(),
       height: z.number().int().min(160).max(2000).optional().describe('px, default 420'),
@@ -424,6 +424,7 @@ export const blocks = {
         id: z.string(), label: z.string(), sub: z.string().optional(),
         kind: z.enum(['agent', 'hub', 'store', 'service', 'client', 'group']).optional(),
         parent: z.string().optional().describe('id of the group node it is drawn inside'),
+        collapsed: z.boolean().optional().describe('group starts closed (one box, children hidden, edges merged onto it); the viewer opens / closes it'),
         status: z.enum(['online', 'idle', 'offline', 'ok', 'warn', 'error']).optional(),
         x: z.number().optional(), y: z.number().optional(),
       })).optional(),
