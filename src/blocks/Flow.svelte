@@ -5,13 +5,16 @@
   // refresh polls the persisted source through the page state (stores/page.ts poll), not from here.
   // Interactive: drag the background to pan, ctrl / ⌘ + wheel (or pinch, or the buttons) to zoom, drag a node to move
   // it; click / Enter on a node shows its fields. The SVG is complete at build time (static HTML shows the diagram).
+  // Groups open / close (▾ / ▸ on the group, or the ⊞ / ⊟ buttons): a closed group is one box, its edges merged onto it
+  // (lib/flow.ts collapseFlow); a node's `collapsed` sets the first state, the viewer's choice wins after that (and
+  // survives the source's re-reads).
   import { untrack } from 'svelte';
   import { atom } from 'nanostores';
   import Card from '../ui/Card.svelte';
   import Text from '../ui/Text.svelte';
   import { usePage } from '../stores/page.ts';
   import {
-    FLOW_STATUSES, activityDiff, edgeKey, edgePath, fitBox, layoutFlow, mergeFlow, moveBoxes, statusTone, viewTransform, zoomBox,
+    FLOW_STATUSES, activityDiff, collapseFlow, edgeKey, edgePath, fitBox, isCollapsed, layoutFlow, mergeFlow, moveBoxes, parentIds, statusTone, viewTransform, zoomBox,
     type FlowEdge, type FlowNode, type FlowStatus,
   } from '../lib/flow.ts';
   import type { PropsOf } from '../catalog/index.ts';
@@ -30,8 +33,19 @@
     return page.poll(source, refresh);
   });
 
-  const flow = $derived(mergeFlow(nodes as FlowNode[], edges as FlowEdge[], $rows));
-  const byId = $derived(new Map(flow.nodes.map((n) => [n.id, n])));
+  const full = $derived(mergeFlow(nodes as FlowNode[], edges as FlowEdge[], $rows));
+  // open / closed groups: the viewer's choices by id (the data's `collapsed` until the first click)
+  let closed = $state<Record<string, boolean>>({});
+  const parents = $derived(parentIds(full.nodes));
+  const flow = $derived(collapseFlow(full, closed));
+  const byId = $derived(new Map(full.nodes.map((n) => [n.id, n])));
+  const toggle = (id: string) => {
+    const n = byId.get(id); if (!n) return;
+    closed = { ...closed, [id]: !isCollapsed(n, closed) };
+    view = null; // refit: the drawing changed size
+    if (selected && !flow.nodes.some((x) => x.id === selected)) selected = null;
+  };
+  const setAll = (c: boolean) => { closed = Object.fromEntries([...parents].map((id) => [id, c])); selected = null; view = null; };
   const laid = $derived(layoutFlow(flow.nodes, flow.edges, layout));
   let offsets = $state<Record<string, { x: number; y: number }>>({});
   const moved = $derived(moveBoxes(laid.boxes, flow.nodes, offsets));
@@ -113,9 +127,14 @@
   }
   function up(e: PointerEvent) {
     if (!drag || e.pointerId !== drag.pid) return;
-    if (!drag.moved) selected = drag.id && drag.id !== selected ? drag.id : null;
+    const tg = (e.target as Element | null)?.closest?.('[data-toggle]')?.getAttribute('data-toggle');
+    if (!drag.moved && tg) toggle(tg);
+    else if (!drag.moved) selected = drag.id && drag.id !== selected ? drag.id : null;
     drag = null;
   }
+  const toggleKey = (e: KeyboardEvent, id: string) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggle(id); }
+  };
   function key(e: KeyboardEvent, id: string) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selected = selected === id ? null : id; return; }
     const step = e.shiftKey ? 40 : 10;
@@ -140,6 +159,7 @@
   });
   const links = $derived(sel ? flow.edges.filter((e) => e.from === sel.id || e.to === sel.id).slice(0, 8) : []);
   const KIND: Record<string, string> = { agent: 'agent', hub: 'hub', store: 'kho dữ liệu', service: 'dịch vụ', client: 'client', group: 'nhóm' };
+  const anyCollapsible = $derived(interactive && parents.size > 0);
 
   // ---- text ----
   const fit1 = (s: string, w: number, px: number) => { const n = Math.max(4, Math.floor(w / px)); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
@@ -169,7 +189,14 @@
           <g class="group" class:sel={selected === g.id} data-node={g.id} role="button" tabindex="0" aria-label="Nhóm {g.label}"
             onkeydown={(e) => key(e, g.id)}>
             <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="12" />
-            <text x={b.x + 12} y={b.y + 18}>{fit1(g.label, b.w - 24, 6.6)}{#if g.sub}<tspan class="gsub"> · {g.sub}</tspan>{/if}</text>
+            {#if interactive && parents.has(g.id)}
+              <g class="tg" data-toggle={g.id} role="button" tabindex="0" aria-label="Đóng nhóm {g.label}" aria-expanded="true"
+                onkeydown={(e) => toggleKey(e, g.id)}>
+                <rect x={b.x + 6} y={b.y + 5} width="18" height="18" rx="4" />
+                <path d="M{b.x + 10.5},{b.y + 11.5} l4.5,5 l4.5,-5" />
+              </g>
+            {/if}
+            <text x={b.x + (interactive && parents.has(g.id) ? 30 : 12)} y={b.y + 18}>{fit1(g.label, b.w - 42, 6.6)}{#if g.sub}<tspan class="gsub"> · {g.sub}</tspan>{/if}</text>
           </g>
         {/each}
 
@@ -192,12 +219,21 @@
         {#each leaves as n (n.id)}
           {@const b = boxes[n.id]}
           {@const tone = statusTone(n.status)}
-          <g class="node t-{tone ?? 'none'}" class:sel={selected === n.id} class:hub={n.kind === 'hub'} class:off={n.status === 'offline'}
+          <g class="node t-{tone ?? 'none'}" class:sel={selected === n.id} class:hub={n.kind === 'hub'} class:off={n.status === 'offline'} class:closed={n.collapsed}
             data-node={n.id} transform="translate({b.x},{b.y})" role="button" tabindex="0" aria-label={ariaNode(n)}
             aria-expanded={selected === n.id} onkeydown={(e) => key(e, n.id)}>
             <rect class="box" width={b.w} height={b.h} rx="8" />
-            <g class="icon" transform="translate(11,{b.h / 2 - 8})">
-              {#if n.kind === 'agent'}<rect x="2" y="4.5" width="12" height="9" rx="2.5" /><path d="M8 1.5v3" /><circle cx="5.5" cy="9" r="1" class="fill" /><circle cx="10.5" cy="9" r="1" class="fill" />
+            {#if n.collapsed}<rect class="stack" x="4" y={b.h - 1} width={b.w - 8} height="4" rx="2" />{/if}
+            {#if n.collapsed && interactive}
+              <g class="tg" data-toggle={n.id} role="button" tabindex="0" aria-label="Mở nhóm {n.label}" aria-expanded="false"
+                onkeydown={(e) => toggleKey(e, n.id)}>
+                <rect x="7" y={b.h / 2 - 10} width="20" height="20" rx="4" />
+                <path d="M{14},{b.h / 2 - 5} l5,5 l-5,5" />
+              </g>
+            {/if}
+            <g class="icon" transform="translate(11,{b.h / 2 - 8})" visibility={n.collapsed && interactive ? 'hidden' : 'visible'}>
+              {#if n.collapsed}<rect x="1.5" y="4" width="10" height="9" rx="2" /><path d="M4.5 4V2.5h10v9H11.5" />
+              {:else if n.kind === 'agent'}<rect x="2" y="4.5" width="12" height="9" rx="2.5" /><path d="M8 1.5v3" /><circle cx="5.5" cy="9" r="1" class="fill" /><circle cx="10.5" cy="9" r="1" class="fill" />
               {:else if n.kind === 'hub'}<circle cx="8" cy="8" r="2.6" class="fill" /><circle cx="8" cy="8" r="6.4" />
               {:else if n.kind === 'store'}<ellipse cx="8" cy="4" rx="6" ry="2.2" /><path d="M2 4v8c0 1.2 2.7 2.2 6 2.2s6-1 6-2.2V4M2 8c0 1.2 2.7 2.2 6 2.2s6-1 6-2.2" />
               {:else if n.kind === 'service'}<path d="M8 1.5l5.6 3.2v6.6L8 14.5l-5.6-3.2V4.7z" />
@@ -230,6 +266,10 @@
           <button type="button" onclick={() => zoom(1 / 1.25)} title="Phóng to" aria-label="Phóng to">+</button>
           <button type="button" onclick={() => zoom(1.25)} title="Thu nhỏ" aria-label="Thu nhỏ">−</button>
           <button type="button" onclick={() => (view = null)} title="Vừa khung" aria-label="Vừa khung">⤢</button>
+          {#if anyCollapsible}
+            <button type="button" onclick={() => setAll(false)} title="Mở mọi nhóm" aria-label="Mở mọi nhóm">⊞</button>
+            <button type="button" onclick={() => setAll(true)} title="Đóng mọi nhóm" aria-label="Đóng mọi nhóm">⊟</button>
+          {/if}
           {#if Object.keys(offsets).length}
             <button type="button" onclick={() => { offsets = {}; view = null; }} title="Xếp lại các nút đã kéo" aria-label="Xếp lại các nút đã kéo">↺</button>
           {/if}
@@ -243,6 +283,7 @@
           {#if sel.sub}<div class="muted">{sel.sub}</div>{/if}
           <dl>
             {#if sel.kind}<dt>Loại</dt><dd>{KIND[sel.kind] ?? sel.kind}</dd>{/if}
+            {#if parents.has(sel.id)}<dt>Bên trong</dt><dd>{full.nodes.filter((x) => x.parent === sel.id).length} nút{#if flow.nodes.find((x) => x.id === sel.id)?.collapsed} · {flow.nodes.find((x) => x.id === sel.id)?.hidden} nút lá ẩn · đang đóng{/if}</dd>{/if}
             {#if sel.status}<dt>Trạng thái</dt><dd><i class="sw t-{statusTone(sel.status)}"></i>{sel.status}</dd>{/if}
             {#if sel.parent}<dt>Nhóm</dt><dd>{byId.get(sel.parent)?.label ?? sel.parent}</dd>{/if}
             {#each Object.entries(sel.extra ?? {}) as [k, v] (k)}<dt>{k}</dt><dd>{String(v)}</dd>{/each}
@@ -292,6 +333,14 @@
   .group text { font: 600 11.5px var(--font); fill: var(--c-text-muted); letter-spacing: 0.02em; }
   .group .gsub { font-weight: 400; }
   .group.sel rect, .group:focus-visible rect { stroke: var(--c-primary); stroke-dasharray: none; }
+  .tg { cursor: pointer; outline: none; }
+  .tg rect, .group .tg rect { fill: var(--c-surface); fill-opacity: 1; stroke: var(--c-border); stroke-width: 1; stroke-dasharray: none; }
+  .tg path { fill: none; stroke: var(--c-text-muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .tg:hover rect, .tg:focus-visible rect { stroke: var(--c-primary); }
+  .tg:hover path, .tg:focus-visible path { stroke: var(--c-primary); }
+  .node.closed .box { stroke-dasharray: 6 3; }
+  .node .stack { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 1; }
+
 
   .node { cursor: pointer; outline: none; }
   .node .box { fill: var(--c-surface); stroke: var(--c-border); stroke-width: 1.2; }

@@ -1,5 +1,7 @@
 // Flow block: nodes / edges → boxes and paths. Pure, testable; the block only renders it.
 //   mergeFlow    static nodes / edges + rows of a source ({ type: 'node' | 'edge', ...fields }), rows win by id
+//   collapseFlow what is visible when some groups are closed: their descendants hidden, edges re-attached to the
+//                closed group and merged, the group drawn as one box
 //   layoutFlow   layered layout (lr | tb) for nodes without x / y; groups are laid out inside and sized around
 //                their children; x / y = top-left of the node, relative to its group (like React Flow)
 //   moveBoxes    the layout after dragging nodes (a group carries its children and grows around a moved child)
@@ -15,6 +17,10 @@ export type FlowDir = 'lr' | 'tb';
 
 export type FlowNode = {
   id: string; label: string; sub?: string; kind?: FlowKind; parent?: string; status?: FlowStatus; x?: number; y?: number;
+  /** Group drawn closed (one box, children hidden). From the data: the initial state; the viewer's clicks win. */
+  collapsed?: boolean;
+  /** collapseFlow: leaf nodes hidden inside this closed group. */
+  hidden?: number;
   /** Other fields of the source row (shown in the node's details). */
   extra?: Record<string, unknown>;
 };
@@ -32,7 +38,7 @@ export const statusTone = (s?: FlowStatus): 'success' | 'warn' | 'danger' | 'neu
 export const edgeKey = (e: { id?: string; from: string; to: string }) => e.id || `${e.from}->${e.to}`;
 
 // ── merge ─────────────────────────────────────────────────────────────────
-const NODE_KEYS = new Set(['type', 'id', 'label', 'sub', 'kind', 'parent', 'status', 'x', 'y']);
+const NODE_KEYS = new Set(['type', 'id', 'label', 'sub', 'kind', 'parent', 'status', 'x', 'y', 'collapsed']);
 const EDGE_KEYS = new Set(['type', 'id', 'from', 'to', 'label', 'animated', 'status', 'activity']);
 const str = (v: unknown) => (v == null || v === '' ? undefined : String(v));
 const num = (v: unknown) => { if (v == null || v === '') return undefined; const n = Number(v); return Number.isFinite(n) ? n : undefined; };
@@ -51,7 +57,7 @@ function nodeOfRow(row: Row): NodeIn | null {
   if (!id) return null;
   return {
     id,
-    ...defined({ label: str(row.label), sub: str(row.sub), kind: oneOf(FLOW_KINDS, row.kind), parent: str(row.parent), status: oneOf(FLOW_STATUSES, row.status), x: num(row.x), y: num(row.y), extra: extras(row, NODE_KEYS) }),
+    ...defined({ label: str(row.label), sub: str(row.sub), kind: oneOf(FLOW_KINDS, row.kind), parent: str(row.parent), status: oneOf(FLOW_STATUSES, row.status), x: num(row.x), y: num(row.y), collapsed: bool(row.collapsed), extra: extras(row, NODE_KEYS) }),
   };
 }
 
@@ -92,6 +98,55 @@ export function mergeFlow(nodes: FlowNode[] = [], edges: FlowEdge[] = [], rows: 
     if (!ok) delete n.parent;
   }
   return { nodes: out, edges: [...byKey.values()].filter((e) => e.from !== e.to && ids.has(e.from) && ids.has(e.to)) };
+}
+
+// ── collapse ──────────────────────────────────────────────────────────────
+/** Ids of the nodes that have children (the groups a viewer can open / close). */
+export function parentIds(nodes: FlowNode[]): Set<string> {
+  return new Set(nodes.map((n) => n.parent).filter((p): p is string => !!p));
+}
+
+/** Is a group closed: the viewer's choice (`state`), else the node's own `collapsed`. */
+export const isCollapsed = (n: FlowNode, state: Record<string, boolean> = {}) => state[n.id] ?? n.collapsed ?? false;
+
+const EDGE_RANK: Record<string, number> = { error: 5, warn: 4, ok: 3, online: 2, idle: 1, offline: 0 };
+
+/** The flow as drawn with some groups closed: descendants of a closed group are left out, the closed group stays as
+ *  one box (`collapsed: true`, `hidden` = leaf nodes inside), edges whose end is hidden go to its outermost closed
+ *  ancestor; edges that end up between the same two boxes merge (activity summed, animated if any is, the most
+ *  urgent status, label "n đường · activity"), edges inside one closed group disappear. */
+export function collapseFlow(flow: { nodes: FlowNode[]; edges: FlowEdge[] }, state: Record<string, boolean> = {}): { nodes: FlowNode[]; edges: FlowEdge[] } {
+  const byId = new Map(flow.nodes.map((n) => [n.id, n]));
+  const groups = parentIds(flow.nodes);
+  // the box that stands for a node: its outermost closed ancestor, else itself
+  const shown = (id: string) => {
+    let out = id; let p = byId.get(id)?.parent;
+    while (p) { const g = byId.get(p); if (g && groups.has(p) && isCollapsed(g, state)) out = p; p = g?.parent; }
+    return out;
+  };
+  const hidden = new Map<string, number>();
+  const nodes: FlowNode[] = [];
+  for (const n of flow.nodes) {
+    const s = shown(n.id);
+    if (s !== n.id) { if (!groups.has(n.id)) hidden.set(s, (hidden.get(s) ?? 0) + 1); continue; }
+    nodes.push(groups.has(n.id) && isCollapsed(n, state) ? { ...n, collapsed: true } : { ...n, collapsed: undefined });
+  }
+  for (const n of nodes) if (n.collapsed) n.hidden = hidden.get(n.id) ?? 0;
+  const merged = new Map<string, { e: FlowEdge; n: number }>();
+  for (const e of flow.edges) {
+    const from = shown(e.from); const to = shown(e.to);
+    if (from === to) continue;
+    if (from === e.from && to === e.to) { merged.set(edgeKey(e), { e, n: 1 }); continue; }
+    const key = `${from}->${to}`;
+    const cur = merged.get(key);
+    if (!cur) { merged.set(key, { e: { ...e, id: key, from, to }, n: 1 }); continue; }
+    const a = cur.e;
+    const activity = a.activity != null || e.activity != null ? (a.activity ?? 0) + (e.activity ?? 0) : undefined;
+    const status = (EDGE_RANK[e.status ?? ''] ?? -1) > (EDGE_RANK[a.status ?? ''] ?? -1) ? e.status : a.status;
+    cur.n += 1;
+    cur.e = { ...a, animated: a.animated || e.animated, status, activity, label: `${cur.n} đường${activity ? ` · ${activity}` : ''}` };
+  }
+  return { nodes, edges: [...merged.values()].map((x) => x.e) };
 }
 
 // ── layout ────────────────────────────────────────────────────────────────
@@ -207,7 +262,7 @@ export function layoutFlow(nodes: FlowNode[], edges: FlowEdge[], dir: FlowDir = 
     const p = n.parent && byId.has(n.parent) ? n.parent : '';
     (kids.get(p) ?? kids.set(p, []).get(p)!).push(n.id);
   }
-  const isGroup = (id: string) => byId.get(id)?.kind === 'group' || (kids.get(id)?.length ?? 0) > 0;
+  const isGroup = (id: string) => (byId.get(id)?.kind === 'group' && !byId.get(id)?.collapsed) || (kids.get(id)?.length ?? 0) > 0;
   const chain = (id: string) => { const out = [id]; let p = byId.get(id)?.parent; while (p && byId.has(p)) { out.unshift(p); p = byId.get(p)!.parent; } return out; };
   const chains = new Map(nodes.map((n) => [n.id, chain(n.id)]));
   const rel = new Map<string, Pos>();
