@@ -130,6 +130,8 @@ CSP, bridge), `src/blocks/Widget.svelte` (phía trang). Board thảo luận: tra
   chưa duyệt thì trang hiện ô "chờ duyệt". Lý do duyệt cả widget chỉ đọc dữ liệu: khung luôn tự điều hướng được tới URL bất kỳ
   (CSP không chặn), nên dữ liệu đã đưa vào có thể bị mang ra ngoài.
 - MCP `save_widget` / `get_widget`; HTTP `GET|PUT|DELETE /api/projects/:p/widgets[/:name]`; `list_catalog(project)` liệt kê widget.
+- Ví dụ đầy đủ (pilot PQ-TRIP, Leaflet + OSM): [`examples/travel.LiveMap.widget.json`](examples/travel.LiveMap.widget.json)
+  → `save_widget("travel", <file>)`.
 - Chưa có: page builder (form props, preview), Google Maps (cần key giới hạn referrer — chưa thử trong origin opaque).
 
 Block `Embed` (không cần widget): iframe của trang ngoài trong danh sách `EMBED_ALLOW` (`src/catalog/blocks.ts`: Google Maps
