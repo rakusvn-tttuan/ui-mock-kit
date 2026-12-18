@@ -6,3 +6,4 @@ export * from './signature.ts';
 export * from './skill.ts';
 export * from './component.ts';
 export * from './theme.ts';
+export * from './widget.ts';

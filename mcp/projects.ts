@@ -4,6 +4,8 @@
 // - template  : a starter page spec; get_template looks in the project, then the shared "_" templates in the store,
 //               then the kit's templates/*.json.
 // - component : a composite block made of catalog blocks (src/catalog/component.ts), expanded before validation.
+// - widget    : a component with its own HTML / JS run in a sandboxed iframe (src/catalog/widget.ts); approved by a person
+//               when it asks for network / location / writes / popups.
 // - theme     : design tokens per skin (src/catalog/theme.ts), applied to the project's pages at build time.
 //
 // Writes are checked like pages: an existing item is replaced only against the version read (428 / 409).
@@ -12,6 +14,7 @@ import { join } from 'node:path';
 import {
   PROJECT, SHARED_PROJECT, componentSchema, contextFromItems, componentSignature, definitionErrors, expandInstance, issues, themeErrors,
   themeSchema, validatePage, type ComponentDef, type Components, type ProjectContext, type Theme,
+  widgetSchema, widgetErrors, widgetSignature, needsApproval, isApproved, expandWidget, type WidgetDef,
 } from '../src/catalog/index.ts';
 import { ConflictError, ID, type ItemKind, type ItemMeta, type PageDoc, type PageStore } from '../db/index.ts';
 import { ROOT, checkTask } from './repo.ts';
@@ -161,13 +164,60 @@ export async function getComponentDef(store: PageStore, name: string, project?: 
 
 /** Catalog lines a project adds: one signature per component. */
 export async function projectCatalog(store: PageStore, project: string): Promise<string> {
-  const { components, theme } = await projectContext(store, project);
-  const lines = Object.values(components).map(componentSignature);
+  const { components, widgets, theme } = await projectContext(store, project);
+  const lines = [...Object.values(components).map(componentSignature), ...Object.values(widgets ?? {}).map(widgetSignature)];
   const skins = theme ? Object.keys(theme.skins) : [];
   return [
     `\n# project ${project}: page "project": "${project}"${skins.length ? `; skins: ${skins.join('|')} (page "skin", or "skin" on any block; default ${theme?.default ?? skins[0]})` : '; no theme'}`,
     ...(lines.length ? lines : ['(no components yet: save_component)']),
   ].join('\n');
+}
+
+// ── widgets ────────────────────────────────────────────────────────────────
+
+/** Definition checks + the example validated as an instance. `approved` is never taken from the caller. */
+export function checkWidget(def: unknown, project: string): { ok: true; def: WidgetDef; expanded: unknown } | { ok: false; errors: string[] } {
+  const parsed = widgetSchema.safeParse(def);
+  if (!parsed.success) return { ok: false, errors: issues(parsed.error, '') };
+  const { approved: _, ...clean } = parsed.data;
+  const errors = widgetErrors(clean, project);
+  if (errors.length) return { ok: false, errors };
+  const r = expandWidget({ ...clean.example, c: clean.name }, { ...clean, approved: { by: 'check', at: '' } });
+  if (!r.ok) return { ok: false, errors: r.errors.map((e) => `example.${e}`) };
+  return { ok: true, def: clean, expanded: { ...r.node, html: `(${clean.html.length} chars)` } };
+}
+
+export async function saveWidget(store: PageStore, project: string, def: unknown, opts: ItemWrite = {}): Promise<ItemResult & { expanded?: unknown; approval?: string }> {
+  const bad = checkProject(project);
+  if (bad) return { ok: false, errors: [bad] };
+  const r = checkWidget(def, project);
+  if (!r.ok) return r;
+  const { components } = await projectContext(store, project);
+  if (components?.[r.def.name]) return { ok: false, errors: [`name: "${r.def.name}" is already a component of project "${project}"`] };
+  const w = await write(store, project, 'widget', r.def.name, r.def as unknown as PageDoc, opts);
+  const approval = needsApproval(r.def)
+    ? `waits for approval (it asks for network / location / writes / popups): a person runs "npm run page -- widget-approve ${r.def.name}"; until then pages show a "chờ duyệt" note`
+    : 'no capability outside the frame: usable at once';
+  return w.ok ? { ...w, expanded: r.expanded, approval } : w;
+}
+
+export type WidgetView = { def: WidgetDef; version: number; signature: string; approved: boolean };
+
+export async function getWidgetDef(store: PageStore, name: string): Promise<WidgetView | null> {
+  const prefix = name.split('.')[0];
+  if (!PROJECT.test(prefix)) return null;
+  const item = await store.getItem(prefix, 'widget', name).catch(() => null);
+  if (!item) return null;
+  const def = widgetSchema.parse(item.doc);
+  return { def, version: item.version, signature: widgetSignature(def), approved: isApproved(def) };
+}
+
+/** A person approves the widget as stored now (version read); saving it again drops the approval. */
+export async function approveWidget(store: PageStore, name: string, by: string, expectVersion?: number): Promise<ItemResult> {
+  const view = await getWidgetDef(store, name);
+  if (!view) return { ok: false, errors: [`widget "${name}" not found`] };
+  const doc = { ...view.def, approved: { by, at: new Date().toISOString() } };
+  return write(store, name.split('.')[0], 'widget', name, doc as unknown as PageDoc, { expectVersion: expectVersion ?? view.version, note: `approved by ${by}` });
 }
 
 // ── theme ──────────────────────────────────────────────────────────────────
@@ -221,7 +271,7 @@ export async function listProjects(store: PageStore): Promise<ProjectSummary[]> 
     if (m.project === SHARED_PROJECT) continue;
     const s = of(m.project);
     if (m.kind === 'template') s.templates++;
-    else if (m.kind === 'component') s.components++;
+    else if (m.kind === 'component' || m.kind === 'widget') s.components++;
     else s.theme = true;
   }
   for (const m of await store.list()) {

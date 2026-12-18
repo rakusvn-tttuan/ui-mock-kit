@@ -29,7 +29,7 @@ export function signature(name: BlockName): string {
 }
 
 export function catalogText(): string {
-  return [PAGE_SIGNATURE, ...Object.keys(blocks).map((n) => signature(n as BlockName))].join('\n');
+  return [PAGE_SIGNATURE, ...Object.keys(blocks).filter((n) => n !== 'Widget').map((n) => signature(n as BlockName))].join('\n');
 }
 
 function sig(s: JsonSchema): string {

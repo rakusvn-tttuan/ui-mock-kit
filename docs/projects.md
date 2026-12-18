@@ -101,6 +101,42 @@ HTTP tương ứng: `/api/projects`, `/api/projects/:p[/catalog|/bundle|/theme|/
 - Trang chọn skin bằng `"skin"` (mặc định `default` của theme); block nào cũng nhận `"skin"` để đổi riêng nó
   (vd. mock màn hình game trong trang tài liệu).
 
+## Widget (tầng 3: component có code)
+
+Component chỉ ghép block catalog. Khi cần hành vi mới (bản đồ, thư viện JS, canvas, vị trí người xem), project lưu một
+**widget**: HTML / JS của nó chạy trong iframe `sandbox="allow-scripts"` (không `allow-same-origin` → origin opaque, không
+đọc được cookie, token, DOM, storage của trang) dưới CSP sinh từ `capabilities`. Mã: `src/catalog/widget.ts` (schema,
+CSP, bridge), `src/blocks/Widget.svelte` (phía trang). Board thảo luận: trang `MK-WIDGETS`.
+
+```json
+{
+  "name": "travel.LiveMap", "doc": "Bản đồ các điểm…",
+  "props": { "stops": { "type": "string" }, "positions": { "type": "string", "optional": true }, "refresh": { "type": "number", "optional": true } },
+  "sources": ["stops", "positions"],
+  "capabilities": { "net": ["https://unpkg.com", "https://tile.openstreetmap.org"], "geolocation": true, "write": ["positions"], "popups": true },
+  "html": "<div id=\"map\"></div><script>mk.on('rows', ({ source, rows }) => …)</script>",
+  "height": 480, "example": { "stops": "stops" }
+}
+```
+
+- Trang dùng như component: `{"c": "travel.LiveMap", "stops": "stops"}` với `"project": "travel"`; validate mở rộng thành
+  block nội bộ `Widget` (viết `Widget` thẳng trong spec bị từ chối). Prop `refresh` (nếu có) = giây giữa hai lần đọc lại source.
+- `html` = phần thân (markup, `<style>`, `<script>`, ≤ 512 KB); trang thêm `<head>`, CSP và `window.mk`:
+  `mk.on('init' | 'rows' | 'location', fn)`, `mk.props`, `mk.rows[source]`, `mk.theme.vars` (token CSS, đặt sẵn trên `:root`),
+  `mk.select(source, index)` (DataTable / DetailPanel cùng source theo), `mk.add(source, row)` (chỉ source trong `write`),
+  `mk.locate()`, `mk.open(url)` (`popups`), `mk.resize(px)`.
+- **Duyệt:** widget nhận dữ liệu (`sources`) hoặc xin `net` / `geolocation` / `write` / `popups` phải được người duyệt:
+  `npm run page -- widget-approve travel.LiveMap [--by tên]` (chỉ có ở CLI, không qua MCP / API). Lưu lại widget = mất duyệt;
+  chưa duyệt thì trang hiện ô "chờ duyệt". Lý do duyệt cả widget chỉ đọc dữ liệu: khung luôn tự điều hướng được tới URL bất kỳ
+  (CSP không chặn), nên dữ liệu đã đưa vào có thể bị mang ra ngoài.
+- MCP `save_widget` / `get_widget`; HTTP `GET|PUT|DELETE /api/projects/:p/widgets[/:name]`; `list_catalog(project)` liệt kê widget.
+- Ví dụ đầy đủ (pilot PQ-TRIP, Leaflet + OSM): [`examples/travel.LiveMap.widget.json`](examples/travel.LiveMap.widget.json)
+  → `save_widget("travel", <file>)`.
+- Chưa có: page builder (form props, preview), Google Maps (cần key giới hạn referrer — chưa thử trong origin opaque).
+
+Block `Embed` (không cần widget): iframe của trang ngoài trong danh sách `EMBED_ALLOW` (`src/catalog/blocks.ts`: Google Maps
+embed, OpenStreetMap, YouTube, Vimeo, Google Docs / Calendar, Looker Studio), chạy cả trên trang tĩnh.
+
 ## Page builder
 
 Trang có `"project"`: builder tải bundle của dự án qua API, component hiện ở nhóm **Component của dự án** trong bảng

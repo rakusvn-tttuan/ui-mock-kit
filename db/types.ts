@@ -71,8 +71,8 @@ export interface PageStore {
  * Per-project documents. project = lowercase key (cq) or "_" for shared templates; name = template name,
  * component name (cq.Decision) or "theme" for the project's one theme.
  */
-export type ItemKind = 'template' | 'component' | 'theme';
-export const ITEM_KINDS: ItemKind[] = ['template', 'component', 'theme'];
+export type ItemKind = 'template' | 'component' | 'theme' | 'widget';
+export const ITEM_KINDS: ItemKind[] = ['template', 'component', 'theme', 'widget'];
 export type ItemMeta = { project: string; kind: ItemKind; name: string; version: number; updatedAt: string; note?: string };
 export type StoredItem = ItemMeta & { doc: PageDoc };
 

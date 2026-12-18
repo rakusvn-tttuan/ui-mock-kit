@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { blockNames, type Node } from '../catalog/index.ts';
 import { History, dropSlot, duplicate, errorsByNode, getNode, insert, move, remove, replace, withData, type Spec } from './model.ts';
-import { blockInfo, pageInfo, pickSamples, sampleOf, validSample } from './schema.ts';
+import { PALETTE, blockInfo, pageInfo, pickSamples, sampleOf, validSample } from './schema.ts';
 
 const P = (text: string) => ({ c: 'Prose', text }) as Node;
 const S = (title: string, children: Node[]) => ({ c: 'Section', title, children }) as Node;
@@ -68,7 +68,7 @@ test('withData adds only the sources a spec lacks', () => {
 
 test('every catalog block has schema info and a sample that validates on its own', () => {
   const info = blockInfo();
-  assert.deepEqual(info.map((b) => b.name), blockNames);
+  assert.deepEqual(info.map((b) => b.name), PALETTE);
   assert.ok(info.find((b) => b.name === 'Section')?.container);
   assert.equal(info.find((b) => b.name === 'DataTable')?.group, 'data');
   // the inspector form edits DataTable's view props (sort, sortBy, columns, hiddenCols, remember) from its schema
@@ -89,7 +89,7 @@ test('every catalog block has schema info and a sample that validates on its own
     const ref = (spec as { data?: Record<string, unknown> }).data?.[source];
     return Array.isArray(ref) ? ref : undefined;
   });
-  const invalid = blockNames.filter((n) => !validSample(samples[n]));
+  const invalid = PALETTE.filter((n) => !validSample(samples[n]));
   assert.deepEqual(invalid, [], `samples that do not validate: ${invalid.join(', ')}`);
   assert.deepEqual(sampleOf({ type: 'object', properties: { title: { type: 'string' }, x: { type: 'string' } }, required: ['title'] }), { title: 'Tiêu đề' });
 });
