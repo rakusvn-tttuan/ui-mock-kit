@@ -5,8 +5,14 @@
   // back to automatic; long text truncates with a tooltip, or wraps with wrap), remember = keep all of it in localStorage.
   // pageSize = draw one page of the sorted, filtered rows (pager below); refresh = re-read a persisted source every n s.
   // Rows are keyed by object identity, so a poll that only prepends rows moves the old <tr>s instead of redrawing them.
+  // actions = a create button above the table and per-row buttons (last column "Thao tác") opening a Dialog with a form
+  // (FormBody, prefilled from the row) or a confirm; submit = page.addRow to the action source, then re-read the table
+  // source; a refusal stays in the dialog (lib/rowactions.ts).
   // Without them the markup is the plain table it always was.
   import Card from '../ui/Card.svelte';
+  import Dialog from '../ui/Dialog.svelte';
+  import FormBody from './FormBody.svelte';
+  import { actionPayload, actionsFor, confirmText, dialogTitle, type RowAction } from '../lib/rowactions.ts';
   import Value from '../ui/Value.svelte';
   import { format } from '../lib/format.ts';
   import { usePage } from '../stores/page.ts';
@@ -17,7 +23,7 @@
   } from '../lib/datatable.ts';
   import type { PropsOf } from '../catalog/index.ts';
 
-  let { source, title, cols, sort = false, sortBy, columns = false, hiddenCols, remember, resizable = false, wrap = false, pageSize, refresh }: PropsOf<'DataTable'> = $props();
+  let { source, title, cols, sort = false, sortBy, columns = false, hiddenCols, remember, resizable = false, wrap = false, pageSize, refresh, actions }: PropsOf<'DataTable'> = $props();
 
   const pageState = usePage();
   const src = pageState.sources[source];
@@ -27,7 +33,19 @@
   const uid = $props.id();
 
   const sortable = $derived(sort || !!sortBy?.length);
-  const enhanced = $derived(sortable || columns || resizable || !!pageSize || !!hiddenCols?.length);
+  const enhanced = $derived(sortable || columns || resizable || !!pageSize || !!hiddenCols?.length || !!actions);
+  const rowActions = $derived((actions?.row ?? []) as RowAction[]);
+
+  // action dialog: create (no row) or one row action on the clicked row
+  let dlg = $state<{ action: RowAction; row?: Record<string, unknown> } | null>(null);
+  async function runAction(action: RowAction, row: Record<string, unknown> | undefined, values: Record<string, string>) {
+    const payload = actionPayload(action.fields, values, row);
+    const r = await pageState.addRow(action.source, payload, { replace: row && action.source === source ? row : undefined });
+    if (!r.ok) return r.error;
+    dlg = null;
+    if (r.saved) await pageState.reload(source);
+    return null;
+  }
   const defaults = () => initialView(cols, sortBy, hiddenCols);
   let view = $state<TableView>(defaults());
   const shown = $derived(shownCols(cols, view.hidden));
@@ -57,7 +75,7 @@
   // at its measured width when a drag starts (but the last one, which takes up the rest of the card, unless it is the one
   // dragged), so only the dragged column moves; columns without a width share what is left
   const sized = $derived(resizable && shown.some((c) => view.widths[c.key] != null));
-  const tableWidth = $derived(sized ? `max(100%, ${shown.reduce((t, c) => t + (view.widths[c.key] ?? 120), 0)}px)` : undefined);
+  const tableWidth = $derived(sized ? `max(100%, ${shown.reduce((t, c) => t + (view.widths[c.key] ?? 120), rowActions.length ? 140 : 0)}px)` : undefined);
   let thead = $state<HTMLElement>();
   let rz: { key: string; x: number; w: number; pid: number } | null = null;
   const freeze = (key: string) => {
@@ -141,7 +159,7 @@
 </Card>
 {:else}
 <Card {title}>
-  {#if sortable || columns || sized}
+  {#if sortable || columns || sized || actions?.create}
     <div class="tools">
       {#if sortable}
         <div class="sortbar" role="group" aria-label="Sắp xếp">
@@ -167,6 +185,7 @@
           {#if view.sort.length}<button type="button" class="plain" onclick={() => setSort([])}>Bỏ sắp xếp</button>{/if}
         </div>
       {/if}
+      <div class="end">
       {#if columns}
         <div class="picker" bind:this={picker}>
           <button type="button" class="pick" bind:this={pickBtn} aria-expanded={open} aria-controls={`${uid}-cols`} onclick={() => (open = !open)}>
@@ -197,6 +216,11 @@
       {:else if sized}
         <button type="button" class="plain reset-w" onclick={() => resetW()}>Độ rộng mặc định</button>
       {/if}
+      {#if actions?.create}
+        {@const create = actions.create as RowAction}
+        <button type="button" class="create" onclick={() => (dlg = { action: create })}>+ {create.label}</button>
+      {/if}
+      </div>
     </div>
     <p class="sr" aria-live="polite">{status}</p>
   {/if}
@@ -215,7 +239,7 @@
     <div class="scroll">
       <table class:sized class:resizable class:wrap style:width={tableWidth}>
         {#if sized}
-          <colgroup>{#each shown as c (c.key)}<col style:width={view.widths[c.key] != null ? `${view.widths[c.key]}px` : undefined} />{/each}</colgroup>
+          <colgroup>{#each shown as c (c.key)}<col style:width={view.widths[c.key] != null ? `${view.widths[c.key]}px` : undefined} />{/each}{#if rowActions.length}<col />{/if}</colgroup>
         {/if}
         <thead bind:this={thead}>
           <tr>
@@ -235,6 +259,7 @@
                 <th title={resizable ? c.label : undefined}><span class="thl">{c.label}</span>{@render handle(c)}</th>
               {/if}
             {/each}
+            {#if rowActions.length}<th class="act">Thao tác</th>{/if}
           </tr>
         </thead>
         <tbody>
@@ -244,6 +269,14 @@
                 {#if resizable}<td><div class="cell" title={tip(row[c.key], c.format)}><Value value={row[c.key]} as={c.format} /></div></td>
                 {:else}<td><Value value={row[c.key]} as={c.format} /></td>{/if}
               {/each}
+              {#if rowActions.length}
+                <td class="act">
+                  {#each actionsFor(row, rowActions) as a (a)}
+                    <button type="button" class="abtn" class:danger={a.tone === 'danger'} onclick={() => (dlg = { action: a, row })}
+                      aria-label={`${a.label}: ${String(row[cols[0].key] ?? '')}`}>{a.label}</button>
+                  {/each}
+                </td>
+              {/if}
             </tr>
           {/each}
         </tbody>
@@ -264,6 +297,14 @@
     <p class="muted">Không có dữ liệu</p>
   {/if}
 </Card>
+{/if}
+
+{#if dlg}
+  {@const { action, row } = dlg}
+  <Dialog title={dialogTitle(action, row)} onclose={() => (dlg = null)}>
+    <FormBody fields={action.fields ?? []} {row} submit={action.submit ?? action.label} confirm={confirmText(action, row)} tone={action.tone}
+      oncancel={() => (dlg = null)} onsubmit={(values) => runAction(action, row, values)} />
+  </Dialog>
 {/if}
 
 <style>
@@ -330,5 +371,22 @@
   .rz:focus-visible { outline: none; }
   th:last-child .rz { right: 0; }
   .reset-w { margin-left: auto; }
+  .end { display: flex; align-items: center; gap: var(--s-2); margin-left: auto; }
+  .end .picker { margin-left: 0; }
+  .create {
+    border: 1px solid var(--c-primary); border-radius: var(--radius-sm); padding: 0 var(--s-3); line-height: 1.9;
+    background: var(--c-primary); color: var(--c-primary-text); font-weight: 500;
+  }
+  .create:hover { filter: brightness(1.08); }
+  /* row actions (last column) */
+  th.act, td.act { width: 1%; text-align: right; }
+  td.act { white-space: nowrap; }
+  .abtn {
+    font-size: var(--fs-sm); line-height: 1.7; padding: 0 var(--s-2); margin-left: var(--s-1);
+    border: 1px solid var(--c-border); border-radius: var(--radius-sm); background: var(--c-surface); color: var(--c-text);
+  }
+  .abtn:hover { background: var(--c-surface-2); border-color: var(--c-primary); }
+  .abtn.danger { color: var(--c-danger); }
+  .abtn.danger:hover { background: var(--c-danger-bg); border-color: var(--c-danger); }
   .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0; }
 </style>

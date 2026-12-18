@@ -1,15 +1,16 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  let { variant = 'primary', type = 'button', onclick, children }: {
-    variant?: 'primary' | 'ghost';
+  let { variant = 'primary', type = 'button', disabled = false, onclick, children }: {
+    variant?: 'primary' | 'ghost' | 'danger';
     type?: 'button' | 'submit';
+    disabled?: boolean;
     onclick?: () => void;
     children: Snippet;
   } = $props();
 </script>
 
-<button class={variant} {type} {onclick}>{@render children()}</button>
+<button class={variant} {type} {disabled} {onclick}>{@render children()}</button>
 
 <style>
   button {
@@ -21,5 +22,8 @@
   }
   .primary { background: var(--c-primary); color: var(--c-primary-text); }
   .ghost { background: transparent; color: var(--c-text); border-color: var(--c-border); }
-  button:hover { filter: brightness(1.08); }
+  .danger { background: var(--c-danger); color: var(--c-primary-text); }
+  button:hover:not(:disabled) { filter: brightness(1.08); }
+  button:disabled { opacity: 0.6; cursor: default; }
+  button:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
 </style>

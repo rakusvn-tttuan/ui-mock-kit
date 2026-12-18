@@ -64,7 +64,7 @@ Remote agents: `/mcp` (same tools, `mcp/tools.ts`; no server file paths) and the
 Humans: the drag-and-drop page builder at `/builder/` (`src/builder/`, saves pages / templates / skill lessons through the API).
 
 Mock data: inline rows in `data` for small sets; otherwise `tasks/mock/<name>.json`.
-Rows added via `Form` that must survive reloads: list the source in `"persist": [...]` (saved to Postgres via `/api/rows`
+Rows added via `Form` / `DataTable.actions` that must survive reloads: list the source in `"persist": [...]` (saved to Postgres via `/api/rows`
 when the deployment has `DATABASE_URL`; otherwise kept in memory automatically).
 Images: `public/tasks/<id>/<file>`, referenced by file name (`Gallery.src`).
 

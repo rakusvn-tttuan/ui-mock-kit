@@ -1,7 +1,7 @@
 // Page spec = meta + data sources + a tree of blocks. Validation returns short, path-based
 // errors ("body[1].cols: ...") so Claude can fix a spec without re-reading the catalog.
 import { z } from 'zod';
-import { anchorOf, blocks, blockNames, interactiveBlocks, type BlockName, type PropsOf } from './blocks.ts';
+import { anchorOf, blocks, blockNames, interactiveBlocks, type BlockName, type FormField, type PropsOf } from './blocks.ts';
 import { layoutErrors, layoutSchema } from './layout.ts';
 import { COMPONENT_NAME, PROJECT, expandInstance, isComponentName, type Components } from './component.ts';
 import { SKIN, pageSkin, themeSchema, type Theme } from './theme.ts';
@@ -162,6 +162,14 @@ function expandNode(node: Node, name: string, path: string, ctx: Ctx, depth: num
   return r.nodes.flatMap((n, i) => validateNode(n, `${path}<${name}>[${i}]`, ctx, depth + 1));
 }
 
+/** Form fields (Form, DataTable actions): unique names, allowCustom only where there is a list to pick from. */
+function fieldChecks(fields: FormField[], at: string): string[] {
+  return fields.flatMap((f, i) => [
+    ...(fields.findIndex((g) => g.name === f.name) < i ? [`${at}[${i}].name: duplicate "${f.name}"`] : []),
+    ...(f.allowCustom && f.type !== 'select' && f.type !== 'multiselect' ? [`${at}[${i}].allowCustom: only for type select | multiselect`] : []),
+  ]);
+}
+
 /** Reference checks Zod can't express (ids that must exist elsewhere in the same block). */
 const crossChecks: Partial<Record<BlockName, (props: any) => string[]>> = {
   Diagram: (p: PropsOf<'Diagram'>) => {
@@ -169,6 +177,14 @@ const crossChecks: Partial<Record<BlockName, (props: any) => string[]>> = {
     return (p.edges ?? []).flatMap((e, i) =>
       [e.from, e.to].filter((id) => !ids.has(id)).map((id) => `edges[${i}]: unknown node "${id}"`));
   },
+  Form: (p: PropsOf<'Form'>) => fieldChecks(p.fields, 'fields'),
+  DataTable: (p: PropsOf<'DataTable'>) => [
+    ...(p.actions?.create ? fieldChecks(p.actions.create.fields, 'actions.create.fields') : []),
+    ...(p.actions?.row ?? []).flatMap((a, i) => [
+      ...(a.fields?.length || a.confirm ? [] : [`actions.row[${i}]: needs fields (a form) or confirm (a confirm dialog)`]),
+      ...fieldChecks(a.fields ?? [], `actions.row[${i}].fields`),
+    ]),
+  ],
   DataChart: (p: PropsOf<'DataChart'>) => (p.kind === 'scatter' ? []
     : (['xLabel', 'size', 'label', 'color', 'median'] as const).filter((k) => p[k] !== undefined).map((k) => `${k}: only for kind "scatter"`)),
   // Without a source every id must be in the block; with one, rows may bring the missing nodes.

@@ -31,7 +31,7 @@
   });
 
   const label = $derived(`${name}${required ? ' *' : ''}`);
-  const help = $derived(schema.description && !/^(string|Block|Tone|Format)/.test(schema.description) ? schema.description : '');
+  const help = $derived(schema.description && !/^(string|Block|Tone|Format|Field\[)/.test(schema.description) ? schema.description : '');
   const set = (v: unknown) => onchange(v === '' && !required ? undefined : v);
 
   // raw JSON editing keeps the text while it does not parse
