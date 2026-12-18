@@ -74,6 +74,7 @@ Form ──addRow──▶ stores/page.ts ──fetch──▶ /api/rows (api/ro
 - Khi mở trang, các dòng đã lưu (mới nhất trước) được hiển thị phía trên dữ liệu mock trong spec.
 - Thanh trạng thái hiện nơi đang lưu: **Lưu vào Postgres** hoặc **Lưu tạm (trình duyệt)**. Khi đang lưu vào Postgres sẽ có thêm nút **Xoá dữ liệu đã lưu**.
 - Không có `DATABASE_URL`, API trả 503 và trang tự chuyển sang chế độ lưu tạm, không báo lỗi.
+- Backend trả lỗi có nội dung (4xx / 5xx kèm JSON `{ "error": "…" }`, trừ 501 / 503) nghĩa là **từ chối** dòng đó: dòng không được thêm, câu `error` hiện trong toast và ngay trong Form / hộp thoại (giữ nguyên giá trị đã nhập). Không có backend (lỗi mạng, 404 trang tĩnh, 501, 503) thì vẫn lưu tạm như cũ.
 - `/api/*` cũng đi qua middleware mật khẩu, chưa đăng nhập thì trả 401.
 - Mỗi dòng tối đa 4 KB, chỉ nhận object phẳng gồm chuỗi, số và boolean.
 
@@ -354,8 +355,34 @@ Các block có cùng `source` sẽ dùng chung state: lọc, chọn dòng, thêm
 | `wrap` | `false` | cùng `resizable`: chữ dài xuống dòng thay vì bị cắt |
 | `pageSize` | – | số dòng mỗi trang (5..1000): chỉ vẽ một trang, thanh phân trang « ‹ Trang x / n · dòng a–b / N › » ở dưới. Lọc, tìm, sắp xếp vẫn chạy trên mọi dòng; đổi bộ lọc / từ khoá / sắp xếp thì về trang 1, dòng mới từ `refresh` thì giữ trang đang xem. Dùng cho log vài nghìn dòng: mỗi lần poll chỉ vẽ lại một trang |
 | `refresh` | – | số giây (0..3600) giữa hai lần đọc lại `source` từ host (source phải nằm trong `persist`), như `Flow` |
+| `actions` | – | nút **+ Thêm** và cột **Thao tác** mở hộp thoại Form / xác nhận, gửi một dòng tới `source` của hành động rồi đọc lại bảng (xem **Thao tác trên bảng** bên dưới) |
 
 Sắp xếp chạy trên các dòng đã lọc (FilterBar), chọn dòng vẫn mở DetailPanel như cũ.
+
+**Thao tác trên bảng (`actions`).** `DataTable.actions` thêm nút **+ Thêm** trên thanh công cụ (`create`) và một cột cuối **Thao tác** với nút cho từng dòng (`row`). Bấm nút mở hộp thoại (Esc, nút ×, bấm ra ngoài để đóng; ô đầu tiên được focus) chứa Form cùng kiểu trường như block `Form`; gửi = `addRow(action.source, giá trị)` (`POST /api/rows?source=…`), xong thì đóng, hiện toast và đọc lại source của bảng; backend từ chối thì câu lỗi hiện trong hộp thoại.
+
+| Khoá | Tác dụng |
+|---|---|
+| `label`, `title?` | chữ trên nút; tiêu đề hộp thoại (mặc định = `label`); `{key}` = giá trị cột của dòng được bấm |
+| `source` | source nhận dòng gửi đi (liệt kê trong `persist` để lên backend; không thì thêm vào bộ nhớ trình duyệt). Hành động trên dòng gửi vào chính source của bảng thì dòng được sửa tại chỗ (lưu tạm) |
+| `submit?` | chữ nút gửi (mặc định = `label`) |
+| `fields` | trường Form; với hành động trên dòng, trường được điền sẵn từ cột cùng tên của dòng, `value` có `{key}` được điền từ dòng (`"value": "{id}"` + `hidden`) |
+| `confirm?`, `tone?: "danger"` | câu hỏi xác nhận (có `{key}`); không có `fields` thì hộp thoại chỉ xác nhận và gửi `{ id }` của dòng. Hộp thoại xác nhận focus nút **Huỷ** |
+| `when?` | chỉ hiện nút trên dòng thoả: `{ key, equals?, notEquals?, empty?: boolean }` (mọi điều kiện cùng đúng; chỉ có `key` = cột đó khác rỗng) |
+
+**Trường của Form** (block `Form` và `actions`): `type` thêm `multiselect` (chip có ô chọn, dùng Tab / Space; giá trị gửi đi là một chuỗi nối bằng `", "`, nên dòng vẫn phẳng; điền sẵn tách theo dấu phẩy hoặc nhận mảng). Khoá mới, đều tuỳ chọn: `optionsFrom: { source, key }` (lựa chọn = các giá trị khác rỗng của cột đó trong dòng hiện có, tách theo dấu phẩy, nối sau `options`), `allowCustom` (select / multiselect: gõ thêm giá trị ngoài danh sách), `value` (mặc định), `required` (select bắt buộc không có dòng trống "Tất cả"), `hint` (chữ nhỏ dưới ô), `readonly` (hiện nhưng không sửa, vẫn gửi), `hidden` (không hiện, vẫn gửi). Không dùng khoá mới thì Form và FilterBar như cũ.
+
+```json
+{ "c": "DataTable", "source": "tokens", "cols": [{ "key": "name", "label": "Tên" }, { "key": "status", "label": "Trạng thái", "format": "badge" }],
+  "actions": {
+    "create": { "label": "Thêm token", "source": "token_ops", "fields": [
+      { "name": "op", "label": "op", "hidden": true, "value": "create" },
+      { "name": "name", "label": "Tên", "required": true },
+      { "name": "scopes", "label": "Quyền", "type": "multiselect", "options": ["memory:read", "memory:write"], "required": true } ] },
+    "row": [
+      { "label": "Thu hồi", "source": "token_ops", "tone": "danger", "confirm": "Thu hồi token {name}?", "when": { "key": "status", "equals": "active" },
+        "fields": [{ "name": "op", "label": "op", "hidden": true, "value": "revoke" }, { "name": "id", "label": "id", "hidden": true, "value": "{id}" }] } ] } }
+```
 
 `format` của cột (`DataTable.cols`, `DetailPanel.fields`): `text` (mặc định; object hiện dạng JSON một dòng), `money`, `date`, `badge`, `code`: khối chữ đơn cách giữ nguyên khoảng trắng / thụt lề / xuống dòng, dòng dài tự xuống dòng, cao quá 20em thì cuộn (trong ô bảng: 8em). Object, hoặc chuỗi chứa JSON object / mảng, được in đẹp thụt 2 khoảng; chuỗi khác giữ nguyên. Dùng cho payload JSON của log trong DetailPanel; ở đó khối có thêm nút **Sao chép** (chép đúng chữ đang hiện, đổi thành "Đã chép" 1,5 giây).
 

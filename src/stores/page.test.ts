@@ -131,3 +131,74 @@ test('refresh: a poll that prepends rows keeps the old row objects (keyed lists 
   assert.equal(now[1], two); assert.equal(now[2], one); assert.equal(now[3], zero);
   assert.equal(page.sources.log.selected.get(), now[2]);
 });
+
+test('addRow refused by the backend → row not kept, message in the result and the toast; result says ok / saved', async () => {
+  const { RowsRefused } = await import('./persist.ts');
+  const { api, db } = fakeApi();
+  const page = createPageState(mock, {
+    task: 'T', persist: ['customers'],
+    api: { ...api, add: async (t, s, row) => { if (row.name === 'Bad') throw new RowsRefused('Token abc is revoked', 409); return api.add(t, s, row); } },
+  });
+  await page.connect();
+  const bad = await page.addRow('customers', { name: 'Bad' });
+  assert.deepEqual(bad, { ok: false, error: 'Token abc is revoked' });
+  assert.deepEqual(names(page.sources.customers), ['Saved', 'Mock']);
+  assert.equal(page.notice.get(), 'Không lưu được: Token abc is revoked');
+  assert.equal(db.length, 1);
+
+  const good = await page.addRow('customers', { name: 'Good' });
+  assert.deepEqual(good, { ok: true, saved: true, row: { name: 'Good' } });
+
+  const down = createPageState(mock, { task: 'T', persist: ['customers'], api: { ...api, add: async () => null } });
+  await down.connect();
+  assert.deepEqual(await down.addRow('customers', { name: 'X' }), { ok: false, error: 'Không lưu được, vui lòng thử lại' });
+
+  const memory = createPageState(mock, {});
+  assert.deepEqual(await memory.addRow('customers', { name: 'M' }), { ok: true, saved: false, row: { name: 'M' } });
+});
+
+test('addRow replace: merged in place (selection follows); without a backend the merge stays, refused → original back', async () => {
+  const memory = createPageState({ t: [{ id: 'a', name: 'A', scopes: 'x' }, { id: 'b', name: 'B' }] });
+  const [a] = memory.sources.t.all.get();
+  memory.sources.t.select(a);
+  const r = await memory.addRow('t', { id: 'a', scopes: 'x, y' }, { replace: a });
+  assert.equal(r.ok, true);
+  assert.deepEqual(memory.sources.t.all.get(), [{ id: 'a', name: 'A', scopes: 'x, y' }, { id: 'b', name: 'B' }]);
+  assert.equal(memory.sources.t.selected.get(), memory.sources.t.all.get()[0]);
+  assert.match(memory.notice.get()!, /cập nhật/);
+
+  const { RowsRefused } = await import('./persist.ts');
+  const api: RowsApi = { list: async () => [], add: async () => { throw new RowsRefused('nope', 400); }, clear: async () => 0 };
+  const page = createPageState({ t: [{ id: 'a', name: 'A' }] }, { task: 'T', persist: ['t'], api });
+  await page.connect();
+  const [row] = page.sources.t.all.get();
+  page.sources.t.select(row);
+  assert.deepEqual(await page.addRow('t', { id: 'a', name: 'Z' }, { replace: row }), { ok: false, error: 'nope' });
+  assert.equal(page.sources.t.all.get()[0], row);
+  assert.equal(page.sources.t.selected.get(), row);
+});
+
+test('reload: re-reads now even when rows equal the last read (drops an optimistic row) and waits for a read in flight', async () => {
+  const db: Row[] = [{ id: 1 }];
+  let gate: (() => void) | null = null;
+  let reads = 0;
+  const api: RowsApi = {
+    list: async () => { reads++; if (gate === null && reads === 2) await new Promise<void>((r) => { gate = r; }); return structuredClone(db); },
+    add: async (_t, _s, row) => row,
+    clear: async () => 0,
+  };
+  const page = createPageState({ log: [] }, { task: 'T', persist: ['log'], api });
+  await page.connect();
+  await page.addRow('log', { id: 'optimistic' });
+  assert.equal(page.sources.log.all.get().length, 2);
+  const polling = page.refresh('log'); // read #2 hangs until gate opens
+  const reloading = page.reload('log');
+  await new Promise((r) => setImmediate(r));
+  assert.equal(reads, 2, 'reload waits for the read in flight');
+  gate!();
+  await polling;
+  assert.equal(await reloading, true);
+  assert.equal(reads, 3);
+  assert.deepEqual(page.sources.log.all.get(), [{ id: 1 }]);
+  assert.equal(await page.reload('nope'), false);
+});

@@ -53,9 +53,14 @@ test('compact signature', () => {
   assert.equal(
     signature('DataTable'),
     'DataTable{source, title?, cols:{key, label, format?:Format}[], sort?:boolean, sortBy?:{key, dir?:asc|desc}[], columns?:boolean, '
-      + 'hiddenCols?:string[], remember?, resizable?:boolean, wrap?:boolean, pageSize?:number, refresh?:number} — Table of a source rows (filtered); click a row to select it. Opt-in: sort = click a header '
+      + 'hiddenCols?:string[], remember?, resizable?:boolean, wrap?:boolean, pageSize?:number, refresh?:number, '
+      + 'actions?:{create?:{label, title?, source, submit?, fields:Field[]}, row?:{label, title?, source, submit?, fields?:Field[], confirm?, tone?:danger, '
+      + 'when?:{key, equals?, notEquals?, empty?:boolean}}[]}} — Table of a source rows (filtered); click a row to select it. Opt-in: sort = click a header '
       + '(asc → desc → off), shift+click or the sort bar adds keys (numbers, dates, text); columns = picker to show / hide columns; '
-      + 'resizable = drag column edges; pageSize = draw one page at a time (pager); refresh = re-read the source every n seconds; remember = keep the view in the browser',
+      + 'resizable = drag column edges; pageSize = draw one page at a time (pager); refresh = re-read the source every n seconds; remember = keep the view in the browser; '
+      + 'actions = create button + per-row buttons opening a dialog (Form fields prefilled from the row, or a confirm), '
+      + 'submit adds a row to the action source (backend errors shown in the dialog) and re-reads the table source; a row action without '
+      + 'fields but with confirm only confirms and sends {id}; when = only on rows whose key equals / notEquals / is empty (bare key: non-empty)',
   );
   assert.ok(signature('Table').includes('cols:(string|{label, mono?:boolean})[]'));
   assert.ok(catalogText().split('\n').length > 5);
@@ -253,4 +258,52 @@ test('catalog: Section icon (known names) and color (palette name or hex)', () =
   const bad = sec({ icon: 'unicorn', color: 'red; x' });
   assert.ok(!bad.ok && bad.errors.some((e) => e.startsWith('body[0].icon')) && bad.errors.some((e) => e.startsWith('body[0].color')), JSON.stringify(bad));
   assert.match(signature('Section'), /icon\?:brain\|robot\|tasks\|.*\|log, color\?:blue\|green\|amber\|.*\|red\|hex, children:Block\[\]\}/);
+});
+
+test('Form fields: multiselect, allowCustom, optionsFrom, value / required / hint / readonly / hidden; old fields still valid', () => {
+  const data = { tokens: [], projects: [{ name: 'web' }] };
+  const old = validatePage(page([{ c: 'Form', source: 'tokens', submit: 'Gửi', fields: [{ name: 'a', label: 'A', type: 'select', options: ['x'] }] }], data));
+  assert.equal(old.ok, true, JSON.stringify(old));
+  const ok = validatePage(page([{ c: 'Form', source: 'tokens', submit: 'Gửi', fields: [
+    { name: 'projects', label: 'Project', type: 'multiselect', optionsFrom: { source: 'projects', key: 'name' }, allowCustom: true, required: true, hint: 'h' },
+    { name: 'kind', label: 'Loại', type: 'select', options: ['a'], allowCustom: true, value: 'a' },
+    { name: 'id', label: 'id', hidden: true, value: '{id}' },
+    { name: 'created', label: 'Tạo', readonly: true },
+  ] }], data));
+  assert.equal(ok.ok, true, JSON.stringify(ok));
+  const bad = validatePage(page([{ c: 'Form', submit: 'Gửi', fields: [
+    { name: 'a', label: 'A', allowCustom: true },
+    { name: 'a', label: 'A2', type: 'multiselect', optionsFrom: { source: 'nope', key: 'k' } },
+  ] }], data));
+  assert.ok(!bad.ok);
+  assert.ok(!bad.ok && bad.errors.includes('body[0].fields[0].allowCustom: only for type select | multiselect'), JSON.stringify(bad));
+  assert.ok(!bad.ok && bad.errors.includes('body[0].fields[1].name: duplicate "a"'), JSON.stringify(bad));
+  assert.ok(!bad.ok && bad.errors.some((e) => e.includes('unknown source "nope"')), JSON.stringify(bad));
+  assert.match(signature('Form'), /^Form\{title\?, source\?, submit, fields:Field\[\]\}/);
+  assert.match(catalogText(), /Field \(Form, DataTable actions\) = \{name, label, type\?:text\|email\|number\|date\|select\|multiselect\|textarea, options\?:string\[\], optionsFrom\?:\{source, key\}/);
+});
+
+test('DataTable actions: create + row actions validate; a row action needs fields or confirm; action sources must exist', () => {
+  const data = { tokens: [], token_ops: [] };
+  const fields = [{ name: 'name', label: 'Tên', required: true }, { name: 'scopes', label: 'Quyền', type: 'multiselect', options: ['a', 'b'] }];
+  const ok = validatePage(page([{ c: 'DataTable', source: 'tokens', cols: [{ key: 'name', label: 'Tên' }], actions: {
+    create: { label: 'Thêm token', source: 'token_ops', fields },
+    row: [
+      { label: 'Sửa', title: 'Sửa {name}', source: 'token_ops', fields: [{ name: 'id', label: 'id', hidden: true, value: '{id}' }, ...fields] },
+      { label: 'Thu hồi', source: 'token_ops', confirm: 'Thu hồi {name}?', tone: 'danger', when: { key: 'revoked', empty: true } },
+    ],
+  } }], data));
+  assert.equal(ok.ok, true, JSON.stringify(ok));
+  const bad = validatePage(page([{ c: 'DataTable', source: 'tokens', cols: [{ key: 'name', label: 'Tên' }], actions: {
+    create: { label: 'Thêm', source: 'missing', fields },
+    row: [{ label: 'X', source: 'token_ops' }, { label: 'Y', source: 'token_ops', confirm: 'y', fields: [{ name: 'a', label: 'A', allowCustom: true }] }],
+  } }], data));
+  assert.ok(!bad.ok);
+  assert.ok(!bad.ok && bad.errors.includes('body[0].actions.row[0]: needs fields (a form) or confirm (a confirm dialog)'), JSON.stringify(bad));
+  assert.ok(!bad.ok && bad.errors.includes('body[0].actions.row[1].fields[0].allowCustom: only for type select | multiselect'), JSON.stringify(bad));
+  const tone = validatePage(page([{ c: 'DataTable', source: 'tokens', cols: [{ key: 'name', label: 'Tên' }], actions: { row: [{ label: 'Y', source: 'token_ops', confirm: 'y', tone: 'warn' }] } }], data));
+  assert.ok(!tone.ok && tone.errors.some((e) => e.startsWith('body[0].actions.row[0].tone')), JSON.stringify(tone));
+  const missing = validatePage(page([{ c: 'DataTable', source: 'tokens', cols: [{ key: 'name', label: 'Tên' }], actions: { create: { label: 'Thêm', source: 'missing', fields } } }], data));
+  assert.ok(!missing.ok && missing.errors.some((e) => e.includes('unknown source "missing"')), JSON.stringify(missing));
+  assert.match(signature('DataTable'), /actions\?:\{create\?:\{label, title\?, source, submit\?, fields:/);
 });

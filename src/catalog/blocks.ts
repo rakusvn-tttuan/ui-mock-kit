@@ -29,6 +29,31 @@ const cell = z.union([
   z.object({ t: z.string(), tone: tone.optional(), badge: z.boolean().optional(), mono: z.boolean().optional(), span: z.number().int().min(2).optional() }),
 ]);
 
+/** A Form field (Form block, DataTable action dialogs). Rows stay flat strings: multiselect sends its values joined with ", ". */
+export const formField = z.object({
+  name: z.string().describe('row key the value is sent as (and prefilled from, in a row action)'),
+  label: z.string(),
+  type: z.enum(['text', 'email', 'number', 'date', 'select', 'multiselect', 'textarea']).optional(),
+  options: z.array(z.string()).optional(),
+  optionsFrom: z.object({ source: z.string(), key: z.string() }).optional()
+    .describe('options = distinct non-empty values of that column of the source rows (list cells split on ","), after options'),
+  allowCustom: z.boolean().optional().describe('select / multiselect: the user may also type a value not in the options'),
+  value: z.string().optional().describe('default value; {key} = that column of the clicked row (row actions)'),
+  required: z.boolean().optional(),
+  hint: z.string().optional().describe('small help text under the field'),
+  readonly: z.boolean().optional().describe('shown, not editable (still sent)'),
+  hidden: z.boolean().optional().describe('not shown, still sent (an id)'),
+});
+const when = z.object({
+  key: z.string(), equals: z.string().optional(), notEquals: z.string().optional(), empty: z.boolean().optional(),
+}).describe('row filter: every condition given must hold (no condition: the value is non-empty)');
+const tableAction = {
+  label: z.string(),
+  title: z.string().optional().describe('dialog heading; {key} = column of the row'),
+  source: z.string().describe('source the values are added to (POST /api/rows?source=…); list it in persist'),
+  submit: z.string().optional().describe('submit button label (default: label)'),
+};
+
 export const blocks = {
   // ── layout / containers (children: Block[]) ─────────────────────────────
   Grid: {
@@ -394,7 +419,10 @@ export const blocks = {
   DataTable: {
     doc: 'Table of a source rows (filtered); click a row to select it. Opt-in: sort = click a header (asc → desc → off), '
       + 'shift+click or the sort bar adds keys (numbers, dates, text); columns = picker to show / hide columns; resizable = drag '
-      + 'column edges; pageSize = draw one page at a time (pager); refresh = re-read the source every n seconds; remember = keep the view in the browser',
+      + 'column edges; pageSize = draw one page at a time (pager); refresh = re-read the source every n seconds; remember = keep the view in the browser; '
+      + 'actions = create button + per-row buttons opening a dialog (Form fields prefilled from the row, or a confirm), '
+      + 'submit adds a row to the action source (backend errors shown in the dialog) and re-reads the table source; a row action without '
+      + 'fields but with confirm only confirms and sends {id}; when = only on rows whose key equals / notEquals / is empty (bare key: non-empty)',
     props: z.object({
       source: z.string(), title: z.string().optional(), cols: z.array(col).min(1),
       sort: z.boolean().optional().describe('sortable headers + sort bar (multi-column)'),
@@ -407,6 +435,17 @@ export const blocks = {
       wrap: z.boolean().optional().describe('resizable: long text wraps instead of being cut'),
       pageSize: z.number().int().min(5).max(1000).optional().describe('rows per page: only one page is drawn, pager below; filter / sort / search still cover every row'),
       refresh,
+      actions: z.object({
+        create: z.object({ ...tableAction, fields: z.array(formField).min(1).describe('Field[]') }).optional()
+          .describe('toolbar button opening an empty form'),
+        row: z.array(z.object({
+          ...tableAction,
+          fields: z.array(formField).optional().describe('Field[]'),
+          confirm: z.string().optional().describe('confirm text; without fields the dialog only confirms and sends {id} of the row'),
+          tone: z.enum(['danger']).optional(),
+          when: when.optional(),
+        })).optional().describe('one button per action in a last column "Thao tác"'),
+      }).optional().describe('CRUD buttons: submit = add a row to the action source, then re-read the table source'),
     }),
   },
   Flow: {
@@ -446,17 +485,14 @@ export const blocks = {
     props: z.object({ source: z.string(), title: z.string().optional(), fields: z.array(col).min(1) }),
   },
   Form: {
-    doc: 'Form; on submit adds a row to `source` (if given) and shows a toast',
+    doc: 'Form; on submit adds a row to `source` (if given) and shows a toast (a backend refusal is shown in the form). '
+      + 'Field types text | email | number | date | select | multiselect (values joined with ", ") | textarea; optionsFrom = options '
+      + 'from a source column; allowCustom = type a value not listed; value / required / hint / readonly / hidden',
     props: z.object({
       title: z.string().optional(),
       source: z.string().optional(),
       submit: z.string(),
-      fields: z.array(z.object({
-        name: z.string(),
-        label: z.string(),
-        type: z.enum(['text', 'email', 'number', 'date', 'select', 'textarea']).optional(),
-        options: z.array(z.string()).optional(),
-      })).min(1),
+      fields: z.array(formField).min(1).describe('Field[]'),
     }),
   },
 } as const;
@@ -464,6 +500,7 @@ export const blocks = {
 export type BlockName = keyof typeof blocks;
 export type PropsOf<N extends BlockName> = z.infer<(typeof blocks)[N]['props']>;
 export type Col = z.infer<typeof col>;
+export type FormField = z.infer<typeof formField>;
 export type Cell = z.infer<typeof cell>;
 
 export const blockNames = Object.keys(blocks) as BlockName[];

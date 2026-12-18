@@ -4,13 +4,17 @@
 import { atom } from 'nanostores';
 import { getContext, setContext } from 'svelte';
 import { createSource, type Row, type Source } from './source.ts';
-import { rowsApi, type RowsApi, type SourceParams } from './persist.ts';
+import { RowsRefused, rowsApi, type RowsApi, type SourceParams } from './persist.ts';
 
 export type ViewState = 'ready' | 'loading' | 'empty' | 'error';
 /** memory = rows live in the browser only; db = added rows are saved to Postgres. */
 export type Storage = 'memory' | 'connecting' | 'db';
 
 /** params = page.sourceParams: extra query params per persisted source, sent with every read of its rows. */
+/** Result of addRow: ok (saved = written to the backend, false = kept in the browser only) or the reason it was not kept. */
+export type AddResult = { ok: true; saved: boolean; row: Row } | { ok: false; error: string };
+export const SAVE_FAILED = 'Không lưu được, vui lòng thử lại';
+
 export type PageOptions = { task?: string; persist?: string[]; api?: RowsApi; params?: Record<string, SourceParams> };
 
 /** next rows with every row that is unchanged (same JSON) replaced by the previous object for it, each previous
@@ -40,25 +44,37 @@ export function createPageState(data: Record<string, Row[]>, { task, persist = [
   };
   const persisted = (source: string) => !!task && storage.get() === 'db' && persist.includes(source);
 
-  type Poll = { wants: { seconds: number }[]; timer?: ReturnType<typeof setInterval>; busy: boolean; last: string };
+  type Poll = { wants: { seconds: number }[]; timer?: ReturnType<typeof setInterval>; busy: boolean; last: string; running?: Promise<boolean> };
   const polls: Record<string, Poll> = {};
-  async function refreshSource(source: string): Promise<boolean> {
+  /** force = a read the user asked for (after a write): waits for a read in flight instead of skipping, and runs in a hidden tab. */
+  async function refreshSource(source: string, force = false): Promise<boolean> {
     const p = (polls[source] ??= { wants: [], busy: false, last: '' });
-    if (!task || !persist.includes(source) || p.busy || view.get() !== 'ready') return false;
-    if (typeof document !== 'undefined' && document.hidden) return false;
+    if (!task || !persist.includes(source) || view.get() !== 'ready') return false;
+    if (p.busy) {
+      if (!force) return false;
+      await p.running?.catch(() => false);
+      if (p.busy) return false;
+    }
+    if (!force && typeof document !== 'undefined' && document.hidden) return false;
     p.busy = true;
+    const run = readSource(source, p, force);
+    p.running = run;
     try {
-      const rows = await api.list(task, source, params[source]);
-      if (rows === null || view.get() !== 'ready') return false;
-      const key = JSON.stringify(rows);
-      if (key === p.last) return false;
-      p.last = key;
-      const fresh = reuseRows(sources[source].all.get().slice(0, Math.max(0, sources[source].all.get().length - data[source].length)), rows);
-      sources[source].all.set([...fresh, ...data[source]]);
-      return true;
+      return await run;
     } finally {
       p.busy = false;
     }
+  }
+  /** One read; rows equal to the last read are not set again, unless forced (an optimistic row must make way). */
+  async function readSource(source: string, p: Poll, force: boolean): Promise<boolean> {
+    const rows = await api.list(task!, source, params[source]);
+    if (rows === null || view.get() !== 'ready') return false;
+    const key = JSON.stringify(rows);
+    if (key === p.last && !force) return false;
+    p.last = key;
+    const fresh = reuseRows(sources[source].all.get().slice(0, Math.max(0, sources[source].all.get().length - data[source].length)), rows);
+    sources[source].all.set([...fresh, ...data[source]]);
+    return true;
   }
 
   return {
@@ -88,15 +104,39 @@ export function createPageState(data: Record<string, Row[]>, { task, persist = [
       storage.set('db');
     },
 
-    /** Add a row (optimistic); saved to the database when the source is persisted, rolled back on failure. */
-    async addRow(source: string, row: Row) {
+    /** Add a row (optimistic); saved to the database when the source is persisted, rolled back when the save fails
+     *  (backend gone: SAVE_FAILED; backend refused the row: its `{ error }` message, in the toast and the result).
+     *  replace = a row of the source the new values update in place (row actions): shown merged until the source is
+     *  re-read; without a backend the merge is what stays. */
+    async addRow(source: string, row: Row, { replace }: { replace?: Row } = {}): Promise<AddResult> {
       const s = sources[source];
-      s.add(row);
-      if (!persisted(source)) return notify('Đã thêm (chỉ lưu tạm trong trình duyệt)');
-      if (await api.add(task!, source, row)) return notify('Đã lưu');
-      s.all.set(s.all.get().filter((r) => r !== row));
-      notify('Không lưu được, vui lòng thử lại');
+      const at = replace ? s.all.get().indexOf(replace) : -1;
+      const shown = at >= 0 ? { ...replace, ...row } : row;
+      if (at >= 0) {
+        s.all.set(s.all.get().map((r) => (r === replace ? shown : r)));
+        if (s.selected.get() === replace) s.select(shown);
+      } else s.add(shown);
+      if (!persisted(source)) {
+        notify(at >= 0 ? 'Đã cập nhật (chỉ lưu tạm trong trình duyệt)' : 'Đã thêm (chỉ lưu tạm trong trình duyệt)');
+        return { ok: true, saved: false, row: shown };
+      }
+      let error = SAVE_FAILED;
+      try {
+        const saved = await api.add(task!, source, row);
+        if (saved) { notify('Đã lưu'); return { ok: true, saved: true, row: saved }; }
+      } catch (e) {
+        if (!(e instanceof RowsRefused)) throw e;
+        error = e.message;
+      }
+      s.all.set(s.all.get().flatMap((r) => (r !== shown ? [r] : at >= 0 ? [replace!] : [])));
+      if (at >= 0 && s.selected.get() === shown) s.select(replace!);
+      notify(error === SAVE_FAILED ? error : `Không lưu được: ${error}`);
+      return { ok: false, error };
     },
+
+    /** Re-read a persisted source now (after a write); waits for a read already running. false = not re-read
+     *  (not persisted, no backend, rows unchanged). */
+    reload: (source: string) => refreshSource(source, true),
 
     /** Re-read a persisted source from the backend every `seconds` (live dashboards: Flow `refresh`). Several
      *  callers of one source share a single timer at the shortest interval. Skipped while the tab is hidden, while a
