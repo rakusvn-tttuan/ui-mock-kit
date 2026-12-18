@@ -54,6 +54,18 @@ const tableAction = {
   submit: z.string().optional().describe('submit button label (default: label)'),
 };
 
+/** URL prefixes an Embed may show (each a whole host or host + path; https only). */
+export const EMBED_ALLOW = [
+  'https://www.google.com/maps', 'https://maps.google.com/', 'https://www.openstreetmap.org/export/embed.html',
+  'https://www.youtube.com/embed/', 'https://www.youtube-nocookie.com/embed/', 'https://player.vimeo.com/video/',
+  'https://docs.google.com/', 'https://calendar.google.com/calendar/embed', 'https://lookerstudio.google.com/embed/',
+];
+export const embedAllowed = (src: string) => {
+  let url: URL;
+  try { url = new URL(src); } catch { return false; }
+  return url.protocol === 'https:' && !url.username && !url.password && EMBED_ALLOW.some((p) => src.startsWith(p));
+};
+
 export const blocks = {
   // ── layout / containers (children: Block[]) ─────────────────────────────
   Grid: {
@@ -136,6 +148,16 @@ export const blocks = {
     props: z.object({
       items: z.array(z.object({ src: z.string(), caption: z.string().optional(), tag: z.string().optional(), alt: z.string().optional() })).min(1),
       phone: z.boolean().optional(),
+    }),
+  },
+  Embed: {
+    doc: 'External page in a frame (Google Maps embed, OpenStreetMap, YouTube, Google Docs / Calendar…); src must start with one of EMBED_ALLOW (https); works without JS',
+    props: z.object({
+      src: z.string().refine(embedAllowed, { message: 'src: https URL starting with one of the allowed embeds (see EMBED_ALLOW in src/catalog/blocks.ts)' })
+        .meta({ examples: ['https://www.google.com/maps?q=Ph%C3%BA%20Qu%E1%BB%91c&output=embed'] }),
+      title: z.string(),
+      height: z.number().int().min(120).max(2000).optional().describe('px, default 420'),
+      caption: z.string().optional(),
     }),
   },
   Diagram: {

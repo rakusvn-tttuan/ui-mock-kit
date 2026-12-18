@@ -38,11 +38,12 @@ import DataChart from '../blocks/DataChart.svelte';
 import Flow from '../blocks/Flow.svelte';
 import DetailPanel from '../blocks/DetailPanel.svelte';
 import Form from '../blocks/Form.svelte';
+import Embed from '../blocks/Embed.svelte';
 
 // Props are already validated by the catalog, so `any` here is safe.
 export const registry: Record<BlockName, Component<any>> = {
   Grid, Section, Ticket, Part, Card,
   Prose, Callout, Dialogue, Cards, Table, Code, List, Gallery, Questions, Facts, Checklist, Diagram, Mermaid, Matrix,
   Steps, Terminal, Quiz, Bisect, Reduce, Shell, Threads, DebugTrace, AlgoTrace, LineChart, UiMock,
-  StatCards, FilterBar, DataTable, DataChart, Flow, DetailPanel, Form,
+  StatCards, FilterBar, DataTable, DataChart, Flow, DetailPanel, Form, Embed,
 };

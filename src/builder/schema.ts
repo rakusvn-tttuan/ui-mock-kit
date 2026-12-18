@@ -7,6 +7,7 @@ import { blocks, blockNames, instanceZod, interactiveBlocks, pageSchema, validat
 /** The subset of JSON Schema that zod emits for the catalog. */
 export type JSchema = {
   type?: string;
+  examples?: unknown[];
   properties?: Record<string, JSchema>;
   required?: string[];
   items?: JSchema;
@@ -77,6 +78,7 @@ const WORDS: Record<string, string> = {
 /** Smallest value a schema accepts (required keys only, minItems items). */
 export function sampleOf(schema: JSchema, key = ''): unknown {
   if (schema.const !== undefined) return schema.const;
+  if (schema.examples?.length) return schema.examples[0];
   if (schema.enum) return schema.enum[0];
   const union = schema.anyOf ?? schema.oneOf;
   if (union) return sampleOf(union[0], key);
