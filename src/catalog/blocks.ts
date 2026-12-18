@@ -517,6 +517,15 @@ export const blocks = {
       fields: z.array(formField).min(1).describe('Field[]'),
     }),
   },
+  Widget: {
+    interactive: true,
+    doc: 'INTERNAL — what a project widget instance (e.g. travel.LiveMap) expands to; never write it in a spec, use the widget name',
+    props: z.object({
+      name: z.string(), html: z.string(), csp: z.string(), height: z.number(),
+      props: z.record(z.string(), z.unknown()), bind: z.array(z.string()), write: z.array(z.string()),
+      geolocation: z.boolean(), popups: z.boolean(),
+    }),
+  },
 } as const;
 
 export type BlockName = keyof typeof blocks;

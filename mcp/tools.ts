@@ -14,7 +14,7 @@ import { ROOT, importAssets } from './repo.ts';
 import { saveLesson } from './skills.ts';
 import {
   exportProject, getComponentDef, getTemplate, importProject, listProjects, listTemplates, projectCatalog,
-  saveComponent, saveTemplate, saveTheme, THEME_NAME, type ItemResult,
+  saveComponent, saveTemplate, saveTheme, THEME_NAME, type ItemResult, saveWidget, getWidgetDef,
 } from './projects.ts';
 const readLocal = (path: string) => readFile(isAbsolute(path) ? path : join(ROOT, path), 'utf8');
 
@@ -176,6 +176,33 @@ server.registerTool('save_component', {
 }, async ({ project: p, definition, version: v }) => guard(async () => {
   const r = await saveComponent(store, p, definition, { expectVersion: v, requireVersion: true, note: 'mcp' });
   return itemReply(r, r.ok && r.expanded ? `\nexample expanded: ${JSON.stringify(r.expanded)}` : '');
+}));
+
+server.registerTool('save_widget', {
+  description: [
+    'Define (or replace) a project WIDGET: a component with its own HTML / JS (maps, canvas, libraries…) that runs in a sandboxed iframe',
+    '(opaque origin: no access to the page, its cookies or token). definition = {name: "<project>.<PascalName>", doc, props (as save_component),',
+    'sources?: [prop names whose value is a page data source → the page sends its rows], capabilities?: {net?: ["https://host" …] (CSP: scripts /',
+    'styles / images / fonts / fetch), geolocation?: true, write?: [source props it may add rows to], popups?: true}, html: body content only',
+    '(markup + <style> + <script>, ≤ 512 KB), height?: px, example: props}. In the html, `window.mk` is the contract: mk.on("init", props => …),',
+    'mk.on("rows", ({source, rows}) => …), mk.rows[source], mk.theme.vars (page CSS tokens, also set on :root), mk.select(source, index),',
+    'mk.add(source, row), mk.locate() → mk.on("location", {lat, lng, accuracy} | {error}), mk.open(url), mk.resize(px).',
+    'A widget with any capability waits for a person\'s approval (pages show "chờ duyệt" until then); saving again drops the approval.',
+    'Pages use it like a component: {"c": "<project>.<Name>", ...props} with "project" set. Existing widget: send the version from get_widget.',
+  ].join(' '),
+  inputSchema: { project, definition: json, version },
+}, async ({ project: p, definition, version: v }) => guard(async () => {
+  const r = await saveWidget(store, p, definition, { expectVersion: v, requireVersion: true, note: 'mcp' });
+  return itemReply(r, r.ok ? `\n${r.approval}\nexample expands to: ${JSON.stringify(r.expanded)}` : '');
+}));
+
+server.registerTool('get_widget', {
+  description: 'A project widget: its definition (html included), signature, version and whether a person approved it.',
+  inputSchema: { name: z.string().describe('<project>.<Name>, e.g. travel.LiveMap') },
+}, async ({ name }) => guard(async () => {
+  const view = await getWidgetDef(store, name);
+  if (!view) return fail(`widget "${name}" not found`);
+  return ok(`v${view.version} ${view.signature}\napproved: ${view.approved}\ndefinition: ${JSON.stringify(view.def)}`);
 }));
 
 server.registerTool('save_theme', {

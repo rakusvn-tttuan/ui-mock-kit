@@ -21,6 +21,7 @@
 //     skill-import [ids…]          skills/ (+ public/skills/<id>/ app files) → store, validated
 //     skill-export [ids…] [--dir <root>]  store → <root>/skills/… (default: this repo)
 //     skill-rm <id>
+//     widget-approve <project>.<Name> [--by <name>]   a person approves a widget's capabilities (network, location…)
 //   Postgres SQL script (any driver → schema + pages + images + settings + skills; docs/postgres-import.md)
 //     dump [ids…] [--out <file.sql>] [--no-assets] [--no-skills]   default out: mock-kit.sql
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
@@ -31,6 +32,7 @@ import { describeStore, dumpSql, openStore, ordered, type PageDoc } from '../db/
 import { exportSkills, importSkills } from '../mcp/skills.ts';
 import { buildAndRecord, buildHome, buildPages, layoutSettings, restoreBuild, patchPage, revertPage, savePage, setDefaultLayout, type SaveResult } from '../mcp/pages.ts';
 import { ROOT, TASKS } from '../mcp/repo.ts';
+import { approveWidget, getWidgetDef } from '../mcp/projects.ts';
 
 const [cmd = 'help', ...args] = process.argv.slice(2);
 const path = (p: string) => (isAbsolute(p) ? p : join(process.cwd(), p));
@@ -50,6 +52,17 @@ const need = (n: number, usage: string) => { if (args.length < n) { console.erro
 
 try {
   switch (cmd) {
+    case 'widget-approve': {
+      need(1, 'widget-approve <project>.<Name> [--by <name>]');
+      const view = await getWidgetDef(store, args[0]);
+      if (!view) { failed = true; console.error(`✗ widget "${args[0]}" not found`); break; }
+      console.log(`${view.signature}\ncapabilities: ${JSON.stringify(view.def.capabilities ?? {})}`);
+      const byAt = args.indexOf('--by');
+      const r = await approveWidget(store, args[0], byAt >= 0 ? args[byAt + 1] : (process.env.USERNAME ?? process.env.USER ?? 'cli'), view.version);
+      if (r.ok) console.log(`✓ ${args[0]} approved (v${r.item.version})`);
+      else { failed = true; console.error(`✗ ${r.errors.join('\n  ')}`); }
+      break;
+    }
     case 'info':
       console.log(`${describeStore()} · ${(await store.list()).length} page(s)`);
       break;

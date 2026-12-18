@@ -5,6 +5,9 @@ import { z } from 'zod';
 import { blocks, blockNames, instanceZod, interactiveBlocks, pageSchema, validatePage, type BlockName, type ComponentDef, type Node } from '../catalog/index.ts';
 
 /** The subset of JSON Schema that zod emits for the catalog. */
+/** Blocks a person can place: the catalog minus the internal Widget (what a project widget expands to). */
+export const PALETTE = blockNames.filter((n) => n !== 'Widget');
+
 export type JSchema = {
   type?: string;
   examples?: unknown[];
@@ -45,7 +48,7 @@ export function usesSource(schema: JSchema): boolean {
 }
 
 export function blockInfo(): BlockInfo[] {
-  return blockNames.map((name) => {
+  return PALETTE.map((name) => {
     const schema = toSchema(blocks[name].props);
     const container = !!schema.properties?.children;
     const interactive = interactiveBlocks.has(name);
@@ -144,7 +147,7 @@ export function pickSamples(specs: unknown[], rows: (spec: unknown, source: stri
     const body = (spec as { body?: unknown })?.body;
     if (Array.isArray(body)) body.forEach((node) => visit(spec, node));
   }
-  return Object.fromEntries(blockNames.map((name) => {
+  return Object.fromEntries(PALETTE.map((name) => {
     const found = best.get(name);
     if (found) return [name, found.sample];
     const node = { c: name, ...(sampleOf(toSchema(blocks[name].props)) as object) } as Node;

@@ -35,6 +35,8 @@
 //   GET    /api/projects/:p/theme               { version, theme };  PUT {theme, version?}
 //   GET    /api/projects/:p/components          [{ name, version }];  GET …/:name → { version, signature, definition, expanded }
 //   PUT    /api/projects/:p/components/:name  {definition, version?};  DELETE …/:name
+//   GET    /api/projects/:p/widgets             [{ name, version }];  GET …/:name → { version, signature, approved, definition }
+//   PUT    /api/projects/:p/widgets/:name     {definition, version?} (approval: page CLI widget-approve only);  DELETE …/:name
 //   GET    /api/projects/:p/templates           [{ name, source, version }];  GET …/:name → { source, version, spec }
 //   PUT    /api/projects/:p/templates/:name  {spec, version?};  DELETE …/:name
 //   GET    /api/skills                          [{ id, title, version, updatedAt, lessons }]
@@ -65,7 +67,7 @@ import { buildAndRecord, buildHome, buildPages, layoutSettings, patchPage, resto
 import { ROOT } from './repo.ts';
 import {
   exportProject, getComponentDef, getTemplate, importProject, listProjects, listStoreTemplates, listTemplates, projectCatalog,
-  saveComponent, saveTemplate, saveTheme, THEME_NAME, type ItemResult,
+  saveComponent, saveTemplate, saveTheme, THEME_NAME, type ItemResult, saveWidget, getWidgetDef,
 } from './projects.ts';
 
 const MAX_BODY = 4 << 20; // 4 MiB: a page spec with inline data
@@ -231,6 +233,23 @@ export function createPagesApi(store: PageStore, options: ApiOptions = {}) {
         return itemSaved(await saveComponent(store, project, b.definition, { expectVersion: versionOf(b.version), requireVersion: true, note: noteOf(b) ?? 'api' }));
       }
       if (method === 'DELETE') return json({ deleted: await store.removeItem(project, 'component', name).catch(() => false) });
+      return error(405, 'method not allowed');
+    }
+    if (part === 'widgets') {
+      if (!name) return method === 'GET' ? json((await store.listItems({ project, kind: 'widget' })).map(({ name: n, version, updatedAt }) => ({ name: n, version, updatedAt }))) : error(405, 'method not allowed');
+      if (!name.startsWith(`${project}.`)) return error(400, `widget names start with "${project}."`);
+      if (method === 'GET') {
+        const view = await getWidgetDef(store, name);
+        return view ? json({ version: view.version, signature: view.signature, approved: view.approved, definition: view.def }) : error(404, `widget "${name}" not found`);
+      }
+      if (method === 'PUT') {
+        const b = await body(request);
+        const def = b.definition as { name?: unknown } | undefined;
+        if (def && typeof def === 'object' && def.name !== name) return error(400, `definition.name "${String(def.name)}" differs from the URL (${name})`);
+        const r = await saveWidget(store, project, b.definition, { expectVersion: versionOf(b.version), requireVersion: true, note: noteOf(b) ?? 'api' });
+        return r.ok ? json({ item: r.item, approval: r.approval, expanded: r.expanded }, r.item.version === 1 ? 201 : 200) : itemSaved(r);
+      }
+      if (method === 'DELETE') return json({ deleted: await store.removeItem(project, 'widget', name).catch(() => false) });
       return error(405, 'method not allowed');
     }
     if (part === 'templates') {

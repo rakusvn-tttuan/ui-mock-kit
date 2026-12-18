@@ -6,6 +6,7 @@ import { layoutErrors, layoutSchema } from './layout.ts';
 import { COMPONENT_NAME, PROJECT, expandInstance, isComponentName, type Components } from './component.ts';
 import { SKIN, pageSkin, themeSchema, type Theme } from './theme.ts';
 import { componentSchema } from './component.ts';
+import { expandWidget, widgetSchema, type Widgets } from './widget.ts';
 
 const row = z.record(z.string(), z.unknown());
 
@@ -37,28 +38,32 @@ export type Validation = { ok: true; page: PageSpec } | { ok: false; errors: str
 
 /** What a page of a project may use besides the catalog: its components and theme (see mcp/projects.ts). */
 /** anySource: every source a block names counts as declared (a component example has no page, hence no data). */
-export type ProjectContext = { components?: Components; theme?: Theme; anySource?: boolean };
+export type ProjectContext = { components?: Components; widgets?: Widgets; theme?: Theme; anySource?: boolean };
 
 /** A project's stored items (component definitions, theme) → its context; invalid items are skipped. */
 export function contextFromItems(items: { kind: string; doc: unknown }[]): ProjectContext {
   const components: Components = {};
+  const widgets: Widgets = {};
   let theme: Theme | undefined;
   for (const item of items) {
     if (item.kind === 'component') {
       const parsed = componentSchema.safeParse(item.doc);
       if (parsed.success) components[parsed.data.name] = parsed.data;
+    } else if (item.kind === 'widget') {
+      const parsed = widgetSchema.safeParse(item.doc);
+      if (parsed.success) widgets[parsed.data.name] = parsed.data;
     } else if (item.kind === 'theme') {
       const parsed = themeSchema.safeParse(item.doc);
       if (parsed.success) theme = parsed.data;
     }
   }
-  return { components, ...(theme ? { theme } : {}) };
+  return { components, ...(Object.keys(widgets).length ? { widgets } : {}), ...(theme ? { theme } : {}) };
 }
 
 /** Nested component instances deeper than this are a definition loop. */
 const MAX_DEPTH = 8;
 
-type Ctx = { sources: Set<string>; errors: string[]; components: Components; project?: string; skins?: Set<string>; anySource?: boolean };
+type Ctx = { sources: Set<string>; errors: string[]; components: Components; widgets: Widgets; project?: string; skins?: Set<string>; anySource?: boolean };
 
 /**
  * Validates a page; with a project context, component instances (`{c: "cq.Decision", …}`) are checked against
@@ -80,7 +85,7 @@ export function validatePage(input: unknown, context: ProjectContext = {}): Vali
   if (meta.data.skin && !skins?.has(meta.data.skin)) {
     errors.push(`skin: unknown skin "${meta.data.skin}"${skins ? ` (project "${project}" has: ${[...skins].join(', ')})` : project ? ` (project "${project}" has no theme)` : ' (set "project" to use a project theme)'}`);
   }
-  const ctx: Ctx = { sources, errors, components: context.components ?? {}, project, skins, anySource: context.anySource };
+  const ctx: Ctx = { sources, errors, components: context.components ?? {}, widgets: context.widgets ?? {}, project, skins, anySource: context.anySource };
   const body = meta.data.body.flatMap((n, i) => validateNode(n, `body[${i}]`, ctx, 0));
   if (meta.data.layout && !errors.length) errors.push(...layoutErrors(meta.data.layout, body));
 
@@ -108,9 +113,14 @@ export function tocOf(page: PageSpec): TocEntry[] {
 function validateNode(node: unknown, path: string, ctx: Ctx, depth: number): Node[] {
   const { errors, sources } = ctx;
   const c = (node as { c?: string })?.c;
+  if (isComponentName(c) && ctx.widgets[c]) return expandWidgetNode(node as Node, c, path, ctx);
   if (isComponentName(c)) return expandNode(node as Node, c, path, ctx, depth);
+  if (c === 'Widget') {
+    errors.push(`${path}.c: "Widget" is internal: use a project widget by name (${Object.keys(ctx.widgets).join(', ') || 'save_widget, then e.g. travel.LiveMap'})`);
+    return [];
+  }
   if (!c || !(c in blocks)) {
-    const own = Object.keys(ctx.components);
+    const own = [...Object.keys(ctx.components), ...Object.keys(ctx.widgets)];
     errors.push(`${path}.c: must be one of ${blockNames.join('|')}${own.length ? `|${own.join('|')}` : ''}`);
     return [];
   }
@@ -136,6 +146,26 @@ function validateNode(node: unknown, path: string, ctx: Ctx, depth: number): Nod
     return [{ ...(node as Node), children }];
   }
   return [node as Node];
+}
+
+/** A widget instance → the internal Widget block (its source props checked against the page data). */
+function expandWidgetNode(node: Node, name: string, path: string, ctx: Ctx): Node[] {
+  const def = ctx.widgets[name];
+  if (COMPONENT_NAME.exec(name)![1] !== ctx.project) {
+    ctx.errors.push(`${path}.c: widget "${name}" belongs to project "${COMPONENT_NAME.exec(name)![1]}"`);
+    return [];
+  }
+  if (node.hidden !== undefined && typeof node.hidden !== 'boolean') ctx.errors.push(`${path}.hidden: must be true or false`);
+  const r = expandWidget(node, def);
+  if (!r.ok) {
+    ctx.errors.push(...r.errors.map((e) => `${path}.${e}`));
+    return [];
+  }
+  for (const k of def.sources ?? []) {
+    const v = (node as Record<string, unknown>)[k];
+    if (typeof v === 'string' && v && !ctx.anySource && !ctx.sources.has(v)) ctx.errors.push(`${path}.${k}: unknown source "${v}" (declare it in data)`);
+  }
+  return [r.node as Node];
 }
 
 function expandNode(node: Node, name: string, path: string, ctx: Ctx, depth: number): Node[] {
