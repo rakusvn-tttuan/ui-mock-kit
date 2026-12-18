@@ -130,7 +130,10 @@ CSP, bridge), `src/blocks/Widget.svelte` (phía trang). Board thảo luận: tra
   chưa duyệt thì trang hiện ô "chờ duyệt". Lý do duyệt cả widget chỉ đọc dữ liệu: khung luôn tự điều hướng được tới URL bất kỳ
   (CSP không chặn), nên dữ liệu đã đưa vào có thể bị mang ra ngoài.
 - MCP `save_widget` / `get_widget`; HTTP `GET|PUT|DELETE /api/projects/:p/widgets[/:name]`; `list_catalog(project)` liệt kê widget.
-- Ví dụ đầy đủ (pilot PQ-TRIP, Leaflet + OSM): [`examples/travel.LiveMap.widget.json`](examples/travel.LiveMap.widget.json)
+- **Widget không gửi Referer** (origin opaque): dịch vụ đòi Referer sẽ chặn. Ví dụ tile `tile.openstreetmap.org` trả ảnh
+  "Access blocked — tile usage policy" (mã 200, nên không thấy lỗi trong console); dùng nguồn không cần Referer (Esri
+  `server.arcgisonline.com`, giữ dòng ghi công) hoặc proxy qua server.
+- Ví dụ đầy đủ (pilot PQ-TRIP, Leaflet + tile Esri): [`examples/travel.LiveMap.widget.json`](examples/travel.LiveMap.widget.json)
   → `save_widget("travel", <file>)`.
 - Chưa có: page builder (form props, preview), Google Maps (cần key giới hạn referrer — chưa thử trong origin opaque).
 
