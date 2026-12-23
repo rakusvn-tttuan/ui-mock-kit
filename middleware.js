@@ -50,10 +50,23 @@ const redirect = (location, headers = {}) =>
 const safeNext = (v) => (typeof v === 'string' && v.startsWith('/') && !v.startsWith('//') ? v : '/');
 
 /**
- * Returns the Response to send, or null to let the request through.
- * @param {Request} req @param {string | undefined} password @returns {Promise<Response | null>}
+ * Bearer header equals the agent API token. Compared as HMACs (fixed length), like the password.
+ * @param {Request} req @param {string} token
  */
-export async function gate(req, password) {
+async function bearerIs(req, token) {
+  const header = req.headers.get('authorization') ?? '';
+  const given = header.startsWith('Bearer ') ? header.slice(7) : '';
+  return given !== '' && safeEqual(await hmac(token, given), await hmac(token, token));
+}
+
+/**
+ * Returns the Response to send, or null to let the request through.
+ * apiToken (MOCKKIT_API_TOKEN): agents may read saved rows (GET /api/rows only, e.g. a reviewer's
+ * decisions on a page) with the same bearer token as the agent API; writes and pages still need the password.
+ * @param {Request} req @param {string | undefined} password @param {string | undefined} [apiToken]
+ * @returns {Promise<Response | null>}
+ */
+export async function gate(req, password, apiToken) {
   if (!password) return new Response('PREVIEW_PASSWORD is not configured', { status: 500 });
 
   const url = new URL(req.url);
@@ -73,11 +86,12 @@ export async function gate(req, password) {
   if (path === '/logout') return redirect('/login/', { 'Set-Cookie': cookie('', 0) });
   if (path === '/login') return null; // the static login page itself
   if (await verifyToken(password, cookieOf(req))) return null;
+  if (apiToken && req.method === 'GET' && path === '/api/rows' && (await bearerIs(req, apiToken))) return null;
   if (path.startsWith('/api/')) return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401, headers: { 'content-type': 'application/json' } });
   return redirect(`/login/?next=${encodeURIComponent(url.pathname + url.search)}`);
 }
 
 /** @param {Request} request */
 export default async function middleware(request) {
-  return (await gate(request, process.env.PREVIEW_PASSWORD)) ?? next();
+  return (await gate(request, process.env.PREVIEW_PASSWORD, process.env.MOCKKIT_API_TOKEN)) ?? next();
 }
