@@ -54,3 +54,17 @@ test('open redirect is blocked; logout clears the cookie', async () => {
   assert.equal(out.headers.get('location'), '/login/');
   assert.match(out.headers.get('set-cookie')!, /Max-Age=0/);
 });
+
+test('api token: reads saved rows only (GET /api/rows), nothing else', async () => {
+  const TOKEN = 'agent-token';
+  const req = (path: string, init: RequestInit = {}, token = TOKEN) =>
+    new Request(`https://preview.example${path}`, { ...init, headers: { authorization: `Bearer ${token}` } });
+  assert.equal(await gate(req('/api/rows?task=p&source=decisions'), PW, TOKEN), null);
+  assert.equal((await gate(req('/api/rows?task=p&source=decisions', {}, 'wrong'), PW, TOKEN))?.status, 401);
+  assert.equal((await gate(req('/api/rows?task=p&source=d', { method: 'POST', body: '{}' }), PW, TOKEN))?.status, 401);
+  assert.equal((await gate(req('/api/rows?task=p&source=d', { method: 'DELETE' }), PW, TOKEN))?.status, 401);
+  assert.equal((await gate(req('/tasks/F00297/'), PW, TOKEN))?.status, 303);
+  // no token configured (e.g. Vercel without MOCKKIT_API_TOKEN): bearer is ignored
+  assert.equal((await gate(req('/api/rows?task=p&source=d'), PW, undefined))?.status, 401);
+  assert.equal((await gate(req('/api/rows?task=p&source=d', {}, ''), PW, TOKEN))?.status, 401);
+});

@@ -29,6 +29,8 @@ Postgres, volume, proxy TLS: xem README › Chạy bằng Docker.
 mật khẩu site (API tự kiểm tra bearer token). Đưa ra Internet chỉ cần trỏ hostname (Cloudflare tunnel, reverse proxy)
 vào `:8787`: `https://<host>/` là site, `https://<host>/mcp` là MCP, `https://<host>/api/setup` là hướng dẫn.
 `MOCKKIT_API_PROXY=0` để tắt, hoặc đặt URL khác của API.
+`/api/rows` vẫn cần mật khẩu site, trừ **đọc** (`GET`) kèm `Authorization: Bearer $MOCKKIT_API_TOKEN`: agent đọc được
+dòng người duyệt đã lưu trên trang (vd quyết định ở bảng duyệt). Ghi / xoá rows vẫn chỉ qua mật khẩu.
 
 Qua HTTP, `inspect_html` / `import_assets` nhận **HTML** (`html`), không đọc file trên server (`path` bị tắt).
 
