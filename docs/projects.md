@@ -124,7 +124,8 @@ CSP, bridge), `src/blocks/Widget.svelte` (phía trang). Board thảo luận: tra
 - `html` = phần thân (markup, `<style>`, `<script>`, ≤ 512 KB); trang thêm `<head>`, CSP và `window.mk`:
   `mk.on('init' | 'rows' | 'location', fn)`, `mk.props`, `mk.rows[source]`, `mk.theme.vars` (token CSS, đặt sẵn trên `:root`),
   `mk.select(source, index)` (DataTable / DetailPanel cùng source theo), `mk.add(source, row)` (chỉ source trong `write`),
-  `mk.locate()`, `mk.open(url)` (`popups`), `mk.resize(px)`.
+  `mk.locate()`, `mk.open(url)` (`popups`), `mk.resize(px)`,
+  `mk.fullscreen(true | false)` (khung phủ cả cửa sổ; widget phải tự có nút thoát).
 - **Duyệt:** widget nhận dữ liệu (`sources`) hoặc xin `net` / `geolocation` / `write` / `popups` phải được người duyệt:
   `npm run page -- widget-approve travel.LiveMap [--by tên]` (chỉ có ở CLI, không qua MCP / API). Lưu lại widget = mất duyệt;
   chưa duyệt thì trang hiện ô "chờ duyệt". Lý do duyệt cả widget chỉ đọc dữ liệu: khung luôn tự điều hướng được tới URL bất kỳ

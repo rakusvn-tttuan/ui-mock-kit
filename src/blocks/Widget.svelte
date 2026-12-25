@@ -16,6 +16,8 @@
   // srcdoc is set after mount, so the message listener exists before the widget says hello.
   let doc = $state('');
   let h = $state(height);
+  // mk:fullscreen → the frame covers the window with CSS: the Fullscreen API is missing on iPhone and needs an iframe permission.
+  let full = $state(false);
   // The frame may navigate itself (a link without target, location=…): reload the widget instead of showing that page.
   let loads = 0;
   function onload() {
@@ -64,6 +66,10 @@
         case 'open':
           if (popups && /^https?:\/\//.test(String(m.url))) window.open(String(m.url), '_blank', 'noopener');
           break;
+        case 'fullscreen':
+          full = m.on === true;
+          document.documentElement.style.overflow = full ? 'hidden' : '';
+          break;
         case 'resize': {
           const n = Number(m.height);
           if (n >= 80 && n <= 2000) h = Math.round(n);
@@ -80,12 +86,13 @@
       return every > 0 ? [unsub, page.poll(source, every)] : [unsub];
     });
     doc = widgetDocument({ html, csp });
-    return () => { removeEventListener('message', onMessage); stops.forEach((f) => f()); };
+    return () => { if (full) document.documentElement.style.overflow = ''; removeEventListener('message', onMessage); stops.forEach((f) => f()); };
   });
 </script>
 
-<iframe bind:this={frame} srcdoc={doc || undefined} onload={onload} title={name} sandbox="allow-scripts" style:height="{h}px" data-widget={name}></iframe>
+<iframe bind:this={frame} srcdoc={doc || undefined} onload={onload} title={name} sandbox="allow-scripts" class:full style:height={full ? null : `${h}px`} data-widget={name}></iframe>
 
 <style>
   iframe { display: block; width: 100%; border: 1px solid var(--c-border); border-radius: var(--radius-sm); background: var(--c-surface); }
+  iframe.full { position: fixed; inset: 0; z-index: 30; height: 100vh; height: 100dvh; border: 0; border-radius: 0; }
 </style>

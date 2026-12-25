@@ -6,6 +6,7 @@
 //   host → widget   mk:init {props, theme}        mk:rows {source, rows}          mk:location {lat, lng, accuracy} | {error}
 //   widget → host   mk:select {source, index}     mk:add {source, row} (write)    mk:locate (geolocation)
 //                   mk:open {url} (popups)        mk:resize {height}
+//                   mk:fullscreen {on}
 //
 // A page uses it like a component: `{"c": "travel.LiveMap", "stops": "stops"}` on a page with `"project": "travel"`.
 // Validation expands the instance into the internal catalog block `Widget` (never written by hand). A widget that
@@ -152,13 +153,13 @@ export function widgetSignature(def: WidgetDef): string {
  * Script put in front of the widget's html: `window.mk` = the widget side of the contract.
  *   mk.props, mk.theme, mk.rows[source]; mk.on('init' | 'rows' | 'location', fn) — a late 'init' / 'rows' handler gets
  *   what already arrived;
- *   mk.select(source, index), mk.add(source, row), mk.locate(), mk.open(url), mk.resize(height)
+ *   mk.select(source, index), mk.add(source, row), mk.locate(), mk.open(url), mk.resize(height), mk.fullscreen(on)
  */
 export const WIDGET_BRIDGE = `(()=>{const h={},send=(m)=>parent.postMessage(m,'*');
 const mk=window.mk={props:{},theme:{},rows:{},
 on(t,f){(h[t]??=[]).push(f);if(t==='init'&&mk.ready)f(mk.props);if(t==='rows')for(const[source,rows]of Object.entries(mk.rows))f({source,rows});return mk},
 select:(source,index)=>send({mk:'select',source,index}),add:(source,row)=>send({mk:'add',source,row}),
-locate:()=>send({mk:'locate'}),open:(url)=>send({mk:'open',url}),resize:(height)=>send({mk:'resize',height})};
+locate:()=>send({mk:'locate'}),open:(url)=>send({mk:'open',url}),resize:(height)=>send({mk:'resize',height}),fullscreen:(on)=>send({mk:'fullscreen',on:!!on})};
 const fire=(t,a)=>(h[t]||[]).forEach((f)=>{try{f(a)}catch(e){console.error(e)}});
 addEventListener('message',(e)=>{if(e.source!==parent)return;const m=e.data||{};
 if(m.mk==='init'){mk.props=m.props||{};mk.theme=m.theme||{};for(const[k,v]of Object.entries(mk.theme.vars||{}))document.documentElement.style.setProperty(k,v);mk.ready=true;fire('init',mk.props)}
